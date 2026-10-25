@@ -1,279 +1,151 @@
 # Macro Resolution
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+In the parser, a macro is a piece of syntax made of keywords and the code
+between them, such as `if ... then ... else ...`. The macro resolver finds
+these in the token stream and turns each into a `Tree`, before operator
+precedence runs. Every macro is built in: they are defined in Rust in
+[`lib/rust/parser/src/macros/built_in.rs`](https://github.com/jdunkerley/enso/blob/develop/lib/rust/parser/src/macros/built_in.rs),
+and there is no way to define one in Enso.
 
-The Enso macro system is responsible for translating the structured token stream
-from the [lexer](Parser-Lexer) and resolving it into the output [ast](Parser-AST)
-that represents the Enso language.
+For the pipeline around the resolver, see
+[Parser-Architecture](Parser-Architecture). For what each construct means,
+see [Syntax-Reference](Syntax-Reference).
 
-The macro system is of _key_ importance to the operation of Enso, providing the
-IDE with detailed information on how users can interact with each and every
-portion of the syntax. This has myriad benefits over a traditional parser,
-allowing the IDE to handle all portions of the language's syntax in a seamless
-way; the [macro matchers](#macro-matchers) describe the Enso syntax in a way
-that allows the IDE to extract information about extension points and other
-crucial metadata.
+## The built-in macros
 
-Nevertheless, the macro system _also_ serves as the language's parser,
-implementing a sophisticated resolution algorithm that is able to turn the token
-stream into the language AST.
+`built_in::all()` registers two sets. Expression macros start anywhere a token
+can. Statement macros start only at the beginning of a line or a block.
 
-Furthermore, the macro system can be extended in future to allow _users_ to
-define their own hygienic macros in Enso itself. This will allow them to
-manipulate their programs syntactically using _exactly_ the same mechanism as
-used in the Enso parser itself.
+| Macro                                       | Set        | Tree it builds              |
+| ------------------------------------------- | ---------- | --------------------------- |
+| `if a then b`, `if a then b else c`         | expression | `MultiSegmentApp`           |
+| `else c` without an `if`                    | expression | `MultiSegmentApp`           |
+| `case a of` and its branches                | expression | `CaseOf`                    |
+| `\ args -> body`                            | expression | `Lambda`                    |
+| `[ a, b ]`                                  | expression | `Array`                     |
+| `{ a, b }`                                  | expression | `Tuple`                     |
+| `` `expr` `` (a splice in text)             | expression | `TextLiteral` with a splice |
+| `SKIP a`, `FREEZE a`                        | expression | `MultiSegmentApp`           |
+| `import`, `from ... import`, `polyglot ...` | statement  | `Import`                    |
+| `export`, `from ... export`                 | statement  | `Export`                    |
 
-## Resolving Macros
+The import and export forms take optional `as`, `all` and `hiding` segments;
+each combination is a separate definition. The parser accepts any language
+after `polyglot`, and the engine rejects anything but `java` (`TreeToIr`).
 
-Conceptually, the macro resolution process builds a tree out of the user-defined
-macros, segmenting the token-space based on the types of tokens expected by the
-various definitions. Resolution then proceeds to walk the tree, pruning the
-possible cases until either:
+Not everything that looks like a keyword is a macro. Parentheses are handled
+by the resolver directly, as groups. The bare `x -> y` lambda is the `->`
+operator. `type` and `foreign` are recognised by the statement parser
+(`src/syntax/statement/`) and `private` by the lexer.
 
-1. An unambiguous resolution is found.
-2. An ambiguous resolution is found and an error emitted.
+## Defining a macro
 
-Resolution then recurses, continuing to apply the macro resolution process
-against the non-matchable segments in the macro.
-
-Consider, for example, the macros defined as follows:
+A macro is a `Definition` (`src/macros.rs`): a list of segments and a body
+function. Each segment is a header, the literal token text that starts it, and
+a `Pattern` for the items that follow. The `macro_definition!` macro writes
+one compactly. This is the full `if` definition:
 
 ```rust
-let if_then      = "if" >> Matcher::Expr >> "then" >> Matcher::Expr
-let if_then_else = "if" >> Matcher::Expr >> "then" >> Matcher::Expr >> "else" >> Matcher::Expr
+pub fn if_then_else<'s>() -> Definition<'s> {
+    crate::macro_definition! {
+    ("if", everything(), "then", everything(), "else", or(block(), many(not_block()))) if_body}
+}
 ```
 
-These generate a tree as follows:
+The body has the signature
+`fn(NonEmptyVec<MatchedSegment>, &mut ExpressionParser) -> Tree`. It receives
+each segment's header token and matched items, parses the items with the
+expression parser it is given, and builds the tree. Without a body,
+`macro_definition!` builds a `MultiSegmentApp`, one segment per header.
+
+Patterns are in `src/macros/pattern.rs`:
+
+| Pattern                         | Matches                                   |
+| ------------------------------- | ----------------------------------------- |
+| `everything()`                  | all remaining items, including none       |
+| `nothing()`                     | no items                                  |
+| `identifier()`                  | one identifier                            |
+| `block()`                       | one indented block                        |
+| `not_block()`                   | one item that is not a block              |
+| `or(a, b)`, `a \| b`            | `a`, or else `b`                          |
+| `seq(a, b)`, `a >> b`           | `a` then `b`                              |
+| `many(a)`                       | `a` zero or more times                    |
+| `expected(msg, a)`              | what `a` matches, marked as error `msg`   |
+| `a % msg`                       | `a`, or else anything, marked as an error |
+| `named(label, a)`, `a / label`  | `a`, under a label                        |
+
+A segment's pattern matters most in the last segment. `]` uses `nothing()`,
+so whatever follows the closing bracket goes back to the enclosing
+expression. The `else` pattern above takes either a block or the rest of the
+line.
+
+## How resolution works
+
+The resolver is `src/macros/resolver.rs`. It receives tokens one at a time
+from the lexer and keeps stacks of open blocks, open parenthesised groups,
+partly matched macros, their segments, and the items in each segment.
+
+1. **Starting a macro.** Macros are keyed by the header of their first
+   segment, in a `SegmentMap`. If a token's text is a first header in the
+   current context, a new partly matched macro is pushed, holding the headers
+   that could come next. `if` and `if ... else` share the key `if`, so after
+   `if` the next possible header is `then`, and after `then` it is `else`.
+2. **Continuing it.** A token whose text is a possible next header of the
+   innermost open macro starts a new segment. A token that another open macro
+   in the scope is waiting for ends the inner macro first. So in
+   `if if a then b then c`, the second `then` closes the inner `if` and then
+   continues the outer one.
+3. **Everything else** is added as an item to the current segment.
+4. **Finishing.** At the end of a line, a group or a block, every macro still
+   open in that scope is resolved: each segment's pattern runs on its items,
+   and when all match, the body builds the tree. Items left over by the last
+   segment's pattern go back to the enclosing segment or line.
+
+The context decides which set applies. It is `Statement` at the start of a
+line or block and `Expression` after any token or inside parentheses, so
+`import` in the middle of an expression is just an identifier.
+
+Blocks and groups are scopes. A new block or group starts with no open macros,
+and macros from outside are not advanced inside it. So every segment of a
+macro must start at the top level of the same block, and a group cannot
+complete a macro started outside it. As the comments in `resolver.rs` explain,
+this means
 
 ```
-                       ┌──────┐
-                       │ "if" │
-                       └──────┘
-                           │
-                           ├─────────────────┐
-                           ▼                 ▼
-                   ┌───────────────┐     ┌───────┐
-                   │ Matcher::Expr │     │ Other │
-                   └───────────────┘     └───────┘
-                           │                 │
-                           │                 │
-                           ▼                 ▼
-                       ┌──────┐          ┌──────┐
-                       │"then"│          │ Fail │
-                       └──────┘          └──────┘
-                           │
-                           ├─────────────────┐
-                           ▼                 ▼
-                   ┌───────────────┐     ┌───────┐
-                   │ Matcher::Expr │     │ Other │
-                   └───────────────┘     └───────┘
-                           │                 │
-       ┌───────────────────┤                 │
-       ▼                   ▼                 ▼
-  ┌─────────┐          ┌──────┐          ┌──────┐
-  │ Succeed │          │"else"│          │ Fail │
-  └─────────┘          └──────┘          └──────┘
-                           │
-                           ├─────────────────┐
-                           ▼                 ▼
-                   ┌───────────────┐     ┌───────┐
-                   │ Matcher::Expr │     │ Other │
-                   └───────────────┘     └───────┘
-                           │                 │
-                           │                 │
-                           ▼                 ▼
-                      ┌─────────┐        ┌──────┐
-                      │ Succeed │        │ Fail │
-                      └─────────┘        └──────┘
+if foo
+    then bar
 ```
 
-Within each of the patterns, the macro resolution continues recursively, thus
-allowing the macros to match nested uses of themselves (e.g.
-`if a then if b then c`).
+is an `if` with the condition `foo` applied to the block `then bar`, and the
+error reported is an incomplete `if`.
 
-In reality, this is not how it _actually_ takes place. Applying one macro to
-completion and then starting again on all remaining segments provides abysmal
-complexity. As a result, the process instead operates on a _stack_ of resolution
-contexts, performing its resolution in a linear scan over the token stream.
+## Errors
 
-### Macro Segments
+The resolver never fails. A match that goes wrong becomes an `Invalid` node:
 
-Macros are described in terms of _segments_. A segment consists of three main
-components:
+- **Extra items** in a segment, which its pattern did not consume: the macro
+  becomes a `MultiSegmentApp`, with only the extra items wrapped as
+  `MacroUnexpectedTokens`.
+- **No complete match**, such as `if a` with no `then`: only the first header
+  is marked, as `InvalidMacroInvocation`, and the other tokens are kept as
+  ordinary items.
 
-1.  An optional _preceding section_ that uses [matchers](#macro-matchers) to
-    describe what they match until encountering the _literal_ in 2. This can
-    only occur with the first segment.
-2.  A _literal_ that must be matched for that segment to apply.
-3.  An optional associated [matcher](#macro-matchers) that consumes certain
-    _types_ of token.
+Body functions can report their own errors, for example
+`StmtIncompleteImport`. All error kinds are in `SyntaxError` in
+`src/syntax/tree.rs`.
 
-Segments determine how a given macro matches on the input token stream, and are
-used to generate the tree for performing resolution.
+## Adding or changing a macro
 
-### Matching
+1. Write the `Definition` in `built_in.rs` and register it in `expression()`
+   or `statement()`.
+2. Remember that a header is matched on its text alone. Registering `foo` as
+   a header makes every `foo` token in that context start the macro, so it is
+   in effect a reserved word.
+3. If the macro needs a new `Tree` variant, that is an AST change, which the
+   engine and the GUI must follow. See
+   [Rust-Parser-Build](Rust-Parser-Build#changing-the-ast).
+4. Add snapshot tests in `lib/rust/parser/debug/tests/parse.rs`, including
+   malformed uses. See [Parser-Testing](Parser-Testing).
 
-When a match occurs, the resultant segments are passed to a function that can
-perform some action based on those segments. This function is responsible for
-manipulating the output of the macro resolver, and hence manipulates the AST.
-
-As the function may assert _additional_ properties on the match not able to be
-ascertained by the segment definitions themselves,
-
-## Macro Matchers
-
-The matchers describe the _kinds_ of tokens that can be reasoned about within a
-macro definition. These fall across a set of categories as follows.
-
-The boundary matchers are:
-
-- `Start`: Matches the start of the line.
-- `End`: Matches the end of the line.
-
-Structural matchers:
-
-- `Nothing`: Never matches on any token.
-- `Any`: Matches on any token. This may become a family of tokens (e.g.
-  `AnyExpr`), and so on, for performance.
-- `Seq`: Matches on the contained matches in sequence.
-- `Or`: Matches on one of the contained matches.
-- `Many`: Matches on multiple of the given match.
-- `Except`: Matches on everything but the given pattern.
-
-Meta matchers:
-
-- `Build`: Performs AST resolution on the match, but this must become implicit.
-- `Err`: Allows ascribing a user-defined error to the failure of the contained
-  matcher.
-- `Tag`: Does nothing, but attaches string metadata to the result. This is very
-  useful for syntax highlighting.
-- `Exact`: Matches on an explicit AST.
-
-Identifier matchers:
-
-- `Referent`: Matches on a referent identifier.
-- `Variable`: Matches on a variable identifier.
-- `External`: Matches on an external identifier.
-- `Blank`: Matches the blank identifier (`_`).
-- `Operator`: Matches on an operator identifier.
-- `Modifier`: Matches on a modifier identifier.
-- `Annotation`: Matches on an annotation identifier.
-
-Literal matchers:
-
-- `Number`: Matches on a literal number.
-- `Text`: Any text literal.
-- `TextLine`: Matches a single-line textual literal.
-- `TextInlineBlock`: Matches an inline-block textual literal.
-- `TextBlock`: Matches a block text literal.
-
-Comment matchers:
-
-- `DisableComment`: Matches a standard disable comment.
-- `DocComment`: Matches an Enso doc comment.
-
-Structural matchers:
-
-- `Block`: Matches an Enso block.
-
-Error matchers:
-
-- `DanglingBase`: Matches an erroneous base for a number literal.
-- `TextError`: Matches tokens representing error states during textual lexing.
-- `InvalidSuffix`: Matches an erroneous suffix token.
-- `Unrecognized`: Matches an unrecognised token.
-
-In addition, it is highly likely that some of these will be combined into
-aggregate matchers that match one of many kinds of token.
-
-### Relative Precedence Matchers
-
-Where relevant, the matchers above may take an optional "maximum precedence" of
-operator that they may match. This effectively serves to implement differing
-precedences on either side of a literal operator being implemented via a macro,
-and is important for correctly resolving the function arrow `->`.
-
-### Named Macros
-
-In addition to the basic matcher described above, we also need a `Named`,
-matcher. The intent behind this matcher is that it allows you to refer to
-existing macro definitions by name, and also provides for better error messages.
-
-By convention, we aim for these names to be treated as qualified, based on the
-package in which they're declared. This convention should be followed for the
-built-in macros as well, even if they can't be overridden, as they may appear in
-error messages.
-
-## Macro Resolution Errors
-
-Due to the incredibly structured nature of the resolver it is quite possible for
-the macro system to produce very detailed errors when resolution fails. This is
-because it knows the path it took to get to the failure, and the expected tokens
-or kinds of tokens at the failure site.
-
-In addition, the resolver allows users to define their own errors through the
-use of the `Err` matcher mentioned [above](#macro-matchers).
-
-### Macro Errors as Parser Errors
-
-The wealth of information in a failed macro resolution brings the necessary
-tools for the compiler to produce informative and detailed parsing errors.
-
-## User-Defined Macros
-
-In the future we want to provide an Enso-level syntax that allows the user to
-define syntactic macros for their programs, similar to how Rust exposes the
-`macro_rules!` construct.
-
-## Benchmarking
-
-All components of the macro resolver are accompanied by comprehensive benchmarks
-in order to protect the performance-crucial code against regressions. These
-benchmarks are written using
-[criterion.rs](https://github.com/bheisler/criterion.rs), and cover all of the
-performance critical functionality of the macro resolver.
-
-**Baseline Commit:** TBC (use the latest for now)
-
-The benchmarking process for the macro resolver is as follows:
-
-1. Check out the current _baseline commit_, listed above.
-2. In each of the benchmark files, change the configuration line reading
-   `.retain_baseline` to `.save_baseline`. This will save the current baseline
-   (taken on your machine).
-3. In `lexer_bench_sources.rs` change the line that reads `.retain_baseline` to
-   instead read `.save_baseline`. This will save the current baseline (taken on
-   your machine).
-4. Run the benchmarks using `cargo bench`.
-5. Once the baseline run has completed, change the above-mentioned lines back to
-   `.retain_baseline`. This will disable overwriting the saved baseline, and
-   will perform its regression reporting against it.
-6. Make your changes.
-7. Run the benchmark suite again. It will report any performance regressions in
-   the benchmark report, measured against your saved baseline.
-
-Unfortunately, the use of time-based benchmarks means that we can't commit the
-baseline to the repository. There is far too much variance between machines for
-this to be useful.
-
-### Running a Subset of the Benchmarks
-
-The benchmarks are very comprehensive, testing all performance-critical paths of
-the macro resolver. However, it can often be useful to run a subset of these.
-
-There are two main tuning points for this:
-
-1. The _sizes_ of inputs being executed on, where relevant.
-2. The benchmarks being executed.
-
-While it is _possible_ to tune the benchmarking config to decrease benchmarking
-time, this is not recommended. The current settings are tuned to provide
-reliable results.
-
-### Changing the Macro Resolver
-
-When changing the macro resolver the _full_ benchmark suite must be run against
-the current baseline before the changes can be merged. This suite run must use
-the provided settings for the benchmarking library, and should be performed
-using the process described above.
+`src/macros/expand.rs` holds pattern-variable expansion in the style of Rust
+`macro_rules!`, written for user-defined macros. Nothing calls it.

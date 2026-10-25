@@ -1,32 +1,64 @@
 # Enso's Parser
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+Every piece of Enso code goes through one parser, written in Rust in
+[`lib/rust/parser`](https://github.com/jdunkerley/enso/tree/develop/lib/rust/parser).
+The engine loads it as a JNI library and the GUI loads it as WASM, so both see
+exactly the same tree.
 
-The parser is one of the most crucial components of the Enso runtime in that
-_all_ code that a user writes must be parsed. This means that a good parser is
-fast, responsive, and lightweight; it shouldn't baulk at having thousands of
-lines of code thrown at it.
+The parser never fails. Code the user is still typing has to produce a tree,
+so a syntax error becomes an `Invalid` node wrapping the input it could not
+make sense of, and the rest of the file parses normally. The tree is also
+lossless: every character of the input, whitespace and comments included,
+lives in some token, so the GUI can print the source back exactly.
 
-Enso's parser, however, is very special. In order to support interactive use it
-has to narrow down the scope of a syntax error as much as possible, while still
-providing useful output for the compiler around the rest of the parse errors.
-This feature makes it more complex than many common parsers, so making this work
-while still preserving performance is of paramount importance.
+## Where to start
 
-The various components of the parser's design and architecture are described
-below:
+- [**Parser Architecture:**](Parser-Architecture) The pipeline from source text
+  to tree: lexing, macro resolution, statements and operator precedence, and
+  the `Tree` and `Token` types with their spans and offsets.
+- [**Lexer:**](Parser-Lexer) The hand-written lexer: tokens, the offset model,
+  and how indentation becomes blocks.
+- [**Macro Resolution:**](Parser-Macro-Resolution) The built-in macros
+  (`if`/`then`/`else`, `case`/`of`, imports, ...) and how the resolver matches
+  them.
+- [**Syntax Reference:**](Syntax-Reference) The language as the parser
+  accepts it. Read this for what a construct means; the pages above say how
+  it is parsed.
+- [**Rust Parser Build:**](Rust-Parser-Build) How the parser reaches the
+  engine (JNI and generated Java) and the GUI (WASM and generated TypeScript),
+  and what to do after changing the AST.
+- [**Testing:**](Parser-Testing) The snapshot tests and how to update them.
 
-- [**Parser Architecture:**](Parser-Architecture) An overview of the architecture
-  of the parser as a whole.
-- [**Lexer:**](Parser-Lexer) The Enso lexer, responsible for tokenising the input
-  stream of source code.
-- [**Macro Resolution:**](Parser-Macro-Resolution) The system for defining and
-  resolving macros on the token stream.
-- [**AST:**](Parser-AST) The parser AST.
-- [**Rust Parser Build:**](Rust-Parser-Build) How the parser reaches the engine
-  (JNI and generated Java) and the GUI (WASM and generated TypeScript).
-- [**Testing**](Parser-Testing) Testing the parser.
+The crate's own guide is
+[`lib/rust/parser/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/lib/rust/parser/CLAUDE.md),
+and each sub-crate (`jni`, `generate-java`, `debug`, `macros`, `schema`) has
+one too.
+
+## Looking at parser output
+
+The `enso-parser-debug` crate has small command-line tools. Each reads Enso
+source on standard input:
+
+| Binary              | Prints                                                    |
+| ------------------- | --------------------------------------------------------- |
+| `enso-parser-debug` | The tree as an S-expression, after checking its spans     |
+| `lexer`             | The token stream                                          |
+| `json_ast`          | The tree as JSON                                          |
+| `check_syntax`      | Syntax errors and warnings (also takes file arguments)    |
+
+```bash
+echo 'main = 1 + 2' | cargo run -p enso-parser-debug --bin enso-parser-debug
+```
+
+To check that a parser refactor changes nothing, dump every `.enso` file in
+the repository on both branches and compare. Run it from the repository root:
+
+```bash
+./lib/rust/parser/debug/tools/parse_all_enso_files.sh > branch.ast
+git checkout develop
+./lib/rust/parser/debug/tools/parse_all_enso_files.sh > develop.ast
+diff develop.ast branch.ast
+```
 
 ## Archive
 

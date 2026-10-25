@@ -1,7 +1,7 @@
 # Enso Polyglot Support
 
 Enso supports robust interoperability with other programming languages - e.g.
-Enso is a _polyglot programming_ languge.
+Enso is a _polyglot programming_ language.
 
 ### interoperability with Java
 
@@ -18,18 +18,17 @@ with Java is a first class citizen in the Enso programming language.
 
 ### Interoperability with Python, JavaScript & co.
 
-Enso greatly benefits from the
-[polyglot ecosystem of GraalVM](http://graalvm.org) and easily interops with any
-language from that ecosystem. Including **JavaScript**, **Python**, **R**, etc.
+Enso benefits from the [polyglot ecosystem of GraalVM](http://graalvm.org).
+The engine ships with **JavaScript** and **Python**; other GraalVM languages
+work through the same mechanism when they are available to the engine.
 
 - [**Python:**](Polyglot-Python) Specifics of the Python polyglot bindings.
 
 Interop with these _dynamic languages_ is primarily supported via
 [foreign function definitions](Polyglot-Bindings#foreign-functions). When
-accessing Python, as well as other dynamic languages, the same pattern is used.
-Enough include the language support in the
-[distribution](Distribution-Overview) and the language gets
-automatically exposed via `foreign` directive to Enso programs.
+accessing Python, as well as other dynamic languages, the same pattern is used:
+a language included in the [distribution](Distribution-Overview) is exposed to
+Enso programs through the `foreign` directive.
 
 ## Implementation
 

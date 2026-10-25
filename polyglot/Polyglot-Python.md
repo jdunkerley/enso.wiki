@@ -19,10 +19,12 @@ the downloaded Graal Python standalone distribution.
 ## Polyglot Library System
 
 There is a support for using any Python library from Enso. Steps to include
-`numpy` in a new Enso project follows:
+`numpy` in a new Enso project follows. Here `enso` is the runner in the `bin/`
+directory of an engine built from source (see
+[Building-and-Running](Building-and-Running#building-and-running-the-engine-from-source)):
 
 ```bash
-$ enso-engine*/bin/enso --new numenso
+$ enso --new numenso
 $ find numenso/
 numenso/
 numenso/src
@@ -31,7 +33,7 @@ numenso/package.yaml
 $ mkdir numenso/polyglot
 $ graalpy -m venv numenso/polyglot/python
 $ ./numenso/polyglot/python/bin/graalpy -m pip install numpy
-Successfully installed numpy-1.23.5
+Successfully installed numpy-...
 ```
 
 The above steps instruct Enso to create a new project in `numenso` directory.
@@ -45,7 +47,7 @@ environment and use `pip` manager to install `numpy` library.
 
 As soon as a library is installed into the
 [polyglot directory](#polyglot-library-system) it can be used via the
-[embedded syntax](Polyglot-Bindings#embedded-syntax):
+[embedded syntax](Polyglot-Bindings#foreign-functions):
 
 ```ruby
 foreign python random_array s = """
@@ -60,9 +62,15 @@ above. Then we can simply execute the project and obtain a `numpy` array as a
 result:
 
 ```bash
-$ enso-engine*/bin/enso --run numenso
+$ enso --run numenso
 array([-0.51884419, -0.23670113, -1.20493508, -0.86008709,  0.59403118,
        -0.171484  , -1.19455596, -0.30096434, -0.69762239, -0.11411331])
 ```
 
 The same steps can be applied to any Graal Python supported library.
+
+The engine finds the virtual environment by looking for
+`polyglot/python/bin/graalpy` in the project (`ContextFactory` in
+`engine/common`), which is the Linux and macOS layout of a virtual
+environment. A Native Image runner cannot run Python: it stops with
+`Cannot use Python in AOT mode. Run with --jvm`, so pass `--jvm`.

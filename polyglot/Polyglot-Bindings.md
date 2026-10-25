@@ -7,18 +7,19 @@ integrate Enso into existing systems.
 
 ## `polyglot import`
 
-Accessing existing objects of foreign languages can be done via
-`polyglot xyz import` statements. This primarily works for **Java** classes:
+Accessing existing objects of a foreign language is done with a
+`polyglot java import` statement. Java is the only language this works for:
+the parser accepts any name after `polyglot`, but the engine rejects anything
+except `java` (`TreeToIr`). Other languages are reached through
+[`foreign` functions](#foreign-functions).
 
 - [**Java:**](Polyglot-Java) Detailed info about the Java polyglot bindings.
 
 The _polyglot import directive_ is constructed as follows:
 
 - The `polyglot` keyword
-- A language identifier (e.g. `java`).
+- The language identifier `java`.
 - The keyword `import`.
-- Optionally (where the language supports it), an identifier for the type of
-  language entity being imported (e.g. `struct` for `c`).
 - A path that uniquely identifies the polyglot object to import.
 - Optionally, the keyword `as`, followed by a new name.
 
@@ -26,19 +27,20 @@ For example:
 
 ```ruby
 polyglot java import org.example.MyClass as MyClassJava
-polyglot c import struct NetworkPacket
 ```
 
-Once imported the `MyClassJava` as well as `NetworkPacket` objects behave as
-`Any` Enso objects. Such objects have methods and/or fields defined on them. The
-following is a valid usage of a polyglot binding:
+Once imported the `MyClassJava` object behaves as an `Any` Enso object. Such
+objects have methods and/or fields defined on them. The following is a valid
+usage of a polyglot binding:
 
 ```ruby
 main =
-    x = MyClassJava.foo [1, 2, 3]    # a static method
-    inst = MyClassJava.new [a, b, c] # a constructor
-    bar = inst.method [x, y]         # an instance method
+    x = MyClassJava.foo 1 2 3    # a static method
+    inst = MyClassJava.new a b c # a constructor
+    bar = inst.method x y        # an instance method
 ```
+
+See [Syntax-Reference](Syntax-Reference#definitions) for the import forms.
 
 ### Using Polyglot Bindings
 
@@ -49,25 +51,20 @@ methods on such types and potential errors are only detected during runtime and
 result in a runtime _failure_ (a typical behavior of Python or JavaScript
 programs).
 
-Enso implements a generic variadic syntax for calling polyglot functions using
-vectors of arguments. In essence, this is necessary due to the significant
-impedance mismatch between Enso's runtime semantics and the runtime semantics of
-many of the polyglot languages. Such a solution:
-
-- allows Enso to match up with a wide range of language semantics
-  - for example Java's subtyping and overloading
-- it is flexible and easy to expand in the future.
-- allows building a more Enso-feeling interface on top of it.
-
-Thanks to the generic variadic syntax, it is possible to smoothly invoke Java
-overloaded and overriden methods.
+Arguments are passed to a polyglot method as ordinary positional arguments, as
+in the example above, and GraalVM's host interop picks the Java method to
+call. This is how Java's overloaded and overridden methods are invoked. For
+fully dynamic access, the `Polyglot` type in `Standard.Base` provides
+`Polyglot.new`, `Polyglot.invoke` and `Polyglot.execute`, which take the
+arguments as a `Vector`; see [Polyglot-Java](Polyglot-Java).
 
 ### Finding Polyglot Bindings
 
 Polyglot objects for various languages are found in the `polyglot` subdirectory
 of an Enso project. This folder is subdivided into directories based on the
 polyglot language. The name of each subdirectory must match the language
-identifier used in the source code.
+identifier used in the source code. The one exception is `polyglot/lib`, which
+holds native libraries for the Java code.
 
 Inside each directory is an implementation-defined structure, with the polyglot
 implementation for that particular language needing to specify it. Please see
@@ -90,10 +87,11 @@ main u="Hello" s=" " w="World!" =
 ```
 
 The previous example defines an Enso function `concat` that takes two arguments
-`a` and `b`. The function is implemented in Python. The Python code defines a
+`x` and `y`. The function is implemented in Python. The Python code defines a
 local function `join` and uses it to compute and return result of `concat`. Then
 the `concat` function is invoked from a `main` Enso function to concatenate
-typical _Hello World!_ message.
+typical _Hello World!_ message. The `"""` text block ends where the indentation
+does, so it needs no closing quotes.
 
 - [**Python:**](Polyglot-Python) Details on Python polyglot bindings.
 
@@ -105,7 +103,7 @@ that implements its `InteropLibrary` and _"parse in a context"_ protocols.
 ## Impedance Mismatch
 
 Enso is designed as a functional programming language and as such it assumes
-_mininal side effects_ when performing operation. Especially the _live
+_minimal side effects_ when performing operation. Especially the _live
 programming_ environment provided by the Enso visual editor relies on operations
 being idempotent and having no side effects. Enso semantic enforces such _no
 side effects_ behavior for programs written in Enso.
@@ -116,6 +114,6 @@ interoperation in Enso has a significant impedance mismatch. In essence, this
 means that there is a mismatch between Enso's language semantics and the
 semantics of the foreign languages that are being worked with.
 
-Some of thes mismatches can be worked around by manually wrapping the foreign
+Some of these mismatches can be worked around by manually wrapping the foreign
 constructs in Enso, however some just cannot. Care must be taken when dealing
 with other languages and especially their side-effects.

@@ -25,19 +25,20 @@ mechanism. It is comprised of the following components:
 
 - `Java.lookup_class : Text -> Any`: A function that lets users look up a class
   by a given name on the runtime classpath.
-- A whole host of functions on the polyglot type that let you dynamically work
-  with object bindings.
+- A whole host of functions on the `Polyglot` type that let you dynamically
+  work with object bindings.
 
-An example can be found below:
+An example can be found below. `Polyglot.new` and `Polyglot.invoke` take the
+arguments as a `Vector`. The class is `TestClass` from the engine's
+`runtime-integration-tests`, where this code runs as a test (`PolyglotTest`):
 
 ```ruby
-from Standard.Base.Polyglot import Java, polyglot
+from Standard.Base.Polyglot import Java, Polyglot
 
 main =
     class = Java.lookup_class "org.enso.example.TestClass"
-    instance = class.new (x -> x * 2)
-    method = Polyglot.get_member instance "callFunctionAndIncrement"
-    Polyglot.execute method 10
+    instance = Polyglot.new class [x -> x * 2]
+    Polyglot.invoke instance "callFunctionAndIncrement" [10]
 ```
 
 ## Native libraries
@@ -71,17 +72,25 @@ Supported names:
 
 - Names for `<os>` are `linux`, `macos`, `windows`.
   - Note that for simplicity we omit the versions of the operating systems.
-- Names for architectures `<arch>` are `amd64`, `x86_64`, `x86_32`, `aarch64`.
+- `<arch>` is the JVM's `os.arch` in lower case, with `x86_64` written as
+  `amd64`: for example `amd64` or `aarch64`.
+
+The search is implemented in
+[`NativeLibraryFinder`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/pkg/src/main/java/org/enso/pkg/NativeLibraryFinder.java).
 
 ## Download a Java Library from Maven Central
 
 A typical use-case when bringing in some popular Java library into Enso
 ecosystem is to download it (including is **transitive dependencies**) from
 [Maven Central](http://maven.org) - a popular place hosting thousands of Java
-libraries. Let's **start from scratch** by creating an _empty Enso project_:
+libraries. Let's **start from scratch** by creating an _empty Enso project_.
+Here `enso` is the runner in the `bin/` directory of an engine built from
+source (see
+[Building-and-Running](Building-and-Running#building-and-running-the-engine-from-source));
+creating the project in the IDE works too:
 
 ```bash
-$ bin/enso --new polydemo
+$ enso --new polydemo
 $ cd polydemo
 polydemo$ find .
 .
@@ -179,7 +188,7 @@ appropriately. Once your files are ready execute:
 polydemo$ ls *ml
 assembly.xml  package.yaml  pom.xml
 
-polyglot$ mvn -q package
+polydemo$ mvn -q package
 
 polydemo$ ls polyglot/java/*.jar
 ...

@@ -32,7 +32,6 @@
   - [[Parser-Architecture]]
   - [[Parser-Lexer]]
   - [[Parser-Macro-Resolution]]
-  - [[Parser-AST]]
   - [[Rust-Parser-Build]]
   - [[Parser-Testing]]
 - [[Polyglot]]
