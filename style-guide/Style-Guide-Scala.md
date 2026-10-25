@@ -8,6 +8,10 @@ that is expressive while still easy to read and understand.
 In general, it aims to create a set of 'zero-thought' rules in order to ease the
 programmer burden; there is usually only _one way_ to lay out code correctly.
 
+Most of the engine's code is now Java (see the
+[Java Style Guide](Style-Guide-Java)). This guide covers the Scala code that
+remains, and the sbt build in `project/`.
+
 ## Code Formatting
 
 This section explains the rules for visually laying out your code. They provide
@@ -16,20 +20,30 @@ a robust set of guidelines for creating a consistent visual to the code.
 Primary formatting is dealt with through use of the Scala formatting tool
 [`scalafmt`](https://scalameta.org/scalafmt/), which enforces rules around
 whitespace, line-wrapping, and alignment. The Enso repository contains the main
-[`.scalafmt.conf`](https://github.com/jdunkerley/enso/blob/develop/.scalafmt.conf) configuration file, and this is what
-should be used for all new Scala projects.
+[`.scalafmt.conf`](https://github.com/jdunkerley/enso/blob/develop/.scalafmt.conf)
+configuration file, and this is what should be used for all new Scala projects.
 
-All files must be formatted using `scalafmt` before commit, and this should be
-set up as either a precommit hook, or using the integration in IntelliJ. If you
-use the IntelliJ integration, please note that you need only have the official
-[Scala Plugin](https://www.jetbrains.com/help/idea/discover-intellij-idea-for-scala.html)
-installed, and be using IntelliJ 2019.1 or later. You should _not_ use the
-independent Scalafmt plugin.
+It sets an 80-column limit, aligns `=`, `->`, `=>` in cases and similar tokens,
+and sorts imports and modifiers. The scalafmt version is pinned in
+`.scalafmt.conf`, and the sbt-scalafmt plugin in `project/plugins.sbt`. The
+plugin is held back with sbt; the comments there and in
+`project/build.properties` say why.
+
+All files must be formatted using `scalafmt` before commit. Run it through sbt:
+
+```bash
+sbt scalafmtAll         # format every project's Scala sources
+sbt scalafmtSbt         # format the build's .sbt files
+sbt "scalafmtCheckAll; javafmtCheckAll; scalafmtSbtCheck"   # what CI checks
+```
+
+Neither `compile` nor a distribution build runs these checks, so run them before
+you push. See [Building-and-Running](Building-and-Running#formatting-and-lint).
 
 ## Naming
 
-Enso has some fairly simple general naming conventions, though the sections w
-may provide more rules for use in specific cases.
+Enso has some fairly simple general naming conventions, though the sections
+below may provide more rules for use in specific cases.
 
 - Types are written using `UpperCamelCase`.
 - Variables and function names are written using `camelCase`.
@@ -56,44 +70,26 @@ necessary, an underscore character. All Enso package names should be prefixed
 with `org.enso`. For example, the package for implementation of `File Manager`
 project should be named `org.enso.filemanager`.
 
-When the name of the file in the package is the same as the final component of
-the package name, the file should be moved one level up. For examples, if
-`File Manager` project contains `FileManager.scala` file, then the file should
-be placed directly in the `org.enso` package instead of `org.enso.filemanager`.
-This is to avoid repetitious constructs like `org.enso.filemanager.FileManager`.
-
 ### The Public API
 
-In order to produce as flexible a codebase as possible, we tend not to make use
-of access modifiers in our code (`public`, `private`, and so on). Instead, we
-use the concept of `Internal` modules to separate public from private.
-
-If you are writing code in a package `X.Y.MyType` and would like to signal that
-a particular construct (e.g. a function) is for internal use in that package,
-you should create a `X.Y.MyType.Internal` package. You can then write the
-relevant language construct in that package instead of the source package.
+Most engine projects are JPMS modules, with a `module-info.java` even when the
+code is Scala. Its `exports` lines are the project's public API: a package that
+is not exported cannot be used from another module.
 
 #### Using Access Modifiers
 
-There are, however, a few notable exceptions to the above:
+Within a module, use Scala's access modifiers as usual (`private`,
+`private[pkg]`, `protected`): give a member the narrowest visibility that works.
 
-- **Safety:** Privacy modifiers (e.g. `private` and `private[this]`) should be
-  used to enforce an API contract around safety. An example of this is Scala's
-  immutable `List`, which contains a private mutable buffer for performance
-  reasons.
-- **Reducing Overhead:** As the `Internal` module is a separate module, there
-  can (under some circumstances) be some overhead for its use. If you are
-  writing code on a performance-critical path, you may instead make use of
-  access modifiers.
-- **Enabling Optimisations:** The JVM is capable of performing optimisations by
-  making use of visibility information (e.g. in the interpreter). If you are
-  writing performance-critical code, you may use access modifiers to provide the
-  JVM with additional information.
+scalac does not check JPMS readability. Scala code that uses a module its
+`module-info.java` does not `requires` compiles, then fails at run time with
+`IllegalAccessError`; see Note [Apache Commons On The Module Path] in
+[`project/Dependencies.scala`](https://github.com/jdunkerley/enso/blob/develop/project/Dependencies.scala).
 
 ## Build Tooling
 
 All Scala projects in the Enso organisation should manage their dependencies and
-build setup using [SBT](hhttps://www.scala-sbt.org/1.x/docs/index.html).
+build setup using [SBT](https://www.scala-sbt.org/1.x/docs/index.html).
 
 If you are using IntelliJ, please ensure that you select to use the SBT shell
 for both imports and builds.
@@ -132,7 +128,7 @@ of the public API, the following should be documented:
 1. **Top-Level Type Definitions:** All top-level type definitions must have a
    doc comment. If a type is defined multiple times (e.g. `trait T` and
    `object T`), you need only document it once. Under these circumstances it is
-   recommended to document the in the order of: `trait`, `class`, `object`.
+   recommended to document them in the order of: `trait`, `class`, `object`.
 2. **Functions:** Function documentation should provide at-a-glance intuition
    for how to use that function.
 
@@ -189,7 +185,7 @@ An example comment that requires a description is as follows (but omits the
 necessary comment on `Tree` for brevity):
 
 ```scala
-trait Tree[T}] {
+trait Tree[T] {
   /** Provides a sequence representation of the tree.
     *
     * The function provides configurable behaviour for the order in which the
@@ -380,7 +376,7 @@ These are intended to allow us to catch performance regressions as the code
 evolves, but also ensure that we have some idea of the code's performance in
 general.
 
-- We use Caliper for our benchmarks.
+- We use JMH for our benchmarks.
 - We measure time, but also memory usage and CPU time where possible.
 - Where relevant, benchmarks may set thresholds which, when surpassed, cause the
   benchmark to fail. These thresholds should be set for a release build, and not

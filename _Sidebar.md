@@ -121,7 +121,6 @@
   - [[Style-Guide-Vue]]
   - [[Style-Guide-Enso]]
   - [[Style-Guide-Markdown]]
-  - [[Style-Guide-Yaml]]
   - [[Style-Guide-Icons]]
 - [[Cloud-Testing]]
 

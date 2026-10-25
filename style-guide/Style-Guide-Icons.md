@@ -2,10 +2,9 @@
 
 The IDE draws its icons from one SVG sprite,
 `app/gui/src/project-view/assets/icons.svg`: one `<symbol>` per icon, referenced
-by id. This guide says how to draw an icon for it. It describes the set we are
-converging on: the icons already in the sprite drifted into three drawing
-styles, eleven stroke widths, sixteen opacity levels and two grids, and are
-being brought into line under epic
+by id. This guide says how to draw an icon for it. The icons in the sprite had
+drifted into three drawing styles, eleven stroke widths, sixteen opacity levels
+and two grids; they were brought into line under epic
 [#95](https://github.com/jdunkerley/enso/issues/95).
 
 The set is a **16px, mostly filled, two-tone** set, closer to GitHub Octicons
@@ -33,7 +32,8 @@ reviewer's job.
 ## The rules
 
 Each rule notes how the set stood when this guide was written (September 2026,
-266 icons); the check's lists hold the current offenders.
+266 icons). The check's lists hold the current offenders; all of them are now
+empty.
 
 ### Canvas
 
@@ -67,7 +67,7 @@ same distinction Fluent and Material make with their filled and outlined sets.
 
 When a stroke would close up at 16px (small boxes, dense lines), draw the shape
 filled instead, even inside the tools family. See
-[`tidy_up`](#worked-example-tidy_up).
+[`tidy_up`](#worked-example-the-tidy-up-icon).
 
 _Today:_ 78% filled; the action icons mix all three styles.
 
@@ -177,7 +177,7 @@ tag.
 _Today:_ none known; 65 unused symbols were removed after this guide was
 written, and `sessions`, `versions` and `root` in #104.
 
-## Worked example: `tidy_up`
+## Worked example: the Tidy up icon
 
 The _Tidy up_ button sits in the selection toolbar between `align_left` and
 `space_default`, both 2px strokes on the keyline. Its first drawing was three

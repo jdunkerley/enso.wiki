@@ -1,16 +1,16 @@
 # Enso: Simplicity and Correctness
 
-Enso is an award-winning, general-purpose, purely functional programming
-language with equivalent, first-class visual and textual representations and a
-highly expressive and novel type system.
+Enso is a general-purpose, purely functional programming language with
+equivalent, first-class visual and textual representations and a gradual type
+system.
 
 Enso has been designed from the ground up to be easy to use for people of all
 experience levels, providing power to those that want it while keeping it hidden
-from those that do not. Its type rich type system helps users to catch their
-mistakes before they happen, which combines with its performant runtime to
-drastically improve the quality of the end result. Enso is very much intended to
-be a production language (rather than a research project), and the user-focused
-development philosophy reflects that.
+from those that do not. Its type system helps users to catch their mistakes
+early, which combines with its performant runtime to drastically improve the
+quality of the end result. Enso is very much intended to be a production
+language (rather than a research project), and the user-focused development
+philosophy reflects that.
 
 From a technical point of view, Enso incorporates many of the recent innovations
 in the design and development of programming languages to improve the user
@@ -96,13 +96,12 @@ as automated and intuitive a fashion as possible.
 ## Connections to your Data
 
 Software creation is a very creative process. However, while using conventional
-languages, programmers are like chess players trying to play with a blindfold on
-
-- so much of their mental energy is spent just trying to picture where the
-  pieces are that there’s hardly any left over to think about the game itself.
+languages, programmers are like chess players trying to play with a blindfold
+on: so much of their mental energy is spent just trying to picture where the
+pieces are that there’s hardly any left over to think about the game itself.
 
 Enso was designed around the idea that _people need an immediate connection to
-what they are making_, as described by by Brett Victor in his amazing talk
+what they are making_, as described by Brett Victor in his amazing talk
 [Inventing on Principle](https://vimeo.com/36579366). Any violation of this
 principle alienates users from the actual problems they are trying to solve,
 which consequently decreases their understanding and increases the number of
@@ -229,9 +228,9 @@ as the user experience is paramount.
 
 That is not to say, however, that _any and all_ complexity should be accepted in
 the aid of user experience. If the maintenance burden is too great, then it is
-likely that introducing such a photo will impact future UX improvements. To this
-end, it is always a careful balancing act, even if we tilt the scales heavily in
-favour of UX over simplicity of the implementation.
+likely that introducing such a feature will impact future UX improvements. To
+this end, it is always a careful balancing act, even if we tilt the scales
+heavily in favour of UX over simplicity of the implementation.
 
 ### Simple Complexity
 
@@ -283,43 +282,31 @@ two main principles for designing Enso's APIs:
 2. Use the inbuilt capabilities for named and default arguments to provide
    _sensible defaults_, for an API, without hiding behaviour.
 
-An example of this trade-off is reading a opening a file handle with
-`openHandle`.
+An example of this trade-off is deleting a file with `File.delete`, from
+[`System/File.enso`](https://github.com/jdunkerley/enso/blob/develop/distribution/lib/Standard/Base/0.0.0-dev/src/System/File.enso)
+in the standard library.
 
-Unlike more specialised functions such as `readFile` and `writeFile`,
-`openHandle` is much more flexible about how it opens the file. In such cases,
-users making use of this file function can generally be assumed to want to open
-the file for both reading _and_ writing.
+Deleting a directory together with everything in it is rarely what a user means,
+so the sensible default is not to. That default is made properly explicit by
+inclusion as a defaulted keyword argument to the function:
 
-This is the sensible, default, but it is made properly explicit by inclusion as
-a defaulted keyword argument to the function:
-
-```ruby
-type File.Mode :
-    type Read
-    type Write
-    type RW
-    type Append
-    type RWA
-
-openHandle : File.Path -> File.Mode -> File.Handle
-openHandle path -> fileMode = RW -> ...
+```
+delete self (recursive : Boolean = False) -> Nothing ! File_Error =
 ```
 
 In doing so, the design of the function tells the user the following things:
 
-- It takes a file path, which represents the location of a file on the user's
-  local system (as opposed to a `Resource.Path`, which is a location for a
-  generic resource).
-- It has an _explicit_ default behaviour that it opens the file for both reading
-  and writing, that is defaulted as part of the definition, but can be
-  overridden if necessary.
+- It is called on a `File`, which represents the location of a file on the
+  user's local system.
+- It has an _explicit_ default behaviour, that it does not delete a non-empty
+  directory, that is defaulted as part of the definition, but can be overridden
+  if necessary.
+- It can fail, and when it does it returns a `File_Error`.
 
 As a result, this design allows for _explicit_ communication of the behaviour of
 the function, both under default, and non-default circumstances. Hence, the user
-who would like to open a file for appending (via `appendHandle`), as well as
-reading and writing, can call it as follows: `openHandle path (fileMode = RWA)`,
-or just `openHandle path RWA`.
+who would like to delete a directory and its contents can call it as follows:
+`file.delete recursive=True`.
 
 ### Guidance Over On-Boarding
 
@@ -350,12 +337,12 @@ You can find out more about the various components that make up Enso by having a
 read of the design documents listed below. These documents are highly technical,
 and are not intended to be user-facing documentation.
 
-- **[Semantics](Semantics):** A description of Enso's semantics, with a focus
-  on both the main principles and the details.
-- **[Syntax](Syntax):** A description of Enso's syntax, with a focus on both
-  the main principles behind its design and its nitty gritty details.
-- **[The Type System](Types):** A description of Enso's type system, starting
-  at a very high level and slowly getting into more detail as the design
-  evolves.
+- **[Semantics](Semantics):** A description of Enso's semantics, with a focus on
+  both the main principles and the details.
+- **[Syntax](Syntax):** A description of Enso's syntax, with a focus on both the
+  main principles behind its design and its nitty gritty details.
+- **[Types in Practice](Types-in-Practice):** How Enso's types behave today.
+  [The Type System](Types) holds the original design, most of which was never
+  built.
 - **[The Runtime](Runtime):** A description of the design for the runtime that
   is evolving in tandem with the runtime's development.

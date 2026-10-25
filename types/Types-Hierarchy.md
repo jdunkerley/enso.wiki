@@ -21,7 +21,7 @@ In addition to that Enso is **structured equality oriented language**. There is
 comparison is based on structure - e.g. two instances of the same atom with
 equal fields are the same. Enso provides such a _structured equality_
 implementation to every user defined type automatically, yet it also offers more
-complex [custom equality](Syntax-Functions#custom_equality) handling when
+complex [custom equality](Syntax-Functions#custom-equality) handling when
 needed.
 
 Enso is **conversion and** (structured) **equality oriented language**. That

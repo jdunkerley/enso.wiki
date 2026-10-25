@@ -19,9 +19,19 @@ enforces a clear and consistent style. This is a zero configuration tool, and
 hence there is no project-level configuration for this tool. It should be used
 for all new Java projects.
 
-All files must be formatted using this tool before being committed, and this
-should be set up as either a precommit hook, or using an integration in your
-IDE.
+The tool is wired into sbt by
+[`project/JavaFormatterPlugin.scala`](https://github.com/jdunkerley/enso/blob/develop/project/JavaFormatterPlugin.scala),
+in Google style; its version is pinned in `project/plugins.sbt`. All files must
+be formatted before being committed. Formatting on compile is off, so run it
+yourself:
+
+```bash
+sbt javafmtAll        # format every project's Java sources
+sbt javafmtCheckAll   # what CI checks (the formatting workflow)
+```
+
+CI runs `javafmtCheckAll` together with the Scala checks; see
+[Building-and-Running](Building-and-Running#formatting-and-lint).
 
 ### Naming
 
@@ -47,37 +57,24 @@ necessary, an underscore character. All Enso package names should be prefixed
 with `org.enso`. For example, the package for implementation of `File Manager`
 project should be named `org.enso.filemanager`.
 
-When the name of the file in the package is the same as the final component of
-the package name, the file should be moved one level up. For examples, if
-`File Manager` project contains `FileManager.java` file, then the file should be
-placed directly in the `org.enso` package instead of `org.enso.filemanager`.
-This is to avoid repetitious constructs like `org.enso.filemanager.FileManager`.
-
 ### The Public API
 
-In order to produce as flexible a codebase as possible, we tend not to make use
-of access modifiers in our code (`protected`, `private`, and so on). Instead, we
-use the concept of `Internal` modules to separate public from private.
-
-If you are writing code in a package `X.Y.MyType` and would like to signal that
-a particular construct (e.g. a function) is for internal use in that package,
-you should create a `X.Y.MyType.Internal` package. You can then write the
-relevant language construct in that package instead of the source package.
+Most Java projects are JPMS modules, each with a `module-info.java`. Its
+`exports` lines are the project's public API: a package that is not exported
+cannot be used from another module. Put implementation details in a package you
+do not export.
 
 #### Using Access Modifiers
 
-There are, however, a few notable exceptions to the above:
+Within a module, use Java's access modifiers as usual: make a member `private`
+unless something else needs it, and the narrowest visibility that works
+otherwise. Visibility also lets the JVM (and Truffle, in the interpreter)
+optimise better.
 
-- **Safety:** Privacy modifiers (e.g. `private` and `protected`) should be used
-  to enforce an API contract around safety.
-- **Reducing Overhead:** As the `Internal` module is a separate module, there
-  can (under some circumstances) be some overhead for its use. If you are
-  writing code on a performance-critical path, you may instead make use of
-  access modifiers.
-- **Enabling Optimisations:** The JVM is capable of performing optimisations by
-  making use of visibility information (e.g. in the interpreter). If you are
-  writing performance-critical code, you may use access modifiers to provide the
-  JVM with additional information.
+A module must `requires` every module it uses. The compiler checks this for
+Java, but not for Scala code in the same project, which then fails at run time;
+see Note [Apache Commons On The Module Path] in
+[`project/Dependencies.scala`](https://github.com/jdunkerley/enso/blob/develop/project/Dependencies.scala).
 
 ## Commenting
 
@@ -136,14 +133,14 @@ An example of a valid set of doc comments is provided below:
  * Contains an implementation of a span tree.
  *
  * This tree implementation provides O(log(n)) average and worst-case complexity
- * for insertion, lookup and
+ * for insertion, lookup and deletion.
  *
  * @param <T> the type of the tree's elements
  */
 public class SpanTree<T> implements Tree<T> {
 
   /** Constructs an empty tree. */
-  public Tree() {}
+  public SpanTree() {}
 
   /**
    * Inserts the provided element into the span tree.
@@ -215,7 +212,7 @@ public SimplM<SimplEnv, OutExpr> prepRHS(SimplEnv env, OutExpr outExpr) {
   var ty1 = coercionKind(env); // Note [Float Coercions]
 
   if (!isUnliftedType(ty1)) {
-    var newTy1 = convertTy(ty1) // Note [Float Coercions (Unlifted)]
+    var newTy1 = convertTy(ty1); // Note [Float Coercions (Unlifted)]
 
     ...more code defining prepRHS...
   }
@@ -302,11 +299,10 @@ New code should always be accompanied by tests. These can be unit, integration,
 or some combination of the two, and they should always aim to test the new code
 in a rigorous fashion.
 
-- We tend to use ScalaTest, but also make use of ScalaCheck for property-based
-  testing.
+- Java tests use JUnit 4 (`junit` with `junit-interface`, so sbt runs them).
 - Tests should be declared in the project configuration so they can be trivially
   run.
-- A test file should be named after the module it tests.
+- A test file should be named after the class it tests, with a `Test` suffix.
 
 Any performance-critical code should also be accompanied by a set of benchmarks.
 These are intended to allow us to catch performance regressions as the code
