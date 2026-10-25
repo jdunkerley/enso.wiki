@@ -1,9 +1,9 @@
 # Language Server HTTP Endpoints
 
 Language server exposes a number of HTTP endpoints on the port given by
-`--rpc-port`, and on `--secure-rpc-port` over HTTPS when that is set. The
-JSON-RPC protocol itself does not use this port: it travels through the ydoc
-server (see
+`--rpc-port`, and on `--secure-rpc-port` over HTTPS when that is set. The same
+port also accepts JSON-RPC over a WebSocket, but the IDE's JSON-RPC travels
+through the ydoc server instead (see
 [Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture)).
 The [project manager](Project-Manager-Shim) polls `/_health` to know when a
 project's engine is up, and calls `/refactoring/renameProject` when a running

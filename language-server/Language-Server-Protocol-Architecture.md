@@ -49,9 +49,11 @@ There are two protocol clients per open project:
   contents, such as uploads.
 
 The engine is started by the [project manager](Project-Manager-Shim) with
-`--server` and `--rpc-port`. That port serves only the
+`--server` and `--rpc-port`. That port serves the
 [HTTP endpoints](Language-Server-HTTP-Endpoints) (`/_health`, `/_idle`,
-`/refactoring/renameProject`); it carries no JSON-RPC. The ydoc server listens
+`/refactoring/renameProject`), and also accepts JSON-RPC over a WebSocket
+(`JsonRpcServer`), but the IDE does not use that: its JSON-RPC goes through the
+ydoc server. The ydoc server listens
 on the port given in `LANGUAGE_SERVER_YDOC_PORT`, and the project manager
 returns both addresses when it opens a project.
 
