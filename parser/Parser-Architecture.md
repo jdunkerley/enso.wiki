@@ -1,5 +1,8 @@
 # Parser Architecture Overview
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The Enso parser is designed in a highly modular fashion, with separate crates
 responsible for the component's various responsibilities. The overall
 architecture for the parser is described in this document.

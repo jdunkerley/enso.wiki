@@ -1,5 +1,7 @@
 # YAML Style Guide
 
+> **Status:** out of date. This page is being merged into [Style-Guide-Markdown](Style-Guide-Markdown).
+
 In order to make our YAML configuration easy to read, we use an automated
 formatter to ensure that it's up to scratch.
 

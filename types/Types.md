@@ -1,5 +1,8 @@
 # Enso's Type System
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 On the spectrum of programming type systems ranging from dynamically typed to
 statically typed, one likes to think that there is a happy medium between the
 two. A language that _feels_ dynamic, with high levels of type inference, but

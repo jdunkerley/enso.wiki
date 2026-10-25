@@ -1,5 +1,8 @@
 # The Enso Macro Syntax
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Enso provides a macro system that allows users to perform AST to AST
 transformations on the provided pieces of code. While many languages' macros
 provide their users with access to the compilation and type-checking phases

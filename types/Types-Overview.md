@@ -1,5 +1,8 @@
 # `type` declarations and `type` elaboration
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Enso offers one keyword for defining new types:
 
 ```ruby

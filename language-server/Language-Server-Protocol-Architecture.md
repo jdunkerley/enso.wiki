@@ -1,5 +1,8 @@
 # The Enso Protocol
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Enso is a sophisticated language, but in order to provide a great user
 experience to our users we also need the ability to provide great tooling. This
 tooling means a language server, but it also means a set of extra peripheral

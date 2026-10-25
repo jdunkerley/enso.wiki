@@ -1,5 +1,8 @@
 # Typing the Polyglot Bindings
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 The polyglot bindings inherently provide a problem for the Enso static type
 system. Many of the languages with which we can interoperate are highly dynamic
 and flexible, or have significant mismatches between their type system and Enso.

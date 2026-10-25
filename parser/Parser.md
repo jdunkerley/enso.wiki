@@ -1,5 +1,8 @@
 # Enso's Parser
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The parser is one of the most crucial components of the Enso runtime in that
 _all_ code that a user writes must be parsed. This means that a good parser is
 fast, responsive, and lightweight; it shouldn't baulk at having thousands of
@@ -14,17 +17,22 @@ while still preserving performance is of paramount importance.
 The various components of the parser's design and architecture are described
 below:
 
-- [**Tech Analysis:**](Parser-Tech-Analysis) A brief overview of the reasons for
-  the implementation technologies for the parser.
 - [**Parser Architecture:**](Parser-Architecture) An overview of the architecture
   of the parser as a whole.
 - [**Lexer:**](Parser-Lexer) The Enso lexer, responsible for tokenising the input
   stream of source code.
 - [**Macro Resolution:**](Parser-Macro-Resolution) The system for defining and
   resolving macros on the token stream.
-- [**Operator Resolution:**](Parser-Operator-Resolution) The system for resolving
-  operator applications properly.
 - [**AST:**](Parser-AST) The parser AST.
 - [**JVM Object Generation:**](Parser-JVM-Object-Generation) The process for
   generating the ast representation on the JVM via reflection.
 - [**Testing**](Parser-Testing) Testing the parser.
+
+## Archive
+
+These pages are upstream designs or notes that don't describe current code:
+
+- [**Tech Analysis:**](Parser-Tech-Analysis) A brief overview of the reasons for
+  the implementation technologies for the parser.
+- [**Operator Resolution:**](Parser-Operator-Resolution) The system for resolving
+  operator applications properly.

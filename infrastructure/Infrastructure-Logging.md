@@ -1,5 +1,8 @@
 # Logging
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The `enso` executable configures a centralized logging service on its startup
 and redirects all major logging methods (slf4j library, JDK's `System.getLogger`
 and Enso `Standard.Base.Logging`) to the same set of [appenders](#appenders).

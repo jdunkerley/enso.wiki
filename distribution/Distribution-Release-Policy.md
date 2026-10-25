@@ -1,5 +1,8 @@
 # Release Policy
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 As an open-source project and programming language, it is incredibly important
 that we have a well-defined release policy. This document defines said policy.
 

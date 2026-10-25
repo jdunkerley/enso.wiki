@@ -1,5 +1,8 @@
 # Type Hierarchy of Enso
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Enso is a **dynamic language**, yet _every value_ in the running system _has a
 type_. Type defines the set of operations that can be performed on a value. The
 most generic type is `Any`. If a value has no better (more specific) type, it

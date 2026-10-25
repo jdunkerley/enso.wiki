@@ -1,5 +1,8 @@
 # Upgrading GraalVM
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 After upgrading the project to a newer version of GraalVM, all developers must
 take the following actions to be able to continue development after the upgrade:
 

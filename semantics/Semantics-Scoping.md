@@ -1,5 +1,8 @@
 # Scoping Rules
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Enso's scoping rules should be fairly familiar to those coming from other
 languages that are immutable (or make heavy use of immutability). In essence,
 Enso is a lexically-scoped language where bindings may be shadowed in child

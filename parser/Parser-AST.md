@@ -1,5 +1,7 @@
 # AST
 
+> **Status:** out of date. This page is being merged into [Parser-Architecture](Parser-Architecture).
+
 The parser AST describes the high-level syntactic structure of Enso, as well as
 containing robust and descriptive parser errors directly in the AST.
 

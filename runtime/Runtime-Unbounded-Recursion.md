@@ -1,5 +1,8 @@
 # Unbounded Recursion
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 The JVM (and hence, GraalVM) do not have support for segmented stacks, and hence
 do not allow for computation of unbounded recursion - if you make too many
 recursive function calls you can cause your stack to overflow. Quite obviously,

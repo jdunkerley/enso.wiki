@@ -29,7 +29,6 @@ The various components of Enso's syntax are described below:
   expression in Enso.
 - [**Types and Type Signatures:**](Syntax-Types) The syntax for writing types and
   type signatures in Enso.
-- [**Macros:**](Syntax-Macros) The syntax for writing macros in Enso.
 - [**Top-Level Syntax:**](Syntax-Top-Level) The syntax at the top-level of an Enso
   file.
 - [**Functions:**](Syntax-Functions) The syntax for writing functions in Enso.
@@ -37,6 +36,12 @@ The various components of Enso's syntax are described below:
   parameters in Enso.
 - [**Conversions:**](Syntax-Conversions) The syntax of special _conversion
   functions_ in Enso.
+- [**Comments:**](Syntax-Comments) The syntax for writing comments in Enso.
+
+## Archive
+
+These pages are upstream designs or notes that don't describe current code:
+
+- [**Macros:**](Syntax-Macros) The syntax for writing macros in Enso.
 - [**Field Access:**](Syntax-Projections) The syntax for working with fields of
   data types in Enso.
-- [**Comments:**](Syntax-Comments) The syntax for writing comments in Enso.

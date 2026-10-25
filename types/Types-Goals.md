@@ -1,5 +1,8 @@
 # Goals for the Enso Type System
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 In our design for Enso, we firmly believe that the type system should be able to
 aid the user in writing correct programs, far and above anything else. However,
 with so much of our targeted user-base being significantly non-technical, it

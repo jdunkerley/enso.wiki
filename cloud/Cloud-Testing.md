@@ -1,5 +1,8 @@
 # Development Setup
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 - [Environment Variables](#environment-variables)
 - [SBT Configuration](#sbt-configuration)
 - [GUI Configuration](#gui-configuration)

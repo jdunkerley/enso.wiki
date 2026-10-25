@@ -9,6 +9,9 @@
 
 # Summary
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 A one-paragraph, high-level summary of the proposal.
 
 ## Motivation

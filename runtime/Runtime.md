@@ -21,18 +21,12 @@ encompasses the following functionality:
 This folder contains all of the documentation related to the runtime, which is
 broken up as follows:
 
-- [**Caching:**](Runtime-Caching) A description of the runtime's value caching
-  mechanism.
 - [**Demand Analysis:**](Runtime-Demand-Analysis) A specification for the demand
   analysis process in the Enso compiler that assists users with working with
   suspended computations.
 - [**Function Calling Flow:**](Runtime-Function-Call-Flow) A description of the
   involved logic that goes into a calling a function performantly in the Enso
   runtime, while also supporting the flexible function syntax.
-- [**Runtime Features:**](Runtime-Features) A description of (and plan for)
-  the features of the Enso runtime.
-- [**Unbounded Recursion:**](Runtime-Unbounded-Recursion) An exploration of
-  techniques for achieving unbounded recursion on the JVM.
 - [**Instruments:**](Runtime-Instruments) A description of instrumentation in the
   language runtime.
 - [**Execution Server Flow:**](Runtime-Execution-Server-Flow) An explanation of how
@@ -40,8 +34,17 @@ broken up as follows:
 - [**Builtin Base Methods:**](Runtime-Builtin-Base-Methods) An explanation of the
   DSL we use for defining builtin types and methods.
 - [**Searcher:**](Runtime-Searcher) An explanation of how the searcher works.
-- [**Instruments:**](Runtime-Instruments) An explanation of how we compile Truffle
-  instrumentation.
 - [**Compiler IR:**](Runtime-Compiler-IR) An explanation of the Enso compiler IR.
 - [**IR Caching:**](Runtime-IR-Caching) An explanation of how we cache the compiler
   IR to reduce startup times.
+
+## Archive
+
+These pages are upstream designs or notes that don't describe current code:
+
+- [**Caching:**](Runtime-Caching) A description of the runtime's value caching
+  mechanism.
+- [**Runtime Features:**](Runtime-Features) A description of (and plan for)
+  the features of the Enso runtime.
+- [**Unbounded Recursion:**](Runtime-Unbounded-Recursion) An exploration of
+  techniques for achieving unbounded recursion on the JVM.

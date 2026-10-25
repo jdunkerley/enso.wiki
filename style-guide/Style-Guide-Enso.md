@@ -1,5 +1,8 @@
 # Enso Style Guide
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 This style guide is aimed at developers writing Enso Libraries Code in the Enso
 language. It is not aimed at users writing Enso code via the graphical editor.
 

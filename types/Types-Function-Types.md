@@ -1,5 +1,8 @@
 # Function Types
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 As a functional programming language, the type of functions in Enso (`->`) is
 key. There are a few things that should be noted about functions in Enso.
 

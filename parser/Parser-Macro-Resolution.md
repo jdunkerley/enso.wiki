@@ -1,5 +1,8 @@
 # Macro Resolution
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The Enso macro system is responsible for translating the structured token stream
 from the [lexer](Parser-Lexer) and resolving it into the output [ast](Parser-AST)
 that represents the Enso language.

@@ -1,5 +1,8 @@
 # The Enso Distribution
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 This document provides a specification of how the Enso distribution should be
 structured and how it should behave.
 

@@ -1,5 +1,8 @@
 # Enso Debugger Protocol Message Specification
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Binary Protocol for the Debugger is used in communication between the runtime
 and tools exploiting the REPL/debugger functionalities. It can be used to
 implement a simple REPL or add debugging capabilities to the editor.

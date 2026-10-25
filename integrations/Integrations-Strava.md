@@ -1,5 +1,8 @@
 # Strava Integration
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 The current Strava integration uses an application-level credential behind the
 scenes to access Strava APIs. Until Enso goes through the Strava app validation
 and branding process, this credential _only_ allows access to Enso's own Strava

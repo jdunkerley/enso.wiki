@@ -1,5 +1,8 @@
 # Getting Enso
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Enso packages are best obtained from the
 [releases](https://github.com/jdunkerley/enso/releases) page of this fork. Each
 release has an "Assets" section at the bottom. You can click on this to view the

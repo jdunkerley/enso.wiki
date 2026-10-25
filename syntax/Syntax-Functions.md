@@ -1,5 +1,8 @@
 # Defining Functions
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Enso is a purely-functional programming language. As a result it has support for
 [first-class and higher-order functions](https://en.wikipedia.org/wiki/Functional_programming#First-class_and_higher-order_functions),
 meaning that you can pass functions as arguments to other functions, return

@@ -37,9 +37,14 @@ Additional overview is provided in following documents:
 
 - [**Polyglot Bindings:**](Polyglot-Bindings) A document providing an
   overview of the mechanisms provided to work with polyglot bindings in Enso.
-- [**Typing Polyglot Bindings:**](Polyglot-Typing-Polyglot-Bindings) An exploration
-  of how we can provide a modicum of type safety for the polyglot bindings in
-  Enso.
 
 Implementation details are described in
 [EpbLanguage javadoc](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-language-epb/src/main/java/org/enso/interpreter/epb/EpbLanguage.java).
+
+## Archive
+
+These pages are upstream designs or notes that don't describe current code:
+
+- [**Typing Polyglot Bindings:**](Polyglot-Typing-Polyglot-Bindings) An exploration
+  of how we can provide a modicum of type safety for the polyglot bindings in
+  Enso.

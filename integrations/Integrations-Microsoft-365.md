@@ -1,5 +1,8 @@
 # Microsoft 365 Integration
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 OAuth integration requires an application registered in the Azure portal.
 
 ## Registering An OAuth Integration Application

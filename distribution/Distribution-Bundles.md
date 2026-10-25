@@ -1,5 +1,7 @@
 # Bundles
 
+> **Status:** out of date. This page is being merged into [Distribution-Overview](Distribution-Overview).
+
 This document describes how the distributions are bundled to provide releases
 that work out-of-the box, allowing to use the latest engine without downloading
 any additional dependencies.

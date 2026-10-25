@@ -1,5 +1,8 @@
 # Projections and Field Access
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Enso provides multiple ways for users to access data from their types. It has
 the old functional stalwart of pattern matching, but it also has an inbuilt
 notion of accessors based on lenses (field projections).

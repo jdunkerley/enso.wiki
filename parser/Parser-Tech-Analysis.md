@@ -1,5 +1,8 @@
 # Parser Technology Analysis
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 As the Enso parser has some fairly unique requirements placed upon it, the
 choice of implementation technology is of paramount importance. Choosing the
 correct technology ensures that we can meet all of the requirements placed upon

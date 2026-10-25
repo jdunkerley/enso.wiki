@@ -1,5 +1,8 @@
 # Modules in the Type System
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 With such a flexible type system in Enso, the need for making modules
 first-class is obviated. Instead, a module is very much its own entity, being
 simply a container for bindings (whether they be functions, methods, atoms, or

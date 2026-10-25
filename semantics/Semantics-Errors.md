@@ -1,5 +1,8 @@
 # Errors
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Due to its hybrid nature, Enso supports two main exception systems that help
 users to deal with errors at runtime in the language.
 

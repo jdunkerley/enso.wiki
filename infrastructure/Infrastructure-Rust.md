@@ -1,5 +1,8 @@
 # Rust
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The Rust project is built using Cargo which manages dependencies between the
 projects as well as external dependencies and allows for incremental
 compilation. The build configuration is defined in

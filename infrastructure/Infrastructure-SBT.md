@@ -1,5 +1,8 @@
 # Build Tools
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 The project is built using the Scala Build Tool which manages dependencies
 between the projects as well as external dependencies and allows for incremental
 compilation. The build configuration is defined in

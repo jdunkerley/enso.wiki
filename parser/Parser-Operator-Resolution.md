@@ -1,5 +1,8 @@
 # Operator Resolution
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 Operator resolution is the process of resolving applications of operators into
 specific nodes on the AST.
 

@@ -1,5 +1,8 @@
 # Execution Server Flow
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 This document describes the API and workflow of the internal execution server.
 
 ## Opening a Connection

@@ -1,5 +1,8 @@
 # Runtime Features
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 This document contains a detailed specification of Enso's runtime. It includes a
 description of the technologies on which it is built, as well as the features
 and functionality that it is required to support. In addition, the document aims

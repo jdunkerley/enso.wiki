@@ -1,5 +1,8 @@
 # High-Level Runtime Roadmap
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 This roadmap consists of longer, open-ended tasks that are required to make Enso
 better in the long term. The tasks here are not in any order that indicates
 priority, but the dependencies between tasks are described.

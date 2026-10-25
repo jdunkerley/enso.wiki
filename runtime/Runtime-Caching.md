@@ -1,5 +1,8 @@
 # Caching
 
+> **Status:** design (not implemented). Read it for ideas, not for how Enso
+> works today.
+
 It is not uncommon for users in data-analysis jobs to work with data on the
 order of _gigabytes_ or even _terabytes_. As fast as computers have become, and
 as efficient as programming languages can be, you still don't want to compute on

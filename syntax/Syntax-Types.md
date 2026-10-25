@@ -1,5 +1,8 @@
 # Types and Type Signatures
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Enso is a statically typed language, meaning that every variable is associated
 with information about the possible values it can take. In Enso, the type
 language is the same as the term language, with no artificial separation. For

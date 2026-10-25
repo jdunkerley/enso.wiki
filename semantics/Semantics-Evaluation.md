@@ -1,5 +1,8 @@
 # Evaluation Semantics in Enso
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Enso's evaluation semantics can be succinctly described as 'strict, but with
 optional laziness'. By default, expressions in Enso are evaluated strictly, but
 the programmer may choose to 'suspend' computations, and instead evaluate them

@@ -1,5 +1,8 @@
 # Standard Libraries
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 At the current stage, Enso ships with a small set of libraries that compose the
 language's "standard library". This document provides a brief explanation of
 these libraries, as well as notes on how they should be used.

@@ -1,176 +1,150 @@
 **[[Home]]**
 
-- [[Enso-Philosophy]]
+**Getting started**
+
 - [[Getting-Enso]]
-- [[Runtime-Roadmap]]
-- [[Runtime-Guide]]
-- [[GraalVM-M1-Mac]]
-- [[Local-Secrets]]
 - [[SBT-Cheatsheet]]
+- [[Enso-Philosophy]]
 
-**[[Distribution]]**
+**Engine and IDE**
 
-- [[Distribution-Overview]]
-- [[Distribution-Packaging]]
-- [[Distribution-Release-Policy]]
-- [[Distribution-Licenses]]
-- [[Distribution-Standard-Libraries]]
-- [[Distribution-Bundles]]
-- [[Distribution-Nightly]]
+- [[Runtime-Guide]]
+- [[Runtime]]
+  - [[Runtime-Compiler-IR]]
+  - [[Runtime-IR-Caching]]
+  - [[Runtime-Function-Call-Flow]]
+  - [[Runtime-Demand-Analysis]]
+  - [[Runtime-Builtin-Base-Methods]]
+  - [[Runtime-Instruments]]
+  - [[Runtime-Execution-Server-Flow]]
+  - [[Runtime-Searcher]]
+- [[Language-Server]]
+  - [[Language-Server-Protocol-Architecture]]
+  - [[Language-Server-Protocol-Common]]
+  - [[Language-Server-Protocol-Language-Server]]
+  - [[Language-Server-Protocol-Project-Manager]]
+  - [[Language-Server-Streaming-File-Transfer]]
+  - [[Language-Server-HTTP-Endpoints]]
+- [[Parser]]
+  - [[Parser-Architecture]]
+  - [[Parser-Lexer]]
+  - [[Parser-Macro-Resolution]]
+  - [[Parser-AST]]
+  - [[Parser-JVM-Object-Generation]]
+  - [[Parser-Testing]]
+- [[Polyglot]]
+  - [[Polyglot-Java]]
+  - [[Polyglot-Python]]
+  - [[Polyglot-Bindings]]
+- [[Infrastructure]]
+  - [[Infrastructure-SBT]]
+  - [[Infrastructure-Native-Image]]
+  - [[Infrastructure-Dual-JVM]]
+  - [[Infrastructure-Rust]]
+  - [[Infrastructure-Upgrading-GraalVM]]
+  - [[Infrastructure-Logging]]
+  - [[Infrastructure-Ydoc]]
+  - [[Infrastructure-Benchmarks]]
+- [[Debugger]]
+  - [[Debugger-Runtime-Debugging]]
+  - [[Debugger-Mixed-Debugging]]
+  - [[Debugger-Chrome-Devtools]]
+  - [[Debugger-DAP]]
+  - [[Debugger-GUI-Debugging]]
+  - [[Debugger-Native-Debugging]]
+  - [[Debugger-Protocol]]
+- [[Profiler-Engine]]
+- [[Local-Secrets]]
 
-**[[Language-Server]]**
+**Language reference**
 
-- [[Language-Server-Protocol-Architecture]]
-- [[Language-Server-Protocol-Common]]
-- [[Language-Server-Protocol-Project-Manager]]
-- [[Language-Server-Protocol-Language-Server]]
-- [[Language-Server-Streaming-File-Transfer]]
-- [[Language-Server-HTTP-Endpoints]]
-- [[Language-Server-Project-Manager-HTTP-Endpoints]]
+- [[Syntax]]
+  - [[Syntax-Encoding]]
+  - [[Syntax-Naming]]
+  - [[Syntax-Layout]]
+  - [[Syntax-Literals]]
+  - [[Syntax-Comments]]
+  - [[Syntax-Imports]]
+  - [[Syntax-Assignment]]
+  - [[Syntax-Top-Level]]
+  - [[Syntax-Functions]]
+  - [[Syntax-Function-Parameters]]
+  - [[Syntax-Types]]
+  - [[Syntax-Conversions]]
+- [[Semantics]]
+  - [[Semantics-Bindings]]
+  - [[Semantics-Evaluation]]
+  - [[Semantics-Modules]]
+  - [[Semantics-Encapsulation]]
+  - [[Semantics-Dispatch]]
+  - [[Semantics-Errors]]
+  - [[Semantics-Wrapped-Errors]]
+  - [[Semantics-Numbers]]
+  - [[Semantics-Managed-Resources]]
+  - [[Semantics-Tail-Call-Optimization]]
+- Types
+  - [[Types-Inference-And-Checking]]
+  - [[Types-Intersection-Types]]
+  - [[Types-Access-Modifiers]]
+  - [[Types-Pattern-Matching]]
+  - [[Types-Dynamic-Dispatch]]
+  - [[Types-Contexts]]
+  - [[Types-Evaluation]]
+  - [[Types-Errors]]
+  - [[Types-References]]
 
-**[[Polyglot]]**
+**Libraries and distribution**
 
-- [[Polyglot-Bindings]]
-- [[Polyglot-Typing-Polyglot-Bindings]]
-- [[Polyglot-Java]]
-- [[Polyglot-Python]]
+- [[Libraries]]
+  - [[Libraries-Editions]]
+  - [[Libraries-Repositories]]
+  - [[Libraries-Sharing]]
+  - [[Libraries-Database-IR]]
+  - [[Libraries-Generic-JDBC-Driver]]
+- [[Distribution]]
+  - [[Distribution-Overview]]
+  - [[Distribution-Bundles]]
+  - [[Distribution-Packaging]]
+  - [[Distribution-Standard-Libraries]]
+  - [[Distribution-Release-Policy]]
+  - [[Distribution-Nightly]]
+  - [[Distribution-Licenses]]
 
-**[[RFCs]]**
+**Process**
 
-- [[RFCs-0001-RFC-Template]]
-
-**[[Runtime]]**
-
-- [[Runtime-Caching]]
-- [[Runtime-Demand-Analysis]]
-- [[Runtime-Function-Call-Flow]]
-- [[Runtime-Features]]
-- [[Runtime-Unbounded-Recursion]]
-- [[Runtime-Execution-Server-Flow]]
-- [[Runtime-Builtin-Base-Methods]]
-- [[Runtime-Searcher]]
-- [[Runtime-Instruments]]
-- [[Runtime-IR-Caching]]
-- [[Runtime-Compiler-IR]]
-
-**[[Semantics]]**
-
-- [[Semantics-Bindings]]
-- [[Semantics-Diagnostics]]
-- [[Semantics-Dispatch]]
-- [[Semantics-Errors]]
-- [[Semantics-Evaluation]]
-- [[Semantics-Modules]]
-- [[Semantics-Scoping]]
-- [[Semantics-Numbers]]
-- [[Semantics-Managed-Resources]]
-- [[Semantics-Tail-Call-Optimization]]
-- [[Semantics-Encapsulation]]
-- [[Semantics-Wrapped-Errors]]
-
-**[[Style-Guide]]**
-
-- [[Style-Guide-Scala]]
-- [[Style-Guide-Java]]
-- [[Style-Guide-Rust]]
-- [[Style-Guide-Typescript]]
-- [[Style-Guide-Haskell]]
-- [[Style-Guide-Markdown]]
-- [[Style-Guide-Yaml]]
-- [[Style-Guide-Enso]]
-- [[Style-Guide-Icons]]
-
-**[[Syntax]]**
-
-- [[Syntax-Encoding]]
-- [[Syntax-Naming]]
-- [[Syntax-Layout]]
-- [[Syntax-Imports]]
-- [[Syntax-Literals]]
-- [[Syntax-Assignment]]
-- [[Syntax-Types]]
-- [[Syntax-Macros]]
-- [[Syntax-Top-Level]]
-- [[Syntax-Conversions]]
-- [[Syntax-Functions]]
-- [[Syntax-Function-Parameters]]
-- [[Syntax-Projections]]
-- [[Syntax-Comments]]
-
-**[[Types]]**
-
-- [[Types-Goals]]
-- [[Types-Hierarchy]]
-- [[Types-Intersection-Types]]
-- [[Types-Function-Types]]
-- [[Types-Access-Modifiers]]
-- [[Types-Pattern-Matching]]
-- [[Types-Dynamic-Dispatch]]
-- [[Types-Modules]]
-- [[Types-Contexts]]
-- [[Types-Evaluation]]
-- [[Types-Parallelism]]
-- [[Types-Type-Directed-Programming]]
-- [[Types-Errors]]
-- [[Types-Inference-And-Checking]]
-- [[Types-References]]
-- [[Types-Overview]]
-
-**[[Debugger]]**
-
-- [[Debugger-Protocol]]
-- [[Debugger-Chrome-Devtools]]
-- [[Debugger-DAP]]
-- [[Debugger-GUI-Debugging]]
-- [[Debugger-Mixed-Debugging]]
-- [[Debugger-Native-Debugging]]
-- [[Debugger-Runtime-Debugging]]
-
-**[[Parser]]**
-
-- [[Parser-Tech-Analysis]]
-- [[Parser-Architecture]]
-- [[Parser-Lexer]]
-- [[Parser-Macro-Resolution]]
-- [[Parser-Operator-Resolution]]
-- [[Parser-Construct-Resolution]]
-- [[Parser-AST]]
-- [[Parser-JVM-Object-Generation]]
-- [[Parser-Reader]]
-- [[Parser-Testing]]
-
-**[[Infrastructure]]**
-
-- [[Infrastructure-SBT]]
-- [[Infrastructure-Native-Image]]
-- [[Infrastructure-Dual-JVM]]
-- [[Infrastructure-Rust]]
-- [[Infrastructure-Upgrading-GraalVM]]
-- [[Infrastructure-Logging]]
-- [[Infrastructure-Ydoc]]
-- [[Infrastructure-Benchmarks]]
-
-**[[Libraries]]**
-
-- [[Libraries-Editions]]
-- [[Libraries-Repositories]]
-- [[Libraries-Sharing]]
-- [[Libraries-Database-IR]]
-- [[Libraries-Generic-JDBC-Driver]]
-
-**[[Cloud]]**
-
+- [[Style-Guide]]
+  - [[Style-Guide-Java]]
+  - [[Style-Guide-Scala]]
+  - [[Style-Guide-Rust]]
+  - [[Style-Guide-Typescript]]
+  - [[Style-Guide-Enso]]
+  - [[Style-Guide-Markdown]]
+  - [[Style-Guide-Yaml]]
+  - [[Style-Guide-Icons]]
 - [[Cloud-Testing]]
 
-**[[Integrations]]**
+**Archive**
 
-- [[Integrations-Strava]]
-- [[Integrations-Microsoft-365]]
-
-**Security**
-
-- [[Security-Selfxss]]
-
-**Profiler**
-
-- [[Profiler-Engine]]
+- [[Runtime-Roadmap]]
+- [[Runtime-Features]]
+- [[Runtime-Caching]]
+- [[Runtime-Unbounded-Recursion]]
+- [[Parser-Tech-Analysis]]
+- [[Parser-Operator-Resolution]]
+- [[Polyglot-Typing-Polyglot-Bindings]]
+- [[Semantics-Diagnostics]]
+- [[Semantics-Scoping]]
+- [[Syntax-Macros]]
+- [[Syntax-Projections]]
+- [[Types]]
+  - [[Types-Overview]]
+  - [[Types-Goals]]
+  - [[Types-Hierarchy]]
+  - [[Types-Function-Types]]
+  - [[Types-Modules]]
+- [[RFCs]]
+  - [[RFCs-0001-RFC-Template]]
+- [[Cloud]]
+- [[Integrations]]
+  - [[Integrations-Microsoft-365]]
+  - [[Integrations-Strava]]

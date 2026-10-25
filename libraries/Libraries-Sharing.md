@@ -1,5 +1,8 @@
 # Sharing Libraries
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 This document explains how users can share Enso libraries.
 
 ## Publishing

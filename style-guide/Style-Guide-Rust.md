@@ -1,5 +1,8 @@
 # Rust Style Guide
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 Like many style guides, this Rust style guide exists for two primary reasons.
 The first is to provide guidelines that result in a consistent code style across
 all of the Enso codebases, while the second is to guide people towards a style

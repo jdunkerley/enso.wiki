@@ -1,5 +1,8 @@
 # The Enso RFC Process
 
+> **Status:** historical (upstream). Kept for the record; this fork doesn't
+> follow it.
+
 Like any Open Source language, Enso welcomes interaction from the community, as
 we believe that only through the community's suggestions and feedback can we
 make Enso the best it can be.

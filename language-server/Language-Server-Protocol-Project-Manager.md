@@ -1,5 +1,8 @@
 # Enso Protocol Project Manager Message Specification
 
+> **Status:** out of date. Much of this page is stale, and it is being
+> rewritten.
+
 This document contains the specification of the Enso protocol messages that
 pertain to the project manager component. Please familiarise yourself with the
 [common](Language-Server-Protocol-Common) features of the protocol before reading this
