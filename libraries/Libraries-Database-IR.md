@@ -5,8 +5,8 @@ and statements in a backend-neutral way. The IR is compiled to SQL in
 `Base_Generator`, with backend-specific variations supplied by the `Dialect`
 modules.
 
-End-users do not use IR types directly; they interact wih the `DB_Table` and
-`DB_Column` types, which are analagous to the in-memory `Table` and `Column`
+End-users do not use IR types directly; they interact with the `DB_Table` and
+`DB_Column` types, which are analogous to the in-memory `Table` and `Column`
 types. User-facing operations on these types do not immediately execute SQL in
 the database backends; they only create IR. As a final step, the IR is compiled
 into SQL and sent to the backend.
@@ -38,7 +38,8 @@ type.
 
 Represents a column expression. Can be a single column (`Column`), a derived
 expression built from other expressions (`Operation`), a constant value
-(`Constant`, `Literal`, `Text_Literal`), or a let-binding (`Let` and `Let_Ref`).
+(`Constant`, `Literal`, `Text_Literal`), a comma-separated list of expressions
+(`List`), or a let-binding (`Let` and `Let_Ref`).
 
 `SQL_IR_Expression`s only have meaning in the context of a particular table
 expression; for example, a `SQL_IR_Expression.Column` value consists of the
@@ -53,13 +54,13 @@ nesting.
 ### SQL_IR_From_Part
 
 Represents a table expression. Can be a database table (`Table`), a derived
-table built from other tables (`Join`, `Union`), or a constant value
-(`SQL_IR_Statement`, `Literal_Values`).
+table built from other tables (`Join`, `Union`), a raw SQL query (`Query`), a
+constant value (`Literal_Values`), or a subquery (`Sub_Query`).
 
-An `SQL_IR_Statement` value is a complete SQL query, either as a single `Text`
-or as an `SQL_Statement` built safely from strings and values. A
-`Literal_Values` consists of a table-shaped vector-of-vectors of values and is
-compiled into an inline literal SQL table expression.
+A `Query` value is a complete SQL query, either as a single `Text` or as an
+`SQL_Statement` built safely from strings and values. A `Literal_Values`
+consists of a table-shaped vector-of-vectors of values and is compiled into an
+inline literal SQL table expression.
 
 `Sub_Query` is used to nest a query as a subquery, replacing column expressions
 with aliases to those same column expressions within the subquery. This is used
@@ -90,7 +91,7 @@ verified by the `Helpers.check_integrity` method.
 ### SQL_IR_Statement
 
 A query (`Select`), or other DML or DDL command (`Insert`, `Create_Table`,
-`Drop_Table `, and others).
+`Drop_Table`, and others).
 
 ## Relationships Between The Main Types
 
@@ -128,7 +129,7 @@ clause of an SQL query, as well as everything after the `from` clause, including
 
 Subqueries are created using `SQL_IR_Source.as_subquery`. They correspond to
 (and are compiled into) subselects. This allows them to be referred to by an
-alias, and also nests certian clauses (`where`, `order by`, `group by` and
+alias, and also nests certain clauses (`where`, `order by`, `group by` and
 `limit`) in a kind of 'scope' within the subselect so that they will not
 interfere with other such clauses.
 
@@ -180,7 +181,7 @@ from (select [complex column expression 1] as alias1,
       order by [order-by clauses]) as [table alias]
 where [more where clauses]
 group by [more group-by clauses]
-order by [more order-by clauses])
+order by [more order-by clauses]
 ```
 
 Thanks to this nesting, there can be no unwanted interference between the
@@ -200,7 +201,7 @@ In each of the examples below, there is an Enso value, followed by the SQL that
 the value is compiled into, and the results of the query. The first three
 examples are table expressions, and the second three are column expressions.
 
-### SQL_IR_Statement a simple table
+### A simple table
 
 This is a simple `select *`.
 
@@ -403,9 +404,9 @@ IR:
 SQL:
 
 ```
-SELECT (WITH prod_0 AS (SELECT ((table_0.x * table_0.x)) AS x)\
-             SELECT (prod_0.x + prod_0.x) FROM prod_0) AS let_prodsum
-             FROM table_0 AS table_0
+SELECT (WITH prod_0 AS (SELECT ((table_0.x * table_0.x)) AS x)
+        SELECT (prod_0.x + prod_0.x) FROM prod_0) AS let_prodsum
+FROM table_0 AS table_0
 ```
 
 Results:
@@ -419,13 +420,20 @@ Results:
 
 ## SQL_IR_Source_Extension
 
-TODO
+An `SQL_IR_Source` also carries a vector of `SQL_IR_Source_Extension`s, which
+add custom SQL to a query. Each one names its place in the query with
+`SQL_Part.Extension "<description>"` (the dialect's `get_part_order` decides
+where that part goes), lists the `SQL_IR_Expression`s it needs, and supplies a
+`run_generator` that turns the generated SQL for those expressions into the code
+to insert. The Postgres dialect uses one for `DISTINCT ON`.
 
 ## Additional Types
 
-- SQL_Statement
-- SQL_Fragment
-- SQL_Builder
-- SQL_SQL_IR_Statement
+These live in `Standard.Database.SQL` and hold SQL that has already been
+generated:
 
-TODO
+- `SQL_Fragment`: either raw SQL code (`Code_Part`) or a value to be
+  interpolated into the query (`Interpolation`).
+- `SQL_Builder`: builds SQL from fragments; the generator works with it.
+- `SQL_Statement`: a finished statement, a vector of `SQL_Fragment`s, ready to
+  be sent to the backend with its interpolated values as parameters.

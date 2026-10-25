@@ -3,6 +3,12 @@
 This document describes the format of repositories that are providing Enso
 libraries and Editions.
 
+The fork runs no library or edition repository of its own. The `enso` runner
+used below is the one built from source:
+`built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/bin/enso`,
+after `sbt buildEngineDistribution` (see
+[Building and Running](Building-and-Running#building-and-running-the-engine-from-source)).
+
 ## General Repository Design
 
 Library and Edition providers are based on the HTTP(S) protocol. They are
@@ -16,8 +22,8 @@ but this is optional and sending them without compression is also acceptable.
 Nonetheless, Enso tools will send `Accept-Encoding: gzip` to indicate that they
 support compressed transmission.
 
-Note that since [upstream #14486](https://github.com/enso-org/enso/pull/14486), the
-library repository can be a single zip archive with `jar` URL scheme.
+A library repository can also be a single zip archive, addressed with a `jar:`
+URL such as `jar:https://example.com/repo.zip!/`.
 
 ## Libraries Repository
 
@@ -33,10 +39,9 @@ Inside that directory are the following files:
   [the package file](Distribution-Packaging#the-packageyaml-file) of the
   library;
 - `meta` - an optional metadata directory, that may be used by the marketplace;
-- `LICENSE.md` - a license associated with the library; in our official
-  repository the license is required, but internal company repositories may skip
-  this, however if the file is not present a warning will be emitted during
-  installation;
+- `LICENSE.md` - a license associated with the library; upstream's official
+  repository requires it, but other repositories may skip it, however if the
+  file is not present a warning will be emitted during installation;
 - `*.tgz` packages containing sources and other data files of the library, split
   into components as explained below. This file is created when the library is
   compiled.
@@ -66,8 +71,8 @@ The manifest file is a YAML file with the following fields:
   at least one archive must be present (as otherwise the package would be
   completely empty);
 - `dependencies` - a list of dependencies, as described below;
-- `description` - an optional description of the library that is displayed in
-  the `info` and `search` command results;
+- `description` - an optional longer description of the library, for the
+  marketplace;
 - `tag-line` - an optional tagline that will be displayed in the marketplace
   interface.
 
@@ -95,8 +100,8 @@ The dependencies consist only of library names, with no version numbers, as the
 particular version of each dependency that should be used will be ruled by the
 edition that is used in a given project.
 
-> The upload tool will automatically parse the imports and generate the manifest
-> containing the dependencies.
+> The runner's `--compile` and `--upload` options parse the imports and write
+> the manifest, dependencies included.
 
 #### Example
 
@@ -125,35 +130,17 @@ extracted.
 > It is not an error if multiple downloaded packages contain conflicting files,
 > but there are no guarantees as to which of the conflicting files is kept.
 
-The package called `tests` is treated specially - it will not be downloaded by
-default, as tests (which may contain heavy data files) are not necessary to use
-the library.
-
-> In the future, we will introduce platform specific sub-archives. The initial
-> idea is that if an archive name has format `<prefix>-<os>-<arch>.tgz` where
-> `os` is one of `windows`, `macos`, `linux` and `arch` is `amd64` (or in the
-> future other values may be available here), the package is only downloaded if
-> the current machine is running the same OS and architecture as indicated by
-> its name. This is however a draft and the particular logic may be modified
-> before it is implemented. Since the current behaviour is to download all
-> packages (except for `test`), adding this feature will be backwards
-> compatible, because the older versions will just download packages for every
-> system (which will be unnecessary, but not incorrect).
-
-All other packages are always downloaded by default. This may however change in
-the future with additional reserved names with special behaviour being added.
+Archives whose names start with `tests` are treated specially - they are not
+downloaded, as tests (which may contain heavy data files) are not necessary to
+use the library. All other packages are always downloaded.
 
 There is no special name for a default package that should always be downloaded,
 the only requirement is that the library should consist of at least one package
-that is downloaded on every supported operating system (as otherwise it would be
-empty). A safe name to choose is `main.tgz` as this name is guaranteed to never
-become reserved, and so it will always be downloaded.
+that is always downloaded (as otherwise it would be empty). A safe name to
+choose is `main.tgz`, which is what the runner creates.
 
 The archives should be `tar` archives compressed with the `gzip` algorithm and
 should always have the `.tgz` extension (which is a shorthand for `.tar.gz`).
-
-> Other formats may be added in the future if necessary, but current versions of
-> the tool will ignore such files.
 
 ### Example
 
@@ -193,9 +180,8 @@ root/Foo/Bar/1.2.3
 └── manifest.yaml
 ```
 
-Then if both `maing.tgz` and `tests.tgz` packages are downloaded (normally we
-don't download the tests, but there may be special settings that do download
-them), it will result in the following merged directory structure:
+Then if both `main.tgz` and `tests.tgz` packages were downloaded (normally the
+tests are not), it would result in the following merged directory structure:
 
 ```
 <downloaded-libraries-cache>/Foo/Bar/1.2.3
@@ -218,10 +204,11 @@ them), it will result in the following merged directory structure:
 └── LICENSE.md
 ```
 
-### Publishing
+## Publishing
 
 Before a library can be uploaded, it must first be compiled. See help for the
-`--compile` command.
+`--compile` option. How to upload with the runner is described in
+[Sharing Libraries](Libraries-Sharing#publishing-to-a-library-repository).
 
 To be able to publish libraries to a repository, the repository must provide an
 upload endpoint which satisfies the following requirements.
@@ -232,9 +219,10 @@ The endpoint should get the library name and version from the query parameters:
 It should check any authentication data attached to the query and verify that
 the user has sufficient privileges to upload the library for that `namespace`.
 
-Currently, we use a static check which checks an `Auth-Token` header for a
-pre-determined secret key, but any other authentication schemes can be used, as
-long as they are supported by the GUI or CLI.
+The runner supports one scheme: with `--auth-token <token>` it sends the token
+in an `Auth-Token` header, and the
+[simple library server](#the-simple-library-server) can compare that header with
+a pre-determined secret key.
 
 Then, the server must check if a library with the given name and version
 combination already exists. If the library already exists, the request should be
@@ -244,7 +232,8 @@ is already in the repository.
 If the request goes through, the server should create a directory for the
 library and put any files attached to the request there. Each request should
 always contain `package.yaml` and `manifest.yaml` files attached and at least
-one sub-archive, usually called `main.tgz`.
+one sub-archive, usually called `main.tgz`. The runner uploads exactly these
+three files; it does not upload `LICENSE.md`.
 
 ## Editions Repository
 
@@ -277,11 +266,14 @@ edition names conflicts when using their custom edition repository. In
 particular, it is recommended that custom published editions are prefixed with
 organization name.
 
-Official editions will use the following sets of names:
+Upstream's official editions use the following sets of names:
 
 - the year and month format `<year>.<month>`, for example `2021.4`;
 - `nightly-<year>-<month>-<day>` for nightly releases, for example
   `nightly-2021-04-25`.
+
+The fork publishes no editions; a built engine carries one, named `0.0.0-dev`
+unless `ENSO_EDITION` is set (see [Editions](Libraries-Editions#in-this-fork)).
 
 ### Example Edition Provider Repository
 
@@ -305,10 +297,12 @@ root
 
 ## The Simple Library Server
 
-We provide a simple webserver for hosting custom library and edition
-repositories.
-
-Currently it relies on Node.js, but that may change with future updates.
+We provide a simple Node.js webserver for hosting custom library and edition
+repositories. It serves the directory given as `--root` over HTTP, on `--port`
+(default 8080). Uploads to `/upload` are off unless `--upload` is `no-auth` or
+`constant-token`; the latter compares the `Auth-Token` header with the
+`ENSO_AUTH_TOKEN` environment variable. Uploaded libraries are written under
+`<root>/libraries`.
 
 See
 [`tools/simple-library-server/README.md`](https://github.com/jdunkerley/enso/blob/develop/tools/simple-library-server/README.md)
@@ -408,11 +402,11 @@ edition: "testlocal"
 Start [simple-library-server](#the-simple-library-server) with:
 
 ```sh
-corepack pnpm install && node tools/simple-library-server/main.js --port 8093 --root $LIBRARIES
+corepack pnpm install && node tools/simple-library-server/main.js --port 8093 --root $LIBS
 ```
 
-This is just a simple ExpressJS server that serves the `$LIBRARIES` directory
-via HTTP.
+This is just a simple ExpressJS server that serves the `$LIBS` directory via
+HTTP.
 
 ### (6) Run the project
 

@@ -40,8 +40,8 @@ Download the JDBC driver and install it in the `polyglot/java` subdirectory of
 the Enso project.
 
 For example, after installing the JDBC driver for
-[the H2 database](https://www.h2database.com/), your project struture would look
-like this:
+[the H2 database](https://www.h2database.com/), your project structure would
+look like this:
 
 ```
 ├── package.yaml
@@ -55,6 +55,6 @@ like this:
 ### Connect To The Database
 
 In Enso, create a `Database.connect` node. Under `details`, select `JDBC`, and
-enter the JDBC URL. The `Database.connect` node will look ike this:
+enter the JDBC URL. The `Database.connect` node will look like this:
 
-![Database.connect details Generic_JDBC_Details.Value url 'jdbc:h2:/path/to/my/database'](libraries/images/connect_node.png)
+![Database.connect details Generic_JDBC_Details.JDBC url 'jdbc:h2:/path/to/my/database'](libraries/images/connect_node.png)

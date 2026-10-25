@@ -1,70 +1,20 @@
 # Sharing Libraries
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+This document explains how to share Enso libraries.
 
-This document explains how users can share Enso libraries.
+**The fork runs no library repository.** Nothing in its build or release
+publishes libraries, and its releases carry only IDE installers. There are two
+ways to share a library:
 
-## Publishing
+- privately, as an archive that the recipient unpacks into their libraries
+  directory;
+- through a library repository that you host yourself, for example with the
+  simple library server.
 
-A library can be automatically published during the (nightly) release as a
-GitHub release asset.
-
-Such _published_ libraries are:
-
-- Not part of the standard Enso release (`.dmg`, `.AppImage`, and `.exe` bits).
-  - That is, if user downloads the Enso binary from a release, it will not
-    contain the published libraries.
-- Downloaded on demand when imported by an Enso workflow.
-- Uploaded as assets on corresponding GitHub release.
-
-To mark a library for _publishing_, apply the following changes in
-[edition.template.yaml](https://github.com/jdunkerley/enso/blob/19f3348d09cf5002e6b67705d4a1d1498190bae0/distribution/edition.template.yaml):
-
-- Create new repository with `jar` URL scheme and a name with `.zip` suffix.
-- Change the library's repository to the newly created one.
-
-You only have to modify the `edition.template.yaml` file, the rest is handled by
-the release process. See the following section for details.
-
-### How it works
-
-Library uploading is handled by the
-[Upload Backend job](https://github.com/jdunkerley/enso/blob/dbc74c509687e313eb1c3a10b2d2a76299f058bb/.github/workflows/release.yml#L170)
-which is part of the
-[(Nightly) Release workflow](https://github.com/jdunkerley/enso/actions/workflows/nightly.yml).
-
-In this job:
-
-- The engine distribution is build, with `sbt buildEngineDistribution`.
-- Which generates an edition file out of the template.
-- The release script reads the generated edition file and uploads all the
-  libraries marked for publishing to the GitHub release as assets.
-
-See:
-
-- [build_tools/build/src/engine/edition.rs](https://github.com/jdunkerley/enso/blob/607b33414f94e77746c3880c417b5ebd523ad9f6/build_tools/build/src/engine/edition.rs).
-  Which contains the functionality explained by this section.
-- [Release policy](https://github.com/jdunkerley/enso/wiki/Distribution-Release-Policy)
-  for the generic release process documentation.
-
-## Publishing to library server
-
-> [!WARNING]
-> Works only on local host.
-
-To publish a library, first you must obtain the upload URL of the repository, if
-you are hosting the repository locally it will be `http://localhost:8080/upload`
-(or possibly with a different port if that was overridden).
-
-Then you can use the `enso` runner to upload the project:
-
-```bash
-enso --upload <URL> --in-project <path to project root>
-```
-
-Pass `--auth-token <token>` if the repository needs authentication, and
-`--hide-progress` to suppress progress bars.
+The `enso` runner used below is the one built from source:
+`built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/bin/enso`,
+after `sbt buildEngineDistribution` (see
+[Building and Running](Building-and-Running#building-and-running-the-engine-from-source)).
 
 ## Sharing Privately
 
@@ -76,7 +26,8 @@ To share an Enso library, all you need to do is to package the project into an
 archive (for example ZIP) and share it (through e-mail, cloud drive services
 etc.) with your peers. Now to be able to use the library that was shared with
 you, you need to extract it to the directory `~/enso/libraries/<Project_Name>`
-(where on Windows `~` should be interpreted as your user home directory).
+(where on Windows `~` should be interpreted as your user home directory, and
+`~/enso` can be moved with `ENSO_HOME`).
 
 Now you need to set up your project properly to be able to use this unpublished
 library. The simplest way to do that is to set `prefer-local-libraries` in your
@@ -100,3 +51,81 @@ Now, you can use your library by adding a proper import to your project:
 ```
 import <namespace>.<Project_Name>
 ```
+
+A library placed next to the project that uses it (in the same parent directory)
+is on the local library path too. See
+[Library Resolution](Libraries-Editions#library-resolution) for the full rules.
+
+## Publishing to a library repository
+
+A library repository is a set of files served over HTTP, in the layout described
+in [Library Repositories](Libraries-Repositories). The runner can compile a
+library into that layout and upload it to a repository's upload endpoint.
+
+### Compiling
+
+```bash
+enso --compile <path to library root>
+```
+
+This compiles the library and writes two files into its root: `manifest.yaml`,
+listing the archives and the library's direct dependencies (found from its
+imports), and `main.tgz`, an archive of the library's files.
+
+### Uploading
+
+```bash
+enso --upload <URL> --in-project <path to library root>
+```
+
+`<URL>` is the repository's upload endpoint; for the simple library server it is
+`http://<host>:<port>/upload`. `--in-project` is required. The upload builds a
+fresh `main.tgz`, rewrites `manifest.yaml`, and posts `package.yaml`,
+`manifest.yaml` and `main.tgz` with the library's `namespace`, `name` and
+`version` as query parameters. The `version` in `package.yaml` must be a valid
+semver string, and a repository refuses a version that it already has
+(`409 Conflict`), so bump the version for each upload.
+
+Pass `--auth-token <token>` if the repository needs authentication (it is sent
+as an `Auth-Token` header), and `--hide-progress` to suppress progress bars.
+
+### Hosting a repository
+
+[`tools/simple-library-server`](https://github.com/jdunkerley/enso/tree/develop/tools/simple-library-server)
+is a small Node.js server that serves a directory as a library and edition
+repository. Uploads are off by default:
+
+```bash
+corepack pnpm install
+ENSO_AUTH_TOKEN=<token> node tools/simple-library-server/main.js \
+  --root <repo root> --port 8080 --upload constant-token
+```
+
+`--upload no-auth` accepts uploads without a token. Uploaded libraries land in
+`<repo root>/libraries/<namespace>/<name>/<version>`, so the repository URL to
+put in an edition is `http://<host>:<port>/libraries`. To use the library, a
+project needs an edition that lists it with that repository;
+[Try it out locally](Libraries-Repositories#try-it-out-locally) walks through a
+whole round trip.
+
+### The code
+
+| Part                       | Where                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runner options             | [`engine/runner/.../Main.java`](https://github.com/jdunkerley/enso/blob/develop/engine/runner/src/main/java/org/enso/runner/Main.java)                             |
+| Upload and manifest        | [`lib/scala/library-manager/.../libraryupload`](https://github.com/jdunkerley/enso/tree/develop/lib/scala/library-manager/src/main/scala/org/enso/libraryupload)   |
+| Downloading and resolution | [`lib/scala/library-manager/.../librarymanager`](https://github.com/jdunkerley/enso/tree/develop/lib/scala/library-manager/src/main/scala/org/enso/librarymanager) |
+| Server                     | [`tools/simple-library-server/main.js`](https://github.com/jdunkerley/enso/blob/develop/tools/simple-library-server/main.js)                                       |
+
+`LibraryUploadTest` in `lib/scala/library-manager` runs an upload against the
+simple library server.
+
+## Libraries in jar repositories
+
+[`distribution/edition.template.yaml`](https://github.com/jdunkerley/enso/blob/develop/distribution/edition.template.yaml)
+puts `Standard.Image` in a repository with a `jar:` URL. The build treats a
+library in such a repository as one to upload: it creates its `manifest.yaml`
+and `main.tgz` when it indexes the standard libraries (`librariesToUpload` in
+`build.sbt`). Nothing in the fork uploads them, and the URL still points at
+upstream's GitHub releases. A built engine bundles `Standard.Image` with the
+other standard libraries, so it resolves without a download.

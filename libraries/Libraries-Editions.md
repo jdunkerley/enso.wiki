@@ -135,32 +135,50 @@ names, but it can refer to other editions by their names (when extending them).
 These editions are resolved using the logic below:
 
 1. Each `<edition-name>` corresponds to a file `<edition-name>.yaml`.
-2. First, the custom edition search paths are scanned for a matching edition
-   file. These paths can be defined by the `ENSO_EDITION_PATH` environment
-   variable. If it is not defined, it defaults to `<ENSO_HOME>/editions`.
-3. If none is found above, the cached/bundled edition search paths are checked.
-   These consist of the directory `$ENSO_DATA_DIRECTORY/editions`, `editions`
-   directories in installed engines and the `editions` directory in the
-   currently running engine.
+2. The search paths are scanned in this order, and the first matching file wins:
+   1. the `editions` directory of the currently running engine;
+   2. the `editions` directories of installed engines;
+   3. the custom edition search paths, defined by the `ENSO_EDITION_PATH`
+      environment variable; if it is not defined, they default to
+      `<ENSO_HOME>/editions`;
+   4. the cache of downloaded editions, `$ENSO_DATA_DIRECTORY/editions`.
 
-By default, downloaded editions are downloaded to
-`$ENSO_DATA_DIRECTORY/editions`, but also editions bundled with any available
-engines can be loaded.
+So a custom edition file cannot shadow an edition of the same name that is
+bundled with an engine.
 
-See [The Enso Distribution](Distribution-Overview) for definitions of
-the directories.
+See [The Enso Distribution](Distribution-Overview) (stale) for definitions of
+the directories. The search order is built in
+[`EditionManager.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/edition-updater/src/main/scala/org/enso/editions/updater/EditionManager.scala)
+and
+[`DistributionManager.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/distribution-manager/src/main/scala/org/enso/distribution/DistributionManager.scala).
 
 ### Updating the Editions
 
-The global user configuration file should contain a list of URLs specifying
-edition providers that should be used. By default (if the field is missing), it
-will default to our official edition provider, but users may add other providers
-or remove the official one.
+The global user configuration file (`global-config.yaml`) can contain an
+`edition-providers` list of URLs specifying edition providers that should be
+used. If the field is missing, it defaults to
+`https://editions.release.enso.org/enso`, upstream's official edition provider,
+but users may add other providers or remove the official one.
 
-When `enso update-editions` is called or when requested by the IDE, these
-providers are queried and any new edition files are downloaded to the
-`$ENSO_DATA_DIRECTORY/editions` directory. Editions are assumed to be immutable,
-so edition files that already exist on disk are not redownloaded.
+These providers are queried only when the runner installs a project's
+dependencies (`--preinstall-dependencies`) and the project's edition is not
+found on the search paths above: the missing edition file is then downloaded to
+the `$ENSO_DATA_DIRECTORY/editions` directory. The language server and a normal
+`--run` only read the editions already on disk. Editions are assumed to be
+immutable, so edition files that already exist on disk are not redownloaded.
+
+### In this fork
+
+A built engine bundles one edition, named after `ENSO_EDITION` (by default
+`0.0.0-dev`, set in
+[`project/Dependencies.scala`](https://github.com/jdunkerley/enso/blob/develop/project/Dependencies.scala)),
+in its own `editions` directory. It is generated from
+[`distribution/edition.template.yaml`](https://github.com/jdunkerley/enso/blob/develop/distribution/edition.template.yaml),
+whose repositories still point at upstream's servers. The standard libraries are
+bundled with the engine as well, so they resolve without any download. The fork
+publishes no editions and runs no edition provider or library repository; see
+[Sharing Libraries](Libraries-Sharing) for hosting your own. The edition names
+in the examples on these pages (`2021.4` and the like) are upstream's.
 
 ## Library Resolution
 
@@ -186,8 +204,8 @@ Below are listed the steps that are taken when resolving an import of library
    2. Otherwise, the edition must have defined an exact `<version>` of the
       library that is supposed to be used.
    3. If the library is already downloaded in the local repository cache (the
-      directory `$ENSO_DATA_DIRECTORY/lib/Foo/Bar/<version>` exists), that
-      package is loaded.
+      directory `$ENSO_DATA_DIRECTORY/lib/Foo/Bar/<version>` exists), or is
+      bundled with the engine, that package is loaded.
    4. Otherwise, the library is missing and must be downloaded from its
       associated repository (and placed in the cache as above).
 
@@ -201,11 +219,12 @@ project (although ones located in the Enso home still take precedence). Still,
 to access local libraries they either have to be defined in the edition, or the
 `prefer-local-libraries` flag must be set to `true`.
 
-The local library search path can be overridden by setting the
-`ENSO_LIBRARY_PATH` environment variable. It may include a list of directories
-(separated by the system specific path separator); the first directory on the
-list has the highest precedence. If the environment variable is defined, it
-overrides the default paths.
+The first of these can be overridden by setting the `ENSO_LIBRARY_PATH`
+environment variable. It may include a list of directories (separated by the
+system specific path separator); the first directory on the list has the highest
+precedence. If the environment variable is defined, it replaces
+`<ENSO_HOME>/libraries/`; the parent directory of the project is still searched
+after it.
 
 If `prefer-local-libraries` is `false`, and the edition does not define a
 library at all, when trying to resolve such a library, it is reported as not

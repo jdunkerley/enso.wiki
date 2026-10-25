@@ -1,129 +1,111 @@
-# Development Setup
+# Cloud Testing
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+The IDE has no Enso Cloud: no login and no cloud drive. The engine and the
+standard library still support it (`Standard.Base`'s `Enso_Cloud` modules,
+`Enso_File`, cloud secrets and datalinks, the audit log), and
+[`test/Cloud_Tests`](https://github.com/jdunkerley/enso/tree/develop/test/Cloud_Tests)
+tests that support together with the HTTP library.
 
-- [Environment Variables](#environment-variables)
-- [SBT Configuration](#sbt-configuration)
-- [GUI Configuration](#gui-configuration)
-- [Start The App](#start-the-app)
-- [Authenticatng](#authenticating)
+The suite runs in one of three modes, chosen from the environment:
 
-## Environemt Variables
+| Mode       | When                                | What runs                                                 |
+| ---------- | ----------------------------------- | --------------------------------------------------------- |
+| None       | Neither variable below is set       | The cloud tests are reported as pending                   |
+| Mock       | `ENSO_HTTP_TEST_HTTPBIN_URL` is set | The cloud tests that a mock can serve, plus the HTTP ones |
+| Real cloud | `ENSO_RUN_REAL_CLOUD_TEST` is set   | Every cloud test, against a real deployment               |
 
-### Staging
+The choice is made by `Cloud_Tests_Setup.prepare` in
+[`Cloud_Tests_Setup.enso`](https://github.com/jdunkerley/enso/blob/develop/test/Cloud_Tests/src/Network/Enso_Cloud/Cloud_Tests_Setup.enso).
+CI runs the mock mode only.
 
+## Environment variables
+
+| Variable                      | Read by         | Meaning                                                                                     |
+| ----------------------------- | --------------- | ------------------------------------------------------------------------------------------- |
+| `ENSO_HTTP_TEST_HTTPBIN_URL`  | The tests       | URL of the HTTP test helper, such as `http://localhost:8080`; a trailing slash is optional  |
+| `ENSO_RUN_REAL_CLOUD_TEST`    | The tests       | Run against a real cloud. Any value counts, even an empty one                               |
+| `ENSO_CLOUD_API_URL`          | `Standard.Base` | Root of the cloud API. Defaults to upstream's production API, `https://api.cloud.enso.org/` |
+| `ENSO_CLOUD_CREDENTIALS_FILE` | `Standard.Base` | The credentials file. Defaults to `~/.enso/credentials`                                     |
+
+In mock mode the tests set `ENSO_CLOUD_API_URL` and
+`ENSO_CLOUD_CREDENTIALS_FILE` themselves, around each test that needs them.
+
+## Running against the mock
+
+The mock is part of the HTTP test helper,
+[`tools/http-test-helper`](https://github.com/jdunkerley/enso/tree/develop/tools/http-test-helper),
+a Java clone of httpbin with extra endpoints that imitate Enso Cloud. Start it
+in one terminal:
+
+```bash
+sbt 'http-test-helper/run localhost 8080'
 ```
-export AWS_PROFILE=cloud-staging
+
+and run the suite in another:
+
+```bash
+sbt 'runEngineDistribution --env ENSO_HTTP_TEST_HTTPBIN_URL=http://localhost:8080 --run test/Cloud_Tests'
+```
+
+Stop the helper with Ctrl-C. It also serves HTTPS on the next port (8081 here),
+with a self-signed certificate in `tools/http-test-helper/target/keystore.jks`
+that it creates with `keytool` on first use; the tests trust it explicitly.
+
+With a built engine in `built-distribution/`, the `stdlib-test` command does
+both steps, starting the helper on a free port:
+
+```bash
+corepack pnpm --filter build-scripts run stdlib-test -- standard-library --only Cloud_Tests
+```
+
+`Cloud_Tests` belongs to the `standard-library` suite. See
+[Building and Running](Building-and-Running#running-tests) for the traps in
+running a test project by hand.
+
+In mock mode the cloud API is `<helper URL>/enso-cloud-mock/`, and the tests
+write a temporary credentials file with test tokens. Some tests, such as the
+authentication and token-refresh ones, always use the mock, even in real-cloud
+mode, because only the mock can be made to expire a token.
+
+Testing that audit log messages are batched is a manual scenario: start the
+helper with `--enable-manual-log-batching-test` and see
+`batchingTestModeEnabled` in
+[`PostLogHandler.java`](https://github.com/jdunkerley/enso/blob/develop/tools/http-test-helper/src/main/java/org/enso/shttp/cloud_mock/PostLogHandler.java).
+
+## Running against a real cloud
+
+You need an account on an Enso Cloud deployment, and a credentials file for it.
+The IDE no longer writes one, so you have to provide it. It is a JSON object
+with these string fields, all required:
+
+| Field           | Meaning                                                  |
+| --------------- | -------------------------------------------------------- |
+| `access_token`  | The current access token                                 |
+| `expire_at`     | When it expires, as an ISO-8601 date-time with an offset |
+| `refresh_token` | The refresh token                                        |
+| `refresh_url`   | The AWS Cognito endpoint that refreshes the access token |
+| `client_id`     | The Cognito client id the refresh request is sent with   |
+
+The library refreshes the access token through `refresh_url` when it is within
+two minutes of `expire_at`. The format and the refresh are in
+[`Authentication.enso`](https://github.com/jdunkerley/enso/blob/develop/distribution/lib/Standard/Base/0.0.0-dev/src/Enso_Cloud/Internal/Authentication.enso).
+
+Then set:
+
+```bash
 export ENSO_RUN_REAL_CLOUD_TEST=1
-export ENSO_CLOUD_API_URL=https://kb6aej61n3.execute-api.eu-west-1.amazonaws.com
-export ENSO_CLOUD_ENV=staging
+export ENSO_CLOUD_API_URL=<root of the cloud API>     # omit for production
+export ENSO_CLOUD_CREDENTIALS_FILE=<path to the file>  # omit for ~/.enso/credentials
+export ENSO_HTTP_TEST_HTTPBIN_URL=http://localhost:8080
 ```
 
-### Production
+and run the suite as above. Keep `ENSO_HTTP_TEST_HTTPBIN_URL` and the helper:
+some cloud tests, such as secrets in HTTP requests, need it even against a real
+cloud. The tests create `test-run-…` directories in the account's home directory
+and delete them when they finish.
 
-```
-export AWS_PROFILE=default
-export ENSO_RUN_REAL_CLOUD_TEST=1
-unset ENSO_CLOUD_API_URL ; export ENSO_CLOUD_API_URL
-export ENSO_CLOUD_ENV=prod
-```
-
-## SBT Configuration
-
-Some env vars need to be set directy within SBT before building the engine.
-
-### Staging
-
-```
-eval System.setProperty("ENSO_CLOUD_API_URL", "https://kb6aej61n3.execute-api.eu-west-1.amazonaws.com")
-eval System.setProperty("ENSO_CLOUD_ENV", "staging")
-eval System.setProperty("ENSO_RUN_REAL_CLOUD_TEST","1")
-```
-
-You can check the values of these vars like this:
-
-```
-eval System.getProperty("ENSO_CLOUD_API_URL")
-eval System.getProperty("ENSO_CLOUD_ENV")
-eval System.getProperty("ENSO_RUN_REAL_CLOUD_TEST")
-```
-
-### Production
-
-Nothing to change, just use the defaults.
-
-## GUI Configuration
-
-For staging, you must modify the symbolic link in the `app/gui/.dev-env`
-submodule. The default configuration is:
-
-```
-$ ls -al app/gui/.dev-env/
-...
-lrwxr-xr-x   1 gmt  staff    12 Dec 12 13:42 .env.development@ -> .env.staging
--rw-r--r--   1 gmt  staff   747 Oct 24 12:12 .env.production
--rw-r--r--   1 gmt  staff  1452 Oct 24 12:12 .env.staging
-...
-```
-
-(Note that any permanent changes to the files in `app/gui/.dev-env` are
-submodule changes, and must be integrated into the main repo as a submodule
-change.)
-
-### Staging
-
-For staging, link to `.env.staging`:
-
-```
-$ ls -al app/gui/.dev-env/
-...
-lrwxr-xr-x   1 gmt  staff    12 Dec 15 15:05 .env.development@ -> .env.staging
--rw-r--r--   1 gmt  staff   747 Oct 24 12:12 .env.production
--rw-r--r--   1 gmt  staff  1452 Oct 24 12:12 .env.staging
-```
-
-### Production
-
-For prod, link to `.env.production`:
-
-```
-$ ls -al app/gui/.dev-env/
-...
-lrwxr-xr-x   1 gmt  staff    15 Dec 15 15:07 .env.development@ -> .env.production
--rw-r--r--   1 gmt  staff   747 Oct 24 12:12 .env.production
--rw-r--r--   1 gmt  staff  1452 Oct 24 12:12 .env.staging
-```
-
-## Start The App
-
-### Staging
-
-```
-corepack pnpm i && corepack pnpm run compile && corepack pnpm -w dev:gui --mode staging
-```
-
-### Production
-
-```
-corepack pnpm i && corepack pnpm run compile && corepack pnpm -w dev:gui
-```
-
-## Authenticating
-
-You must authenticate to the specific Enso Cloud backend you are using. If
-you're using the staging cloud, the credentials lifetime is short and you must
-reauthenticate multiple times a day.
-
-1. Start the IDE
-1. Log out
-1. Open the network tab and filter on "token"
-1. Log back in using your usual credentials
-1. Copy the response to the token endpoint (shown below)
-1. Update the values of `access_token` and `refresh_token` using the values
-   taken from the token endpoint response
-1. Make sure the `client_id` value in your `.credentials` matches the
-   corresponding value of `cognito_client_id` in the
-   Terraform config files.
-
-<img width="604" height="261" alt="creds" src="https://github.com/user-attachments/assets/afe4dc88-b68a-4dc4-9cb3-6e7d8bf541d9" />
+`stdlib-test` refuses to start when all of the old build CLI's cloud login
+variables (`ENSO_CLOUD_TEST_ACCOUNT_USERNAME`,
+`ENSO_CLOUD_TEST_ACCOUNT_PASSWORD` and the three `ENSO_CLOUD_COGNITO_*` ones)
+are set, because it cannot sign in. Run the real-cloud mode through
+`runEngineDistribution` or the built runner instead.

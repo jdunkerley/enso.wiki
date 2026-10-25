@@ -113,13 +113,26 @@ by its path:
 
 To use local secrets on a machine without the desktop app, copy `secrets.json`
 to it (to `~/.enso/secrets.json`, or anywhere, with `ENSO_SECRETS_FILE`) and set
-`ENSO_SECRETS_KEY` to the key it was created with. The desktop app will offer
-**Copy secrets key** for this when it ships secrets support.
+`ENSO_SECRETS_KEY` to the key it was created with. In the desktop app,
+**Settings → Local → Secrets → Copy secrets key** puts the key on the clipboard
+for this, after a warning that anyone with the key and the file can read every
+secret.
 
 ## Rotating the key, and a lost key
 
-Rotating the key (re-encrypting every secret under a new one) is coming in a
-later release.
+**Settings → Local → Secrets → Rotate key** makes a new key and re-encrypts
+every secret in the file with it. It is offered only when the key works and
+comes from the keychain: a key set by `ENSO_SECRETS_KEY` is not the app's to
+rotate. Close every project first, since each running engine holds the old key;
+the button is disabled while any project is open. After a rotation, a server
+that used the old key needs both the new key and the new `secrets.json`.
+
+Once the key is a year old, the app shows a reminder at start-up, with **Rotate
+now** (which opens these settings) and **Remind me in a month**. Settings also
+notes that the key is over a year old.
 
 There is no way to recover the values without the key. If the key is lost,
-delete `secrets.json` (or the secrets in it) and create the secrets again.
+delete `secrets.json` (or the secrets in it) and create the secrets again. When
+the app finds secrets it has no key for, or secrets saved with a different key,
+Settings offers **Reset secrets**, which deletes every secret and starts with a
+new key. Like rotation, it needs every project closed.
