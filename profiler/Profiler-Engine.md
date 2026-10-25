@@ -4,24 +4,24 @@ The main objective for the Enso engine (e.g. the backend of the Enso GUI) is to
 deliver satisfactory user experience when using Enso via the GUI. When
 operations get sluggish, we need tools to analyze what's going on.
 
-### Use JVM Mode
+## Use JVM Mode
 
-A major obstacle to understanding performance since the 2025.3 version is the
-[Dual JVM mode](Infrastructure-Dual-JVM). While _beneficial_ to overall
-system performance, it also _complicates the analysis_ of performance issues.
-The heterogeneous nature of the Enso process requires different techniques to
+A major obstacle to understanding performance is the
+[Dual JVM mode](Infrastructure-Dual-JVM). While _beneficial_ to overall system
+performance, it also _complicates the analysis_ of performance issues. The
+heterogeneous nature of the Enso process requires different techniques to
 profile the _native image_ part and different to profile the _HotSpot JVM_ part.
 That may become quite complicated. To simplify this task **it is recommended to
 start** analysis in _JVM only mode_ - e.g. by passing `--jvm` flag to the `enso`
-executable, by specifying `jvm: true` in project's `package.yaml` file or by
-other means.
+runner, by specifying `jvm: true` in project's `package.yaml` file or by other
+means.
 
 Luckily most of the problems are generic enough to manifest themselves in all
 the modes Enso is able to operate in. Hence the first recommended step is to
 check the _JVM Only mode_. Only when the issue is clearly _Dual JVM_ specific,
 resort to more advanced techniques.
 
-### Analyze with VisualVM
+## Analyze with VisualVM
 
 GraalVM, Truffle and the JVM performance overall can be greatly analyzed by
 **VisualVM** - [download from its website](https://visualvm.github.io/). Enso
@@ -35,7 +35,8 @@ that make integration with VisualVM even better.
 _JVM Only mode_ and also open up access to `org.graalvm.polyglot` module - as
 the sampler needs to connect to the _HotSpot JVM_ and find out all existing
 `Engine` instances. To do so one has to modify the
-[launching instructions](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#running-ide) a bit:
+[launching instructions](Building-and-Running#running-the-ide-in-dev-mode) a
+bit:
 
 ```bash
 enso$ ENSO_ENGINE_ARGS=--jvm \
@@ -62,12 +63,12 @@ inspection:
 
 ## Startup
 
-Getting quickly ready to work is essential for good user experience. There have
-been tremendous improvements over the last few years especially due to
-compilation of Enso core into _native executable_ - more details in a
+Getting quickly ready to work is essential for good user experience. Startup
+improved a lot when the Enso core was compiled into a _native executable_ - more
+details in the
 [Launching Enso Instantly](https://github.com/orgs/enso-org/discussions/10121)
-discussion. Running Enso as a _native image_ removed all the HotSpot JVM
-initialization overhead.
+discussion (upstream). Running Enso as a _native image_ removed all the HotSpot
+JVM initialization overhead.
 
 However that doesn't mean there are not inefficiencies in the Enso code itself.
 To analyze them it is still useful to run in _JVM only mode_. Thus let this
@@ -76,18 +77,20 @@ engine in _JVM only mode_.
 
 ## Collecting the data via the runner
 
-Runner executable also supports so called _self profiling_ with the
-`--profiling-path` option. For example the
-[launching instructions](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#running-ide) can be modified to run
-with the profiling enabled:
+The `enso` runner also supports so called _self profiling_ with the
+`--profiling-path` option (and `--profiling-time` to stop after a number of
+seconds). For example the
+[launching instructions](Building-and-Running#running-the-ide-in-dev-mode) can
+be modified to run with the profiling enabled:
 
 ```
 enso$ ENSO_ENGINE_ARGS="--jvm --profiling-path /tmp/run.npss" corepack pnpm run dev:gui
 ```
 
 Open a project, work with it, then close it. The `/tmp/run.npss` file is
-generated together with a sibling `/tmp/run.log` file. They can be both opened
-in **VisualVM** with following command:
+generated together with a sibling `/tmp/run.log` file. On Windows, use a Windows
+path such as `C:\Temp\run.npss`. They can be both opened in **VisualVM** with
+following command:
 
 ```
 $ visualvm --openfile /tmp/run.npss
@@ -101,13 +104,17 @@ the supporting Java code.
 
 VisualVM offers two timelines. A "stackdepth" one and also _"UI Actions"_ line.
 Hovering over boxes in _"UI Actions"_ shows the messages describing what happens
-in the engine - what has been logged into `start.log`. One can then select an
+in the engine - what has been logged into `run.log`. One can then select an
 interval and get profiling information for that interval:
 
 ![VisualVM](https://user-images.githubusercontent.com/26887752/216099011-33866c1d-06ab-48dc-936d-b9190e80b9fb.png)
 
-This picture shows that 2.7s is spend in `EnsoCompiledJob` task. Overall the
-goal is to log enough information to help us navigate thru the long startup
+This picture shows that 2.7s is spent in the `EnsureCompiledJob` task. Overall
+the goal is to log enough information to help us navigate thru the long startup
 sequence. Select appropriate interval based on the displayed _UI Actions_ - e.g.
 logged events - and analyze what has happened there based on the sampling of JVM
 stack traces.
+
+For timings of Enso operations rather than Java methods, turn on the
+`Standard.Base.Logging.Progress` loggers; see
+[Infrastructure-Logging](Infrastructure-Logging#progress-and-profiling).

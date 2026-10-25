@@ -1,117 +1,171 @@
-# Build Tools
+# The sbt Build
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+The engine, the language server, the standard library's Java helpers and their
+tests are built by sbt. The build is defined in
+[`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt), with
+the helpers it calls in
+[`project/`](https://github.com/jdunkerley/enso/tree/develop/project). This page
+describes how that build is organised. For the commands, see
+[Building-and-Running](Building-and-Running) and
+[SBT-Cheatsheet](SBT-Cheatsheet).
 
-The project is built using the Scala Build Tool which manages dependencies
-between the projects as well as external dependencies and allows for incremental
-compilation. The build configuration is defined in
-[`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt).
+The sbt version is held at the one in `project/build.properties`. Its comment
+explains why: a newer sbt roughly doubles the native image. The sbt-scalafmt
+plugin in `project/plugins.sbt` is held with it. Neither `compile` nor any build
+task runs the formatting check, so run it yourself after touching either file:
 
-## Incremental Compilation
-
-To help wit build times, we do not want to rebuild the whole project with every
-change, but to only recompile the files that have been affected by the change.
-This is handled by sbt which under the hood uses
-[zinc](https://github.com/sbt/zinc) (the incremental compiler for Scala). zinc
-analyses the compiled files and detects dependencies between them to determine
-which files have to be recompiled when something has been changed.
-
-## Compile Hooks
-
-There are some invariants that are specific to our project, so they are not
-tracked by sbt, but we want to ensure that they hold to avoid cryptic errors at
-compilation or runtime.
-
-To check some state before compilation, we add our tasks as dependencies of
-`Compile / compile / compileInputs` by adding the following to the settings of a
-particular project.
-
+```bash
+sbt "scalafmtCheckAll; javafmtCheckAll; scalafmtSbtCheck"
 ```
+
+## The project graph
+
+`build.sbt` defines about a hundred projects. The root project, `enso`,
+aggregates them, so a bare `sbt compile` or `sbt test` runs across all of them;
+name a project to narrow it (`sbt runtime/compile`). The main groups:
+
+| Projects                                                                                        | Where                     | What                                              |
+| ----------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------- |
+| `runtime`, `runtime-compiler`, `runtime-parser`, `runtime-instrument-*`, `runtime-language-epb` | `engine/`                 | The Truffle interpreter, compiler and instruments |
+| `language-server`, `polyglot-api`, `engine-common`                                              | `engine/`                 | The language server and the runtime API it uses   |
+| `engine-runner`, `engine-runner-common`                                                         | `engine/runner*`          | The `enso` runner                                 |
+| `runtime-integration-tests`, `runtime-benchmarks`                                               | `engine/`                 | End-to-end engine tests and JMH benchmarks        |
+| `syntax-rust-definition`                                                                        | `lib/rust/parser`         | The Rust parser's JNI library and generated Java  |
+| `*-wrapper`                                                                                     | `lib/java/`               | Third-party libraries repackaged as JPMS modules  |
+| `ydoc-server`, `ydoc-api`, `ydoc-polyfill`                                                      | `lib/java/`               | The ydoc server hosted by the language server     |
+| `logging-*`, `pkg`, `editions`, `library-manager`, `distribution-manager`, …                    | `lib/scala/`, `lib/java/` | Support libraries                                 |
+| `std-base`, `std-table`, `std-database`, …                                                      | `std-bits/`               | Java helpers of the standard library              |
+| `std-benchmarks`                                                                                | `std-bits/benchmarks`     | JMH launcher for the standard library benchmarks  |
+
+Each `std-*` project packages its jar into its library's
+`distribution/lib/Standard/<Library>/<version>/polyglot/java` directory. The
+parser project calls cargo through `project/Cargo.scala`; see
+[Rust-Parser-Build](Rust-Parser-Build). The `ydoc-server` project runs
+`corepack pnpm` to bundle `app/ydoc-server-polyglot` into its resources; see
+[Infrastructure-Ydoc](Infrastructure-Ydoc).
+
+Java sources are compiled with [Frgaal](https://frgaal.org/)
+(`project/FrgaalJavaCompiler.scala`, applied through
+`frgaalJavaCompilerSetting`), so they can use newer Java language features than
+the bytecode target allows.
+
+## The `project/` helpers
+
+[`project/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/project/CLAUDE.md)
+lists them all. The ones you are most likely to meet:
+
+| File                                              | What it does                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Dependencies.scala`                              | Every library version, and the GraalVM and Java pins                                      |
+| `GraalVM.scala`                                   | The startup version check, the GraalVM packages, and `ENSO_LAUNCHER` parsing              |
+| `JPMSPlugin.scala`, `JPMSUtils.scala`             | Module path, patches, exports and opens for each JPMS project                             |
+| `FrgaalJavaCompiler.scala`                        | The Frgaal Java compiler                                                                  |
+| `NativeImage.scala`                               | The Native Image task ([Infrastructure-Native-Image](Infrastructure-Native-Image))        |
+| `DistributionPackage.scala`, `Distribution.scala` | The `built-distribution/` layout, and `runEngineDistribution`                             |
+| `EngineBundle.scala`, `SmallJDK.scala`            | The engine bundle the IDE ships, with its trimmed JDK                                     |
+| `GatherLicenses.scala`                            | `gatherLicenses` and the legal-review checks                                              |
+| `Cargo.scala`                                     | Runs cargo for the parser                                                                 |
+| `Ydoc.scala`                                      | Builds the ydoc server's JavaScript bundle                                                |
+| `GenerateFlatbuffers.scala`                       | Runs `flatc` for the language server's binary protocol                                    |
+| `EnsoSyntaxCheck.scala`, `EnsoLint.scala`         | `checkEnsoSyntax` and `lintEnso`                                                          |
+| `IRCaches.scala`                                  | The IR cache size limit (`checkIRCacheSizes`)                                             |
+| `BuildInfo.scala`                                 | Writes the version and git commit that `enso --version` prints                            |
+| `BenchTasks.scala`                                | The `bench` and `benchOnly` keys ([Infrastructure-Benchmarks](Infrastructure-Benchmarks)) |
+| `WithDebugCommand.scala`                          | The `withDebug` command (below)                                                           |
+
+## The GraalVM version check
+
+`build.sbt` attaches `startupStateTransition` to `Global / onLoad`. It calls
+`GraalVM.versionCheck`, which fails the sbt session at load time unless the JVM
+running sbt is the Java version and GraalVM version pinned in
+`project/Dependencies.scala` (`javaVersion`, `graalVersion`). A non-GraalVM
+vendor is only warned about. The message names the expected version and its
+download link.
+
+`flatc` is checked later, when a project that needs it generates sources:
+`GenerateFlatbuffers` fails the build unless the `flatc` on the `PATH` matches
+`flatbuffersVersion`. CI installs it through the `flatc` input of
+`.github/actions/setup-jvm`, from `toolchain.flatc` in `build-config.yaml`.
+
+## JPMS modules
+
+The engine runs as a set of JPMS modules, so most projects enable `JPMSPlugin`.
+Its docstring is the manual. In short:
+
+- `Compile / moduleDependencies` lists external modules for the module path, and
+  `Compile / internalModuleDependencies` lists other projects'
+  `exportedModule`s. Check the result with `print modulePath`.
+- The plugin cannot see transitive dependencies of `moduleDependencies`; list
+  them too.
+- A mixed Java/Scala project must exclude `module-info.java` from the normal
+  compilation (`mixedJavaScalaProjectSetting`); the plugin then compiles it
+  separately.
+- A library that is not JPMS-friendly goes through a wrapper project in
+  `lib/java/` (`modularFatJarWrapperSettings`): sbt-assembly packs it into one
+  jar, and the wrapper's `module-info.java` exports its packages. See
+  [`lib/java/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/lib/java/CLAUDE.md).
+- `componentModulesPaths` gathers the jars that go into the distribution's
+  `component/` directory and onto the runner's module path.
+
+Two failures that compile cleanly: a
+`[JPMSUtils/...] Not all modules ... were found` line in the log means a version
+lookup no longer matches resolution, and Scala code that uses a module its
+`module-info` does not `requires` compiles and then fails at run time with
+`IllegalAccessError`.
+
+## Compile hooks
+
+Some invariants of this project are not tracked by sbt, so the build checks them
+to avoid cryptic errors at compilation or run time.
+
+To run a check before compilation, add the task as a dependency of
+`Compile / compile / compileInputs`. The `std-*` projects do this with
+`SPIHelpers.ensureSPIConsistency`, which forces a recompile when a
+`META-INF/services` file names a class whose source is gone:
+
+```scala
 Compile / compile / compileInputs := (Compile / compile / compileInputs)
-        .dependsOn(preCompileHookTask)
-        .value
+  .dependsOn(SPIHelpers.ensureSPIConsistency)
+  .value
 ```
 
-Tasks that should be run before compilation, should be attached to the
-`compileInputs` task. That is because the actual compilation process is ran in
-the task `compileIncremental`. `Compile / compile` depends on
-`compileIncremental` but if we add our dependency to `Compile / compile`, it is
-considered as independent with `compileIncremental`, so sbt may schedule it to
-run in parallel with the actual compilation process. To guarantee that our
-pre-flight checks complete _before_ the actual compilation, we add them as a
-dependency of `compileInputs` which runs _strictly before_ actual compilation.
+Attach pre-compile tasks to `compileInputs`, not to `Compile / compile`. The
+actual compilation runs in `compileIncremental`. `Compile / compile` depends on
+it, but a dependency added to `Compile / compile` is independent of
+`compileIncremental`, so sbt may run it in parallel with the compilation.
+`compileInputs` runs strictly before it.
 
-To check some invariants _after_ compilation, we can replace the original
-`Compile / compile` task with a custom one which does its post-compile checks
-and returns the result of `(Compile / compile).value`.
+To check something _after_ compilation, replace `Compile / compile` with a task
+that does its checks and returns `(Compile / compile).value`.
+`annotationProcSetting` uses the same pattern to create the generated-sources
+directory before javac runs.
 
-## Helper Tasks
+## Instruments generation
 
-There are additional tasks defined in the [`project`](https://github.com/jdunkerley/enso/tree/develop/project) directory.
-They are used by [`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt) to provide some additional
-functionality.
+The Truffle annotation processor generates a file that registers the instruments
+a project provides. With incremental compilation, only the changed instruments
+are recompiled, and the processor rewrites the file without the unchanged ones.
+So each instrument is a project of its own (`runtime-instrument-common`,
+`runtime-instrument-id-execution`, `runtime-instrument-repl-debugger`,
+`runtime-instrument-runtime-server`), each with its own registration file.
 
-### Graal and Flatc Version Check
+## The `withDebug` command
 
-[`EnvironmentCheck`](../../project/EnvironmentCheck.scala) defines a helper
-function that can be attached to the default `Global / onLoad` state transition
-to run a version check when loading the sbt project. This helper function
-compares the version of JVM running sbt with GraalVM version defined in
-[`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt) and the version of `flatc` installed in the
-system with the Flatbuffers library version defined in
-[`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt). If the versions do not match it reports an error
-telling the user to change to the correct version.
+`WithDebugCommand` adds a `withDebug` command to most engine projects. It runs
+`run`, `benchOnly` or `testOnly` with extra JVM flags. Arguments for the task
+itself follow `--`:
 
-### Benchmarks
+```bash
+sbt:runtime-integration-tests> withDebug testOnly --debugger -- *MyTest*
+sbt:runtime-benchmarks> withDebug benchOnly --showCompilations -- <benchmark>
+```
 
-[`BenchTasks`](https://github.com/jdunkerley/enso/blob/develop/project/BenchTasks.scala) defines configuration keys for
-benchmarking.
+| Flag                 | Effect                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| `--debugger`         | Connects to a debugger listening on `localhost:5005` (JDWP)         |
+| `--dumpGraphs`       | Dumps Graal graphs for IGV                                          |
+| `--showCompilations` | Prints Truffle compilation, inlining and performance-warning traces |
+| `--printAssembly`    | Prints the disassembled machine code                                |
 
-### Build Information
-
-[`BenchTasks`](https://github.com/jdunkerley/enso/blob/develop/project/BuildInfo.scala) records version information
-including what git commit has been used for compiling the project. This
-information is used by `enso --version`.
-
-### Instruments Generation
-
-Truffle annotation processor generates a file that registers instruments
-provided by the runtime. Unfortunately, with incremental compilation, only the
-changed instruments are recompiled and the annotation processor does not detect
-this, so un-changed instruments get overwritten.
-
-In the past we had a pre-compile task (see
-[FixInstrumentsGeneration](https://github.com/jdunkerley/enso/blob/8ec2a92b770dea35e47fa9287dbdd1363aabc3c0/project/FixInstrumentsGeneration.scala))
-that detected changes to instruments and if only one of them was to be
-recompiled, it forced recompilation of all of them, to ensure consistency. This
-workaround helped to avoid later runtime issues but sometimes triggered a
-cascade of recompilations, which weren't clear to the end user. Instead, to
-avoid overwriting entries in META-INF files, individual services were moved to
-separate subprojects and during assembly of uber jar we concatenate meta files
-with the same service name.
-
-### Flatbuffers Generation
-
-[`GenerateFlatbuffers`](https://github.com/jdunkerley/enso/blob/develop/project/GenerateFlatbuffers.scala) defines the
-task that runs the Flatbuffer compiler `flatc` whenever the flatbuffer
-definitions have been changed. It also makes sure that `flatc` is available on
-PATH and that its version matches the version of the library. It reports any
-errors.
-
-### Debugging Command
-
-[`WithDebugCommand`](https://github.com/jdunkerley/enso/blob/develop/project/WithDebugCommand.scala) defines a command
-that allows to run a task with additional JVM-level flags.
-
-### Recompile Parser
-
-[`RecompileParser`](../../project/RecompileParser.scala) defines a task that can
-be attached to the `compile` task in configurations of the `syntax` project.
-This task ensures that the `syntax` project is recompiled whenever
-`syntax-definition` changes.
-
-## Native Image
-
-[`NativeImage`](https://github.com/jdunkerley/enso/blob/develop/project/NativeImage.scala) task is described at
-[Native Image](Infrastructure-Native-Image).
+Without `--debugger`, Truffle background compilation is turned off, so the
+traces appear in order.

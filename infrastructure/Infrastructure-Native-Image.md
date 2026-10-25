@@ -1,17 +1,23 @@
 # Native Image
 
-[`NativeImage`](https://github.com/jdunkerley/enso/blob/develop/project/NativeImage.scala) defines a task that is used for
-compiling a project into a native binary using Graal's Native Image. It compiles
-the project and runs the Native Image tool which builds the image. Currently,
-Native Image is used for building the `enso` executable once one **opts-in** to
-it via `ENSO_LAUNCHER` option.
+[`NativeImage`](https://github.com/jdunkerley/enso/blob/develop/project/NativeImage.scala)
+defines a task that is used for compiling a project into a native binary using
+Graal's Native Image. It compiles the project and runs the Native Image tool
+which builds the image. Native Image is used for building the engine runner
+(`enso`) that the IDE ships, and the ydoc server's image. Whether
+`buildEngineDistribution` builds the native runner is chosen by the
+`ENSO_LAUNCHER` option: development builds use launcher scripts by default,
+while IDE packaging and releases build the native image (see
+[Engine Configuration](#engine-configuration)).
 
 ## Requirements
 
 ### GraalVM JDK
 
 The `native-image` executable is part of the GraalVM JDK release. The version
-used is pinned in `project/Dependencies.scala`.
+used is pinned in `project/Dependencies.scala`. Native Image also needs a C
+compiler: `gcc`, Xcode, or MSVC on Windows (see
+[Building-and-Running](Building-and-Running#prerequisites)).
 
 ### Additional Linux Dependencies
 
@@ -24,24 +30,25 @@ as an alternative. The sbt task automatically downloads a bundle containing all
 requirements for a static build with `musl`. It only requires a `tar` command to
 be available to extract the bundle.
 
-Currently, to use `musl`, the `--libc=musl` option has to be added to the build
-and `x86_64-linux-musl-gcc` must be available in the system PATH for the
-native-image. In the future it is possible that a different option will be used
-or that the bundle will not be required anymore if it became prepackaged. This
-task may thus need an update when moving to a newer version of Graal. More
-information may be found in
+To use `musl`, the task adds `--static --libc=musl` to the build and puts the
+bundle's `x86_64-linux-musl-gcc` on the `PATH` of the native-image process. This
+may need an update when moving to a newer version of Graal. More information may
+be found in
 [the Native Image documentation](https://github.com/oracle/graal/blob/master/substratevm/STATIC-IMAGES.md).
 
 To make the bundle work correctly with GraalVM, a shell script called
 `x86_64-linux-musl-gcc` which loads the bundle's configuration is created by the
 task and the paths starting with `/build/bundle` in `musl-gcc.specs` are
-replaced with absolute paths to the bundle location.
+replaced with absolute paths to the bundle location. The bundle is kept in the
+project's `build-cache/` directory.
 
 ## Static Builds
 
 The task is parametrized with `staticOnLinux` parameter which if set to `true`,
 will statically link the built binary, to ensure portability between Linux
-distributions. For Windows and MacOS, the binaries should generally be portable.
+distributions. No image sets it today: the runner, the ydoc server and the test
+images all pass `staticOnLinux = false`, so the musl bundle is never downloaded.
+For Windows and macOS, the binaries should generally be portable.
 
 ## No Cross-Compilation
 
@@ -65,7 +72,8 @@ Image build so that it can include the missing constructors.
 
 This can be done manually by creating a file `reflect-config.json`. The build
 task looks for the configuration files in every subdirectory of
-`META-INF/native-image` on the project classpath.
+`META-INF/native-image` on the project classpath. The runner's are in
+[`engine/runner/src/main/resources/META-INF/native-image/org/enso/runner`](https://github.com/jdunkerley/enso/tree/develop/engine/runner/src/main/resources/META-INF/native-image/org/enso/runner).
 
 Creating the configuration manually may be tedious and error-prone, so GraalVM
 includes
@@ -83,11 +91,12 @@ java \
   <application arguments>
 ```
 
-For example, to update the settings for the engine runner, run it via
-`bin/enso`:
+For example, to update the settings for the engine runner, run it via `bin/enso`
+from a distribution built with the default `shell` launcher (adjust the path for
+your platform):
 
 ```bash
-env JAVA_TOOL_OPTIONS="-agentlib:native-image-agent=config-merge-dir=./engine/runner/src/main/resources/META-INF/native-image/org/enso/runner" ./built-distribution/enso-engine-0.0.0-dev-linux-amd64/enso-0.0.0-dev/bin/enso --run tmp.enso
+env JAVA_TOOL_OPTIONS="-agentlib:native-image-agent=config-merge-dir=./engine/runner/src/main/resources/META-INF/native-image/org/enso/runner" ./built-distribution/enso-engine-*/enso-*/bin/enso --run tmp.enso
 ```
 
 The command may need to be re-run with different arguments to ensure that all
@@ -99,28 +108,24 @@ It is possible that different classes are reflectively accessed on different
 platforms. In that case it may be necessary to run the agent on multiple
 platforms and merge the configs. If the conflicts were conflicting (i.e. some
 reflectively accessed classes existed only on one platform), it may be necessary
-to maintain separate configs for each platform. Currently, the
-`native-image-agent` is not available on Windows, so Windows-specific reflective
-accesses may have to be gathered manually. For some types of accesses it may be
-possible to force the Windows-specific code paths to run on Linux and gather
-these accesses semi-automatically.
+to maintain separate configs for each platform. For some types of accesses it
+may be possible to force the platform-specific code paths to run on another
+platform and gather these accesses semi-automatically.
 
 Moreover, some reflective accesses may not be detected by the tool
 automatically, so they may need to be added manually. One of them is an access
-to the class `[B` when using Akka, so it would require manually adding it to the
-`reflect-config.json`. This strange looking access is most likely reflective
-access to an array of bytes. To make it easier, a package `akka-native` has been
-created that gathers workarounds required to be able to build native images
-using Akka, so it is enough to just add it as a dependency. It does not handle
-other reflective accesses that are related to Akka, because the ones that are
-needed are gathered automatically using the tool described above.
+to the class `[B` (an array of bytes) when using Akka, which has to be added to
+`reflect-config.json` by hand.
 
 ### Engine Configuration
 
-The Native Image generation for the Engine `enso` binary is on by default for
-releases. In development mode, Native Image build has to be enabled explicitly.
-It is triggered by `ENSO_LAUNCHER` environment variable. Its value can be one of
-the following:
+The Native Image generation for the engine `enso` runner is on by default for
+release builds (`ENSO_RELEASE_MODE=true`), and the IDE packaging and release
+workflows ask for it explicitly. In development mode, Native Image build has to
+be enabled explicitly. It is triggered by the `ENSO_LAUNCHER` environment
+variable, parsed in
+[`project/GraalVM.scala`](https://github.com/jdunkerley/enso/blob/develop/project/GraalVM.scala).
+Its value can be one of the following:
 
 - `shell`: The default value for `0.0.0-dev` version - `buildEngineDistribution`
   command does not build the native image and uses shell or `.bat` launchers to
@@ -138,12 +143,12 @@ the following:
     enabled (`-ea`). Useful for running Enso tests in the _native mode_. Also
     includes additional testing libraries in the target native image.
   - using `native,debug` generates _debugging information_ for VSCode _native
-    image debugger_
+    image debugger_ (see [Debugger-Native-Debugging](Debugger-Native-Debugging))
   - using `native,-ls` disables support for _language server_ in the generated
     binary
   - it is possible to combine all features - e.g. use `debug,fast,test,native`
 
-To test _native image_ launcher choose one of the `native` configurations and
+To test the _native image_ runner, choose one of the `native` configurations and
 invoke:
 
 ```bash
@@ -158,45 +163,27 @@ $ ./built-distribution/enso-engine-*/enso-*/bin/enso --run test/Base_Tests
 
 The task that generates the Native Image, along with all the necessary
 configuration, makes sure that `Standard.Base` library calls into Java via
-[polyglot java import](Polyglot-Java) are compiled into the binary
-and ready to be used.
+[polyglot java import](Polyglot-Java) are compiled into the binary and ready to
+be used.
 
 ### Engine with Espresso
 
 Since [upstream #6966](https://github.com/enso-org/enso/pull/6966) there is an
-experimental support for including
-[Espresso Java interpreter](https://www.graalvm.org/jdk17/reference-manual/java-on-truffle/)
-to allow use of some library functions (like `IO.println`) in the _Native Image_
-built runtime.
+experimental support for including the Espresso Java interpreter (Java on
+Truffle) to allow use of some library functions (like `IO.println`) in the
+_Native Image_ built runtime.
 
-The support can be enabled by setting environment variable `ENSO_JAVA=espresso`
-and making sure Espresso is installed in the Enso engine `component` directory:
+Build the Enso code with the `ENSO_JAVA=espresso` environment variable set:
 
 ```bash
-enso$ built-distribution/enso-engine-*/enso-*/component/
+enso$ ENSO_JAVA=espresso sbt buildEngineDistribution
 ```
 
-e.g. next to `js-language-*.jar` and other JARs. Download following these two
-JARs (tested for version 23.1.1) and copy them into the directory:
-
-```bash
-enso$ ls built-distribution/enso-engine-*/enso-*/component/espresso-*
-built-distribution/enso-engine-0.0.0-dev-linux-amd64/enso-0.0.0-dev/component/espresso-language-23.1.1.jar
-built-distribution/enso-engine-0.0.0-dev-linux-amd64/enso-0.0.0-dev/component/espresso-libs-resources-linux-amd64-23.1.1.jar
-built-distribution/enso-engine-0.0.0-dev-linux-amd64/enso-0.0.0-dev/component/espresso-runtime-resources-linux-amd64-23.1.1.jar
-```
-
-the libraries can be found at
-[Maven Central](https://repo1.maven.org/maven2/org/graalvm/espresso/). Version
-`23.1.1` is known to work.
-
-Alternatively just build the Enso code with `ENSO_JAVA=espresso` specified
-
-```bash
-enso$ ENSO_JAVA=espresso sbt --java-home /graalvm buildEngineDistribution
-```
-
-Then you can verify the support works:
+In this mode the build puts the Espresso packages (`espresso-language`,
+`espresso-libs-resources`, `espresso-runtime-resources-*`, at the GraalVM
+packages version from `project/Dependencies.scala`) into the engine's
+`component` directory, in place of the JavaScript and Python ones. Then you can
+verify the support works:
 
 ```bash
 $ cat >hello.enso
@@ -208,28 +195,25 @@ $ ENSO_JAVA=espresso ./built-distribution/enso-engine-*/enso-*/bin/enso --run he
 ```
 
 Unless you see a warning containing _"No language for id java found."_ your code
-has just successfully been executed by
-[Espresso](https://www.graalvm.org/jdk17/reference-manual/java-on-truffle/)! To
-debug just add `JAVA_TOOL_OPTIONS` environment variable set to your IDE favorite
-value:
+has just successfully been executed by Espresso! To debug just add the
+`JAVA_TOOL_OPTIONS` environment variable set to your IDE's favorite value:
 
 ```bash
 $ JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,address=5005 ENSO_JAVA=espresso enso --run hello.enso
 ```
 
-Espresso support works also with [native image support](#engine-configuration).
-Just make sure `ENSO_JAVA=espresso` is specified when building the `runner`
-executable:
+Espresso can also be combined with the
+[native image support](#engine-configuration). Make sure `ENSO_JAVA=espresso` is
+specified when building the `runner` executable:
 
 ```bash
 enso$ rm ./built-distribution/enso-engine-*/enso-*/bin/enso
-enso$ ENSO_JAVA=espresso sbt --java-home /graalvm
+enso$ ENSO_JAVA=espresso sbt
 sbt> engine-runner/buildNativeImage
 ```
 
-as suggested in the [native image support](#engine-configuration). The build
-script detects presence of Espresso and automatically adds `--language:java`
-when creating the image. Then you can use
+The Native Image task prints a warning when `--language:java` is among its
+options; nothing in the build adds that option for you. Then you can use
 
 ```bash
 $ ENSO_JAVA=espresso ./built-distribution/enso-engine-*/enso-*/bin/enso --run hello.enso
@@ -241,9 +225,12 @@ to execute native image build of Enso together with Espresso.
 
 ### Size
 
-Try to keep the size of the generated binary within reasonable limits. Since
-[GraalVM JDK 24](https://github.com/graalvm/graalvm-ce-builds/releases/tag/jdk-24.0.0),
-once can generate a
+Try to keep the size of the generated binary within reasonable limits.
+`engine-runner/checkNativeImageSize`, which `buildEngineDistribution` runs after
+a native build, fails the build when the image is outside the size range in
+`GraalVM.NativeImageSize` (`project/GraalVM.scala`): one range per platform for
+release images, and a wider one for the development variants. Native Image can
+generate a
 [Build report](https://www.graalvm.org/jdk24/reference-manual/native-image/overview/build-report/)
 that allows to inspect classes, fields, methods, and other contents of the
 generated binary.
@@ -253,17 +240,15 @@ generated binary.
 This subsection talks about some command line options that may be useful when
 building the native image via the `native-image` tool.
 
-- Since
-  [GraalVM JDK 24](https://github.com/graalvm/graalvm-ce-builds/releases/tag/jdk-24.0.0),
-  native image recognizes `NATIVE_IMAGE_OPTIONS` env var and prepends it to its
-  command line options. Use it, e.g., like
+- Native Image recognizes the `NATIVE_IMAGE_OPTIONS` env var and prepends it to
+  its command line options. Use it, e.g., like
   `env NATIVE_IMAGE_OPTIONS=--verbose sbt engine-runner/buildNativeImage`.
 - `--diagnostics` - generates a report with information about the generated
   image - classes initialized at runtime and buildtime, cmdline options, etc.
 
 ### Runtime VM options
 
-When NI is build, there will be a special cmdline option handling procedure
+When NI is built, there will be a special cmdline option handling procedure
 executed before the `main` method, which ensures that, e.g., `-XX:...` options
 are correctly passed to the Substrate VM. To see available options, run:
 
@@ -279,7 +264,8 @@ binary produced by native image, that command will fail with
 
 Also note that the output of the aforementioned command will be different based
 on how the native image was built. For example, if it was built with
-`--enable-monitoring=heapdump`, the `Debug` section will contain help for
+`--enable-monitoring=heapdump` (as every non-release build is, except on
+Windows), the `Debug` section will contain help for the
 `HeapDumpOnOutOfMemoryError` flag.
 
 In context of [Dual JVM mode](Infrastructure-Dual-JVM):

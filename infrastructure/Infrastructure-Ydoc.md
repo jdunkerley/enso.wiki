@@ -2,13 +2,21 @@
 
 The Ydoc server enables real-time collaborative editing in the Enso IDE using
 [Yjs](https://yjs.dev/) CRDTs (Conflict-free Replicated Data Types). It runs as
-a polyglot JavaScript application within GraalJS and communicates with the
-Language Server through dedicated message channels.
+a polyglot JavaScript application within GraalJS, inside the engine process that
+hosts the Language Server, and communicates with the Language Server through
+dedicated message channels. There is no separate Node ydoc process, in
+development either: `corepack pnpm run dev:gui` starts engines that run the same
+bundle.
+
+The GUI never connects to the Language Server directly. All of its JSON-RPC and
+binary protocol traffic goes over Yjs channels to the Ydoc server. For where
+this sits in the IDE as a whole, see [IDE-Architecture](IDE-Architecture).
 
 ## Architecture Overview
 
 The Ydoc server acts as a bridge between WebSocket clients (IDE instances) and
-the Language Server. It maintains shared document state using Yjs CRDTs and
+the Language Server. The Language Server starts it on a thread of its own when
+the engine starts. It maintains shared document state using Yjs CRDTs and
 synchronizes changes across all connected clients.
 
 ```
@@ -17,7 +25,7 @@ synchronizes changes across all connected clients.
 | +--------------+ |    WebSocket   | +-----------------+   YjsChannel.Server  +-----------------+ |
 | |  IDE Client  | |<-------------->| |  Ydoc Server    |<-------------------->| Language Server | |
 | +--------------+ |                | +-----------------+                      +-----------------+ |
-|     Electron     |                |                         GraalVM                              |
+| Electron/browser |                |              Engine process (GraalVM)                        |
 +------------------+                +--------------------------------------------------------------+
 ```
 
@@ -38,8 +46,15 @@ allows the Language Server to subscribe to messages from the IDE client and send
 responses back through the same channel.
 
 The Ydoc server runs in a GraalJS polyglot context, allowing JavaScript code to
-interact with Java objects. This enables efficient message passing between the
-TypeScript-based Ydoc implementation and the Java-based Language Server.
+interact with Java objects. The code is
+[`app/ydoc-server`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server),
+bundled into one CommonJS file by
+[`app/ydoc-server-polyglot`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server-polyglot).
+The sbt `ydoc-server` project builds that bundle with `corepack pnpm`
+(`project/Ydoc.scala`) and embeds it as the `ydoc.cjs` resource, so a change to
+`app/ydoc-server` reaches the IDE only through a rebuilt engine. This enables
+efficient message passing between the TypeScript-based Ydoc implementation and
+the Java-based Language Server.
 
 ## Communication Channels
 
@@ -217,10 +232,10 @@ on the owner thread.
 
 **Java/Scala (Language Server side):**
 
-- [`lib/java/ydoc-api/`](https://github.com/jdunkerley/enso/tree/develop/lib/java/ydoc-api) - Core interfaces
-  (`YjsChannel`, `YjsChannel.Server`)
-- [`lib/java/ydoc-server/`](https://github.com/jdunkerley/enso/tree/develop/lib/java/ydoc-server) - Server implementation
-  and thread synchronization
+- [`lib/java/ydoc-api/`](https://github.com/jdunkerley/enso/tree/develop/lib/java/ydoc-api) -
+  Core interfaces (`YjsChannel`, `YjsChannel.Server`)
+- [`lib/java/ydoc-server/`](https://github.com/jdunkerley/enso/tree/develop/lib/java/ydoc-server) -
+  Server implementation and thread synchronization
 - [`lib/scala/json-rpc-server/.../YdocJsonRpcServer.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/json-rpc-server/src/main/scala/org/enso/jsonrpc/YdocJsonRpcServer.scala) -
   JSON-RPC channel handling
 - [`engine/language-server/.../BinaryYdocServer.scala`](https://github.com/jdunkerley/enso/blob/develop/engine/language-server/src/main/scala/org/enso/languageserver/http/server/BinaryYdocServer.scala) -
@@ -230,23 +245,23 @@ on the owner thread.
 
 **TypeScript (Ydoc server side):**
 
-- [`app/ydoc-channel/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-channel) - `YjsChannel` TypeScript
-  implementation
-- [`app/ydoc-server/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server) - Ydoc server logic and
-  `YjsBinaryChannel`
-- [`app/ydoc-server-polyglot/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server-polyglot) - GraalJS entry
-  point
+- [`app/ydoc-channel/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-channel) -
+  `YjsChannel` TypeScript implementation
+- [`app/ydoc-server/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server) -
+  Ydoc server logic and `YjsBinaryChannel`
+- [`app/ydoc-server-polyglot/`](https://github.com/jdunkerley/enso/tree/develop/app/ydoc-server-polyglot) -
+  GraalJS entry point and bundle
 
 ## Debugging
 
 The more and more TypeScript code we execute on the language server side, the
 more important it is to be able to _debug it properly_. Classical
-[mixed debugging](Debugger-Mixed-Debugging) works, but the standard way to
+[mixed debugging](Debugger-Runtime-Debugging) works, but the standard way to
 debug JavaScript is to use Chrome Dev Tools. There is a dedicated page for
 generic [Debugging of Enso in Chrome](Debugger-Chrome-Devtools). There are
-general instructions how to [run the Enso IDE](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#running-ide)
-during development. Additional alternations to those instructions are given
-here.
+general instructions how to
+[run the Enso IDE](Building-and-Running#running-the-ide-in-dev-mode) during
+development. Additional alternations to those instructions are given here.
 
 Make sure you build the JavaScript bundle (a single JavaScript file without
 imports) that you want to execute and debug. Typically use:
@@ -271,8 +286,8 @@ enso$ ENSO_ENGINE_ARGS=--jvm \
 The first environment makes sure engine will be running in `--jvm` mode and that
 we can _enable assertions_ in that mode by the second environment variable. When
 assertions are on and the `YDOC_SERVER_JS` is specified and appropriate file
-exists, it will be loaded in instead of the builtin version embedded in `enso`
-binary itself.
+exists, it will be loaded in instead of the builtin version embedded in the
+engine itself.
 
 <img width="1990" height="1060" alt="chrome dev tools in JVM mode" src="https://github.com/user-attachments/assets/43d1c9af-6b36-422c-b5bb-c2c662fb717d" />
 
@@ -282,18 +297,19 @@ rename the file to include word _"suspend"_ in its name - like
 `main-suspend.cjs` for example. Then the execution stops before the debugger is
 attached.
 
-### Debugging `enso` _Native Image_ Binary
+### Debugging the _Native Image_ `enso` Runner
 
-Sometimes it may be beneficial to debug _native image_ version of `enso` binary.
-Then one has to get a binary with _enabled assertions_ - according to the
-[native image configuration](Infrastructure-Native-Image#engine-configuration) page one
-can use:
+Sometimes it may be beneficial to debug the _native image_ version of the `enso`
+runner. Then one has to get a binary with _enabled assertions_ - according to
+the
+[native image configuration](Infrastructure-Native-Image#engine-configuration)
+page one can use:
 
 ```bash
 enso$ ENSO_LAUNCHER=native,test sbt buildEngineDistribution
 ```
 
-with such an `enso` binary one can skip `--jvm` argument and just use:
+with such an `enso` runner one can skip `--jvm` argument and just use:
 
 ```
 enso$ corepack pnpm compile
@@ -303,7 +319,7 @@ enso$ YDOC_SERVER_JS=`pwd`/app/ydoc-server-polyglot/dist/main.cjs \
 
 Compiling _native image_ version takes more time, however launching the _native
 image_ version is usually way faster than the `--jvm` version. Moreover it more
-closely mimics the _production mode_ used by majority of Enso users.
+closely mimics the _production mode_ the IDE ships.
 
 ### Inspecting Channel Traffic with ydoc-inspect
 

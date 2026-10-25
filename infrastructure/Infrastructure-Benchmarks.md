@@ -4,9 +4,8 @@ In this document, we describe the benchmark types used for the runtime - Engine
 micro benchmarks in the section
 [Engine JMH microbenchmarks](#engine-jmh-microbenchmarks) and standard library
 benchmarks in the section
-[Standard library benchmarks](#standard-library-benchmarks), and how and where
-are the results stored and visualized in the section
-[Visualization](#visualization).
+[Standard library benchmarks](#standard-library-benchmarks), and how they run on
+CI in the section [Running on CI](#running-on-ci).
 
 To track the performance of the engine, we use
 [JMH](https://openjdk.org/projects/code-tools/jmh/). There are two types of
@@ -35,7 +34,8 @@ aforementioned commands are mere shortcuts to the
 To get the full power of the JMH launcher, invoke simply `run` with cmdline
 options passed to the launcher. For the full options summary, see the
 [JMH source code](https://github.com/openjdk/jmh/blob/master/jmh-core/src/main/java/org/openjdk/jmh/runner/options/CommandLineOptions.java),
-or invoke `run -h`.
+or invoke `run -h`. `bench` and `benchOnly` build the engine distribution
+(`buildEngineDistribution`) first.
 
 You can change the parameters to the benchmarks either by modifying the
 annotations directly in the source code, or by passing the parameters to the JMH
@@ -105,7 +105,7 @@ There is a universal launcher that enlists and executes all available benchmarks
 in `test/Benchmarks` project. Run it with
 
 ```bash
-enso$ runEngineDistribution --run test/Benchmarks
+sbt:enso> runEngineDistribution --run test/Benchmarks
 ```
 
 command. The launcher accepts additional `filter` argument which allows one to
@@ -113,7 +113,7 @@ select a benchmark of one's choice by checking for substrings in group or
 benchmark name. For example:
 
 ```bash
-enso$ runEngineDistribution --run test/Benchmarks New_Vector
+sbt:enso> runEngineDistribution --run test/Benchmarks New_Vector
 ```
 
 runs all the benchmarks that have `New_Vector` in their name.
@@ -138,25 +138,37 @@ The `std-benchmarks` SBT project supports `bench` and `benchOnly` commands, that
 work the same as in the `runtime-benchmarks` project, with the exception that
 the benchmark name does not have to be specified as a fully qualified name, but
 as a regular expression. To access the full flexibility of the JMH launcher, run
-it via `Bench/run` - for example, to see the help message: `Bench/run -h`. For
-example, you can run all the benchmarks that have "New_Vector" in their name
-with just 3 seconds for warmup iterations and 2 measurement iterations with
-`Bench/run -w 3 -i 2 New_Vector`.
+it via `std-benchmarks/run` - for example, to see the help message:
+`std-benchmarks/run -h`. For example, you can run all the benchmarks that have
+"New_Vector" in their name with just 3 seconds for warmup iterations and 2
+measurement iterations with `std-benchmarks/run -w 3 -i 2 New_Vector`.
 
 Whenever you add or delete any benchmarks from `test/Benchmarks` project, the
-generated JMH sources need to be recompiled with `Bench/clean; Bench/compile`.
-You do not need to recompile the `std-benchmarks` project if you only modify the
-benchmark sources.
+generated JMH sources need to be recompiled with
+`std-benchmarks/clean; std-benchmarks/compile`. You do not need to recompile the
+`std-benchmarks` project if you only modify the benchmark sources.
 
-## Visualization
+## Running on CI
 
-The benchmarks are invoked as a daily
-[GitHub Action](https://github.com/jdunkerley/enso/actions/workflows/engine-benchmark.yml),
-that can be invoked manually on a specific branch as well. The results are kept
-in the artifacts produced from the actions. In
-`tools/performance/engine-benchmarks` directory, there is a simple Python script
-for collecting and processing the results. See the
-[README in that directory](https://github.com/jdunkerley/enso/blob/develop/tools/performance/engine-benchmarks/README.md)
-for more information about how to run that script. This script is invoked
-regularly on a private machine and the results are published in
-[https://enso-org.github.io/engine-benchmark-results/](https://enso-org.github.io/engine-benchmark-results/).
+Both kinds of benchmarks have a workflow that runs only when started by hand
+(`workflow_dispatch`): **Benchmark Engine** (`engine-benchmark.yml`) runs
+`runtime-benchmarks/bench`, and **Benchmark Standard Libraries**
+(`std-libs-benchmark.yml`) runs `std-benchmarks/bench`, the latter with
+`ENSO_LAUNCHER=native,-ls`. Either takes an optional `bench-name` regex, which
+switches to `benchOnly`, and a `just-check` switch that only checks that the
+benchmarks run. Each uploads its `bench-report.xml` as the
+`benchmark-results.xml` artifact of the run.
+
+**Benchmarks upload** (`bench-upload.yml`) runs when either workflow completes.
+It is wired to upstream: it pushes to upstream's `engine-benchmark-results`
+repository with the `ENSO_BENCHMARK_RESULTS_TOKEN` secret, and the scripts it
+runs read upstream's workflow runs. On this fork, read the results from the
+run's artifact. Upstream's daily benchmark job and its results dashboard are not
+part of this fork.
+
+The
+[`tools/performance/engine-benchmarks`](https://github.com/jdunkerley/enso/blob/develop/tools/performance/engine-benchmarks/README.md)
+directory has the Python scripts for downloading and processing the results; its
+README describes them. See
+[CI-and-Workflows](CI-and-Workflows#other-manual-workflows) for the workflows in
+general.
