@@ -11,13 +11,13 @@
 
 A one-paragraph, high-level summary of the proposal.
 
-# Motivation
+## Motivation
 
 Why should we make this change? What use-cases does it support? What benefits
 does it bring to the ecosystem? Explain why the status quo is insufficient or
 not ideal.
 
-# Guide-Level Explanation
+## Guide-Level Explanation
 
 Explain the proposal as if teaching the feature(s) to a newcomer to Enso. This
 should usually include:
@@ -37,7 +37,7 @@ to the project should think about the change, and give examples of its concrete
 impact. For policy-level RFCs, this section should provide an example-driven
 introduction to the policy, and explain its impact in concrete terms.
 
-# Specification-Level Explanation
+## Specification-Level Explanation
 
 This is the technical portion of the RFC and should be written as a
 specification of the new feature(s). It should provide a syntax-agnostic
@@ -56,12 +56,12 @@ include where relevant:
 - The grammar and semantics of any new constructs.
 - The types and semantics of any new library interfaces.
 
-# Drawbacks
+## Drawbacks
 
 A description of why we _should not_ do this. Write this section as if you are
 picking apart your proposal.
 
-# Rationale and Alternatives
+## Rationale and Alternatives
 
 A few paragraphs addressing the rationale for why this design is the best
 possible design for this feature in its design space. It should address how the
@@ -72,7 +72,7 @@ for not choosing them.
 
 A paragraph or two addressing the impact of not including this feature.
 
-# Unresolved Questions
+## Unresolved Questions
 
 This section should address any unresolved questions you have with the RFC at
 the current time. Some examples include:

@@ -21,23 +21,6 @@ define their own hygienic macros in Enso itself. This will allow them to
 manipulate their programs syntactically using _exactly_ the same mechanism as
 used in the Enso parser itself.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" indent="  " -->
-
-- [Resolving Macros](#resolving-macros)
-  - [Macro Segments](#macro-segments)
-  - [Matching](#matching)
-- [Macro Matchers](#macro-matchers)
-  - [Relative Precedence Matchers](#relative-precedence-matchers)
-  - [Named Macros](#named-macros)
-- [Macro Resolution Errors](#macro-resolution-errors)
-  - [Macro Errors as Parser Errors](#macro-errors-as-parser-errors)
-- [User-Defined Macros](#user-defined-macros)
-- [Benchmarking](#benchmarking)
-  - [Running a Subset of the Benchmarks](#running-a-subset-of-the-benchmarks)
-  - [Changing the Macro Resolver](#changing-the-macro-resolver)
-
-<!-- /MarkdownTOC -->
-
 ## Resolving Macros
 
 Conceptually, the macro resolution process builds a tree out of the user-defined
@@ -234,22 +217,11 @@ use of the `Err` matcher mentioned [above](#macro-matchers).
 The wealth of information in a failed macro resolution brings the necessary
 tools for the compiler to produce informative and detailed parsing errors.
 
-> The actionables for this section are:
->
-> - Determine how we ensure provision of failure information to the engine in a
->   useful format.
-
 ## User-Defined Macros
 
 In the future we want to provide an Enso-level syntax that allows the user to
 define syntactic macros for their programs, similar to how Rust exposes the
 `macro_rules!` construct.
-
-> The actionables for this section are:
->
-> - Determine what this should look like in surface Enso.
-> - Determine exactly how the round-trip mechanic between the runtime and parser
->   should function.
 
 ## Benchmarking
 

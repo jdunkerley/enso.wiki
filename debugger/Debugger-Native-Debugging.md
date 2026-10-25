@@ -1,6 +1,6 @@
 # Native Debugging
 
-Since 2025.1.1 version Enso comes with first class support for
+Enso comes with first class support for
 [native image execution mode](Infrastructure-Native-Image#engine-configuration).
 Such a mode is _fast to start_ and is thus really suitable for production. In
 majority of cases it behaves exactly the same as so called `--jvm` mode used
@@ -14,7 +14,7 @@ By default the
 [native image execution mode](Infrastructure-Native-Image#engine-configuration)
 doesn't contain enough information for debugging. The _native executable_ needs
 to be re-built with such debugging information. Since
-[#12993](https://github.com/enso-org/enso/pull/12993) rebuilding is as easy as:
+[upstream #12993](https://github.com/enso-org/enso/pull/12993) rebuilding is as easy as:
 
 ```bash
 enso$ ENSO_LAUNCHER=native,-ls,fast,debug sbt buildEngineDistribution

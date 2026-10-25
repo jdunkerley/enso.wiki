@@ -4,24 +4,6 @@ In order to properly modularise and work with Enso code, the language provides a
 robust mechanism for importing code from modules, and also re-exporting that
 code from modules.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Qualified Names](#qualified-names)
-- [Import Syntax](#import-syntax)
-  - [Qualified Imports](#qualified-imports)
-  - [Unqualified Imports](#unqualified-imports)
-- [Imports with multiple targets](#imports-with-multiple-targets)
-- [Export Syntax](#export-syntax)
-  - [Qualified Exports](#qualified-exports)
-  - [Unqualified Exports](#unqualified-exports)
-  - [Visibility of Export Bindings](#visibility-of-export-bindings)
-  - [Implicit exports](#implicit-exports)
-    - [Defined entities in a module](#defined-entities-in-a-module)
-    - [Synthetic module](#synthetic-module)
-- [Exports with multiple targets](#exports-with-multiple-targets)
-
-<!-- /MarkdownTOC -->
-
 ## Qualified Names
 
 In the following text, **entity** shall denote a module, a method (instance,

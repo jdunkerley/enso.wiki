@@ -3,18 +3,6 @@
 Enso supports a small set of literals that allow the expression of some common
 types in literal form in the source code.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Numeric Literals](#numeric-literals)
-- [Text Literals](#text-literals)
-  - [Inline Text Literals](#inline-text-literals)
-  - [Text Block Literals](#text-block-literals)
-  - [Inline Block Literals](#inline-block-literals)
-  - [Escape Sequences](#escape-sequences)
-- [Vector Literals](#vector-literals)
-
-<!-- /MarkdownTOC -->
-
 ## Numeric Literals
 
 Enso provides rich support for numeric literals, including literals that use

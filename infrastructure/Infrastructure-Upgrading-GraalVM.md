@@ -20,6 +20,6 @@ to perform the following tasks:
   configuration. This is both a version number and (if it is changed), the
   associated version of Java.
 - Update version of ANTLR dependency to match Truffle's to avoid spurious
-  [warnings](https://github.com/enso-org/enso/issues/12485) in Native Image
+  [warnings](https://github.com/enso-org/enso/issues/12485) (upstream) in Native Image
 - Just to be sure, search for the version regex in all the files in the repo.
 - Ensure that all deprecations have been handled.

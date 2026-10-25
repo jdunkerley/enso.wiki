@@ -1,22 +1,7 @@
-# Editions
+# Library Repositories
 
 This document describes the format of repositories that are providing Enso
 libraries and Editions.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [General Repository Design](#general-repository-design)
-- [Libraries Repository](#libraries-repository)
-  - [The Manifest File](#the-manifest-file)
-  - [The Sub-Archives](#the-sub-archives)
-  - [Example](#example-1)
-- [Editions Repository](#editions-repository)
-  - [Naming the Editions](#naming-the-editions)
-  - [Example Edition Provider Repository](#example-edition-provider-repository)
-- [The Simple Library Server](#the-simple-library-server)
-- [Try it out locally](#try-it-out-locally)
-
-<!-- /MarkdownTOC -->
 
 ## General Repository Design
 
@@ -31,7 +16,7 @@ but this is optional and sending them without compression is also acceptable.
 Nonetheless, Enso tools will send `Accept-Encoding: gzip` to indicate that they
 support compressed transmission.
 
-Note that since [#14486](https://github.com/enso-org/enso/pull/14486), the
+Note that since [upstream #14486](https://github.com/enso-org/enso/pull/14486), the
 library repository can be a single zip archive with `jar` URL scheme.
 
 ## Libraries Repository
@@ -423,7 +408,7 @@ edition: "testlocal"
 Start [simple-library-server](#the-simple-library-server) with:
 
 ```sh
-cd tools/simple-library-server && npm install && ./main.js --port 8093 --root $LIBRARIES
+corepack pnpm install && node tools/simple-library-server/main.js --port 8093 --root $LIBRARIES
 ```
 
 This is just a simple ExpressJS server that serves the `$LIBRARIES` directory

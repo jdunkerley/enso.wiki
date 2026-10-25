@@ -5,15 +5,6 @@ choice of implementation technology is of paramount importance. Choosing the
 correct technology ensures that we can meet all of the requirements placed upon
 the parser.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Technology Requirements for the Parser](#technology-requirements-for-the-parser)
-- [Issues With the Previous Implementation](#issues-with-the-previous-implementation)
-- [Choosing Rust](#choosing-rust)
-  - [Downsides of Rust](#downsides-of-rust)
-
-<!-- /MarkdownTOC -->
-
 ## Technology Requirements for the Parser
 
 As the parser has to work both for the Engine and for the IDE, it has a strange

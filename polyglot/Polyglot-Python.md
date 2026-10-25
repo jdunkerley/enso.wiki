@@ -4,14 +4,6 @@ This document provides practical example showing polyglot interoperability with
 Python in the runtime. Please familiarise yourself with the general operation of
 [polyglot bindings](Polyglot-Bindings).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Install Graal Python standalone distribution](#install-graal-python-standalone-distribution)
-- [Polyglot Library System](#polyglot-library-system)
-- [Using Python Libraries](#using-python-libraries)
-
-<!-- /MarkdownTOC -->
-
 ## Install Graal Python standalone distribution
 
 Before continuing this tutorial, you need to install Graal Python standalone

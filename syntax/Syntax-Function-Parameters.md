@@ -5,18 +5,6 @@ that it supports. The combination of named and defaulted parameters with a
 curried language creates a tool in which it is very clear to express even
 complex APIs.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Positional Parameters](#positional-parameters)
-- [Named Parameters](#named-parameters)
-- [Defaulted Parameters](#defaulted-parameters)
-- [Optional Parameters](#optional-parameters)
-- [Splats Parameters \(Variadics\)](#splats-parameters-variadics)
-- [Type Applications](#type-applications)
-- [Underscore Parameters](#underscore-parameters)
-
-<!-- /MarkdownTOC -->
-
 ## Positional Parameters
 
 Much like most programming languages, functions in Enso can be called with their
@@ -60,7 +48,6 @@ want to customise.
 
 ## Optional Parameters
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Not implemented.
 
@@ -104,7 +91,6 @@ read text this? = t.fromText text
 
 ## Splats parameters (Variadics)
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Not implemented.
 
@@ -116,14 +102,8 @@ and flexible code.
 - They are defined using the syntax `name...`, where `name` is an arbitrary
   parameter name.
 
-> The actionables for this section are:
->
-> - Work out how (and if) this can interact with currying.
-> - Do we even want this?
-
 ## Type Applications
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Not implemented.
 

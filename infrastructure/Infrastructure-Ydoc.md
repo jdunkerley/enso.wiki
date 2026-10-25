@@ -5,23 +5,6 @@ The Ydoc server enables real-time collaborative editing in the Enso IDE using
 a polyglot JavaScript application within GraalJS and communicates with the
 Language Server through dedicated message channels.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Architecture Overview](#architecture-overview)
-- [Communication Channels](#communication-channels)
-  - [YjsChannel Interface](#yjschannel-interface)
-  - [YjsChannel.Server Interface](#yjschannelcallbacks-interface)
-  - [JSON Channel](#json-channel)
-  - [Binary Channel](#binary-channel)
-  - [Visualization Channels](#visualization-channels)
-- [Thread Safety](#thread-safety)
-- [Startup Flow](#startup-flow)
-- [Source Code Layout](#source-code-layout)
-- [Debugging](#debugging)
-  - [Inspecting Channel Traffic with ydoc-inspect](#inspecting-channel-traffic-with-ydoc-inspect)
-
-<!-- /MarkdownTOC -->
-
 ## Architecture Overview
 
 The Ydoc server acts as a bridge between WebSocket clients (IDE instances) and

@@ -4,21 +4,6 @@ Binary Protocol for the Debugger is used in communication between the runtime
 and tools exploiting the REPL/debugger functionalities. It can be used to
 implement a simple REPL or add debugging capabilities to the editor.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Types](#types)
-  - [`ObjectRepr`](#objectrepr)
-  - [`StackTraceElement`](#stacktraceelement)
-  - [`Exception`](#exception)
-  - [`Binding`](#binding)
-- [Messages](#messages)
-  - [Session Start](#session-start)
-  - [Evaluation](#evaluation)
-  - [List Bindings](#list-bindings)
-  - [Session Exit](#session-exit)
-
-<!-- /MarkdownTOC -->
-
 ## Types
 
 There are some helper types used within the debugger's protocol. These are

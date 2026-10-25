@@ -3,17 +3,6 @@
 This document provides a specification of how the Enso distribution should be
 structured and how it should behave.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Enso Distribution Layout](#enso-distribution-layout)
-  - [Portable Enso Distribution Layout](#portable-enso-distribution-layout)
-  - [Installed Enso Distribution Layout](#installed-enso-distribution-layout)
-- [Layout of an Enso Version Package](#layout-of-an-enso-version-package)
-  - [Standard Library](#standard-library)
-- [Enso Home Layout](#enso-home-layout)
-
-<!-- /MarkdownTOC -->
-
 ## Enso Distribution Layout
 
 Enso is distributed as a portable package that can be extracted anywhere on the

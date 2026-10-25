@@ -5,11 +5,6 @@ Much like we have specifications for the [syntax](Syntax) and the
 language semantics. These documents specify the executable semantics of the Enso
 language.
 
-> The actionables for this section are:
->
-> - As we make more semantic determinations about the language these should be
->   written down here.
-
 This specification is broken down into the following sections:
 
 - [**Bindings:**](Semantics-Bindings) The semantics of Enso's binding expressions.

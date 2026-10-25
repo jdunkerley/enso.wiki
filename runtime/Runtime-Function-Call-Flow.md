@@ -10,19 +10,6 @@ The following is an overview of the logic, outlining the most important features
 supported by this system and a diagram of how they fit into the Truffle
 framework.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Tail Call Optimization](#tail-call-optimization)
-- [Named Application Arguments](#named-application-arguments)
-- [Definition-Site Argument Suspension](#definition-site-argument-suspension)
-- [Currying and Eta-Expansion](#currying-and-eta-expansion)
-- [Dynamic Dispatch](#dynamic-dispatch)
-- [Defaulted Arguments and Application](#defaulted-arguments-and-application)
-- [Megamorphic Call Sites](#megamorphic-call-sites)
-- [Flow Diagram](#flow-diagram)
-
-<!-- /MarkdownTOC -->
-
 ## Tail Call Optimization
 
 It is very important for Enso to perform TCO well, since there are no intrinsic

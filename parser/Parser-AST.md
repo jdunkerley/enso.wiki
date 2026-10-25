@@ -3,13 +3,6 @@
 The parser AST describes the high-level syntactic structure of Enso, as well as
 containing robust and descriptive parser errors directly in the AST.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Functionality](#functionality)
-- [Generation](#generation)
-
-<!-- /MarkdownTOC -->
-
 ## Functionality
 
 The parser AST needs to account for the following:
@@ -26,8 +19,3 @@ Each node should contain:
 
 - An identifier, attributed to it from the ID map.
 - The start source position of the node, and the length (span) of the node.
-
-> The actionables for this section are:
->
-> - Flesh out the design for the AST based on the requirements of the various
->   parser phases.

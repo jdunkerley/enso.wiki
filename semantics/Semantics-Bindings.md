@@ -3,12 +3,6 @@
 A "binding" is a portion of and Enso program that creates a new name and binds a
 value to that name.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Binding Return Value](#binding-return-value)
-
-<!-- /MarkdownTOC -->
-
 ## Binding Return Value
 
 While some expression-based languages with bindings have the binding return the

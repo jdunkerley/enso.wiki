@@ -4,12 +4,6 @@ The Enso parser is designed in a highly modular fashion, with separate crates
 responsible for the component's various responsibilities. The overall
 architecture for the parser is described in this document.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Overall Architecture](#overall-architecture)
-
-<!-- /MarkdownTOC -->
-
 ## Overall Architecture
 
 The overall architecture of the parser subsystem can be visualised as follows.

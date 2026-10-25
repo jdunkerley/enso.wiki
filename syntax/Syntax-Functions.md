@@ -10,20 +10,6 @@ Functions in Enso are curried by default, meaning that all functions are
 actually functions in one argument, but may return functions accepting further
 arguments.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Lambdas](#lambdas)
-- [Defining Functions](#defining-functions)
-- [Methods](#methods)
-- [Calling Functions and Methods](#calling-functions-and-methods)
-- [Code Blocks](#code-blocks)
-- [Operators](#operators)
-  - [Precedence](#precedence)
-  - [Sections](#sections)
-- [Mixfix Functions](#mixfix-functions)
-
-<!-- /MarkdownTOC -->
-
 ## Lambdas
 
 A lambda is an anonymous function introduced by the `\` operator, followed by
@@ -74,12 +60,6 @@ Please note that if a later lambda in a chain shadows an earlier lambda (e.g.
 `a -> a -> a`), the shadowed arguments by that name are inaccessible. If you
 want to unify later arguments with previous ones, you must employ the scope
 reference rule and write (in this case) `a -> A -> a`.
-
-> The actionables for this section are:
->
-> - In the future we want to be able to match on function types, so this
->   restriction should be relaxed.
-> - Do we want any automated unification to take place in the shadowing case?
 
 ## Defining Functions
 

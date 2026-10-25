@@ -6,22 +6,6 @@ that we have a well-defined release policy. This document defines said policy.
 > **Once a release has been made it is immutable. The release should only ever
 > be edited to mark it as broken. Nothing else should ever be changed.**
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Versioning](#versioning)
-- [Release Branches](#release-branches)
-- [Release Workflow](#release-workflow)
-  - [Breaking Release Workflow](#breaking-release-workflow)
-  - [Tag Naming](#tag-naming)
-  - [Manifest Files](#manifest-files)
-  - [GitHub Releases](#github-releases)
-  - [Release Notes](#release-notes)
-- [Version Support](#version-support)
-- [Working on the Current Release](#working-on-the-current-release)
-- [Backporting Fixes](#backporting-fixes)
-
-<!-- /MarkdownTOC -->
-
 ## Versioning
 
 Releases of Enso are versioned using [semantic versioning](https://semver.org).
@@ -52,7 +36,7 @@ Cutting a release for Enso proceeds as follows:
 2. Invoke the "Promote Release" workflow, either by:
 
    - Triggering it using
-     [web interface](https://github.com/enso-org/enso/actions/workflows/promote.yml);
+     [web interface](https://github.com/jdunkerley/enso/actions/workflows/promote.yml);
    - Triggering it using [GitHub CLI](https://cli.github.com/). The following
      command should be issued from the root of the repository:
      ```bash
@@ -153,7 +137,7 @@ and other values are added to this template at build time.
 ### GitHub Releases
 
 A release is considered _official_ once it has been made into a release on
-[GitHub](https://github.com/enso-org/enso/releases). Once official, a release
+[GitHub](https://github.com/jdunkerley/enso/releases). Once official, a release
 may not be changed in any way, except to mark it as broken.
 
 #### Release Assets Structure

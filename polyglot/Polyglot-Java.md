@@ -4,14 +4,6 @@ This document deals with the implementation of polyglot interoperation with Java
 in the runtime. Please familiarise yourself with the general operation of
 [polyglot bindings](Polyglot-Bindings).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Class Lookup](#class-lookup)
-- [Polyglot Library System](#polyglot-library-system)
-- [Polyglot Syntax System](#polyglot-syntax-system)
-
-<!-- /MarkdownTOC -->
-
 ## Class Lookup
 
 In order for the Enso runtime to effectively find Java objects for working with
@@ -24,11 +16,6 @@ Enso project. This directory has the following requirements placed on it.
   at the appropriate points.
 - Both `.jar` files and directories are added to the runtime class-path for
   Enso, and hence be made available to Enso programs.
-
-> The actionables for this section are:
->
-> - In future, we want to expand this to support `.class` files directly, and
->   maybe even compiling Java code.
 
 ## Polyglot Library System
 
@@ -52,10 +39,6 @@ main =
     method = Polyglot.get_member instance "callFunctionAndIncrement"
     Polyglot.execute method 10
 ```
-
-> The actionables for this section are:
->
-> - Expand on the detail when there is time.
 
 ## Native libraries
 
@@ -247,7 +230,3 @@ main =
     inst = MyClassJava.new a b c
     bar = inst.methodName x y
 ```
-
-> The actionables for this section are:
->
-> - Expand on the detail as the implementation becomes clear.

@@ -8,24 +8,6 @@ Enso supports a variety of types of comments:
   to produce user-accessible HTML documentation, similar to tools included with
   most programming languages.
 
-> The actionables for this section are:
->
-> - Solidify exactly how each type of comment should behave.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Disable Comments](#disable-comments)
-- [Freeze Comments](#freeze-comments)
-- [Documentation Comments](#documentation-comments)
-  - [Tags](#tags)
-  - [Sections](#sections)
-  - [Links](#links)
-  - [Lists](#lists)
-  - [Code](#code)
-  - [Text Formatting](#text-formatting)
-
-<!-- /MarkdownTOC -->
-
 ## Disable Comments
 
 Disable comments are the standard form of comment seen in a programming language
@@ -56,11 +38,6 @@ A portion of code that is frozen has the following properties:
 
 These are very important as they still allow the frozen expression to be
 displayed properly in the visual syntax.
-
-> The actionables for this section are:
->
-> - Work out what they should look like visually.
-> - Work out how best to implement this.
 
 ## Documentation Comments
 

@@ -5,17 +5,6 @@ languages that are immutable (or make heavy use of immutability). In essence,
 Enso is a lexically-scoped language where bindings may be shadowed in child
 scopes.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Scopes](#scopes)
-- [Introducing New Scopes](#introducing-new-scopes)
-  - [Scoping of Type Signatures](#scoping-of-type-signatures)
-- [Implementation Notes](#implementation-notes)
-  - [Function Call Arguments](#function-call-arguments)
-  - [Collapsing Scopes](#collapsing-scopes)
-
-<!-- /MarkdownTOC -->
-
 ## Scopes
 
 A scope is the span in the code within which a set of accessible identifiers
@@ -38,14 +27,6 @@ Identifier visibility behaves as follows:
 
 The term _accessible_ is defined to mean "can be referred to in the code as a
 valid entity," and hence implies "can have its value used."
-
-> The actionables for this section are:
->
-> - In the future we may want to relax the forward-definition restriction for
->   pure bindings, allowing a form of recursive pure binding hoisting (like a
->   let block). This would use the monadic context's `fix` function.
-> - Once we are capable of supporting `fix` and recursive pure bindings in
->   contexts, we need to revisit the above rules.
 
 ## Introducing New Scopes
 
@@ -71,37 +52,12 @@ the above constructs:
 - **Function Definitions:** A function definition introduces a new scope. This
   is simply because the method definition desugars to a lambda definition.
 
-> The actionables for this section are:
->
-> - Write this out in more detail when we have time. The above is only intended
->   as a brief summary.
-> - Decide if we want to support local overloads at all (differing in the type
->   of `this`). Local overloads are those that are not defined at the top level
->   of a module, and are currently unsupported.
-> - We need to refine the specification for body-signature mutual scoping.
-> - NOTE: The note about case-branch scoping needs to be refined as the
->   implementation of `case` evolves.
-
 ### Scoping of Type Signatures
 
 Currently, type signatures in Enso obey a simple set of typing rules:
 
 - The RHS of the type ascription introduces a new scope that is a child of the
   scope in which the LHS of the type ascription exists.
-
-> The actionables for this section are:
->
-> In order to enable much of the flexible metaprogramming ability that Enso aims
-> for, we have an additional set of scoping rules for type signatures:
->
-> - Both operands of the type ascription operator share a scope.
-> - If two names are used on the type and term levels to refer to the same
->   entity, both are valid but this issues a warning. Referring to the same
->   entity means that they are two names for the same underlying object.
-> - Name clashes are disallowed unless the clashing names refer to the same
->   entity.
-> - Do we actually want to support this?
-> - What complexities does this introduce wrt typechecking?
 
 ## Implementation Notes
 

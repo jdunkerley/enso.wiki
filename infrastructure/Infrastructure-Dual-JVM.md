@@ -4,17 +4,6 @@ _Dual JVM mode_ allows Enso to run both native-compiled code and JVM bytecode in
 the same process. This enables fast startup and efficient execution of libraries
 that require the JVM.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Terminology](#terminology)
-- [How It Works](#how-it-works)
-- [Motivation](#motivation)
-- [Forcing JVM Mode](#forcing-jvm-mode)
-- [References](#references)
-- [Related Work](#related-work)
-
-<!-- /MarkdownTOC -->
-
 ## Terminology
 
 - **Native Image (NI):** A compiled native executable.
@@ -23,7 +12,7 @@ that require the JVM.
 - **HotSpot VM:** The standard Java Virtual Machine.
   - "guest JVM" in the production mode
   - the only JVM when `--jvm` switch is used
-- [Channel](https://github.com/enso-org/enso/pull/13206) connects the two JVMs
+- [Channel](https://github.com/enso-org/enso/pull/13206) (upstream) connects the two JVMs
   together
   - can be [mocked in a single JVM](#debugging-a-mock-mode)
 
@@ -73,7 +62,7 @@ sbt:enso> runEngineDistribution --jvm
 
 ## Observing the Channel Communication
 
-- Since [#13780](https://github.com/enso-org/enso/pull/13780) enable histogram
+- Since [upstream #13780](https://github.com/enso-org/enso/pull/13780) enable histogram
   of messages with `org.enso.jvm.interop.limit` property
 - For example by:
 
@@ -95,14 +84,14 @@ sbt:enso> runEngineDistribution --jvm
 
 ## Related Work
 
-- [Emit a warning on non-AOT ready libraries](https://github.com/enso-org/enso/pull/12468)
-- [Handle --jvm flag in process with JNI instantiated JVM](https://github.com/enso-org/enso/pull/12843)
-- [Callback to native executable from HotSpot JVM](https://github.com/enso-org/enso/pull/13076)
-- [Channel connecting two JVM instances](https://github.com/enso-org/enso/pull/13206)
-- [Using Channel to load Java classes](https://github.com/enso-org/enso/pull/13238)
-- [Moving polyglot java import handling into EpbLanguage](https://github.com/enso-org/enso/pull/13483)
-- [Use Dual JVM mode to run StdLib Native tests](https://github.com/enso-org/enso/pull/13570)
-- [Benchmark and speed dual JVM mode up](https://github.com/enso-org/enso/pull/13780)
-- [Distributed GC between the dual JVMs](https://github.com/enso-org/enso/pull/13855)
-- [No need for jvm:true when running Generic_JDBC_Tests](https://github.com/enso-org/enso/pull/13900)
-- [Exchanging direct ByteBuffers between the dual JVMs](https://github.com/enso-org/enso/pull/13904)
+- [Emit a warning on non-AOT ready libraries](https://github.com/enso-org/enso/pull/12468) (upstream)
+- [Handle --jvm flag in process with JNI instantiated JVM](https://github.com/enso-org/enso/pull/12843) (upstream)
+- [Callback to native executable from HotSpot JVM](https://github.com/enso-org/enso/pull/13076) (upstream)
+- [Channel connecting two JVM instances](https://github.com/enso-org/enso/pull/13206) (upstream)
+- [Using Channel to load Java classes](https://github.com/enso-org/enso/pull/13238) (upstream)
+- [Moving polyglot java import handling into EpbLanguage](https://github.com/enso-org/enso/pull/13483) (upstream)
+- [Use Dual JVM mode to run StdLib Native tests](https://github.com/enso-org/enso/pull/13570) (upstream)
+- [Benchmark and speed dual JVM mode up](https://github.com/enso-org/enso/pull/13780) (upstream)
+- [Distributed GC between the dual JVMs](https://github.com/enso-org/enso/pull/13855) (upstream)
+- [No need for jvm:true when running Generic_JDBC_Tests](https://github.com/enso-org/enso/pull/13900) (upstream)
+- [Exchanging direct ByteBuffers between the dual JVMs](https://github.com/enso-org/enso/pull/13904) (upstream)

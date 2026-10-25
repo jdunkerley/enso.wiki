@@ -19,7 +19,7 @@ output will be printed:
 There is a
 [Launch configuration](https://code.visualstudio.com/docs/editor/debugging#_launch-configurations)
 in the repository in
-[.vscode/launch.json](https://github.com/enso-org/enso/blob/a123cd0d9f4b04d05aae7a5231efba554062188f/.vscode/launch.json#L13-L16)
+[.vscode/launch.json](https://github.com/jdunkerley/enso/blob/a123cd0d9f4b04d05aae7a5231efba554062188f/.vscode/launch.json#L13-L16)
 with name `Debug Adapter Protocol`, you can start debugging via
 [Run and Debug view](https://code.visualstudio.com/docs/editor/debugging#_run-and-debug-view)
 by selecting the `Debug adapter protocol` configuration and pressing play:

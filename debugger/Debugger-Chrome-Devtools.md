@@ -20,9 +20,9 @@ copy the printed URL into chrome browser and you should see:
 ![Chrome Debugger](https://user-images.githubusercontent.com/26887752/209614265-684f530e-cf7e-45d5-9450-7ea1e4f65986.png)
 
 Step in, step over, set breakpoints, watch values of the variables as well as
-evaluate arbitrary expressions in the console. Note that as of December 2022,
-with GraalVM 22.3.0, there is a well-known
-[bug in Truffle](https://github.com/oracle/graal/issues/5513) that causes
+evaluate arbitrary expressions in the console. Note that there is a
+known [bug in Truffle](https://github.com/oracle/graal/issues/5513), reported
+against GraalVM in 2022, that causes
 `NullPointerException` when a host object gets into the chrome inspector. There
 is a workaround for that, but it may not work in certain situations. Therefore,
 if you encounter `NullPointerException` thrown from

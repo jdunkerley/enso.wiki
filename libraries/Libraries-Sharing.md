@@ -2,14 +2,6 @@
 
 This document explains how users can share Enso libraries.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Publishing](#publishing)
-- [Publishing to library server](#publishing-to-library-server)
-- [Sharing Privately](#sharing-privately)
-
-<!-- /MarkdownTOC -->
-
 ## Publishing
 
 A library can be automatically published during the (nightly) release as a
@@ -24,7 +16,7 @@ Such _published_ libraries are:
 - Uploaded as assets on corresponding GitHub release.
 
 To mark a library for _publishing_, apply the following changes in
-[edition.template.yaml](https://github.com/enso-org/enso/blob/19f3348d09cf5002e6b67705d4a1d1498190bae0/distribution/edition.template.yaml):
+[edition.template.yaml](https://github.com/jdunkerley/enso/blob/19f3348d09cf5002e6b67705d4a1d1498190bae0/distribution/edition.template.yaml):
 
 - Create new repository with `jar` URL scheme and a name with `.zip` suffix.
 - Change the library's repository to the newly created one.
@@ -35,9 +27,9 @@ the release process. See the following section for details.
 ### How it works
 
 Library uploading is handled by the
-[Upload Backend job](https://github.com/enso-org/enso/blob/dbc74c509687e313eb1c3a10b2d2a76299f058bb/.github/workflows/release.yml#L170)
+[Upload Backend job](https://github.com/jdunkerley/enso/blob/dbc74c509687e313eb1c3a10b2d2a76299f058bb/.github/workflows/release.yml#L170)
 which is part of the
-[(Nightly) Release workflow](https://github.com/enso-org/enso/actions/workflows/nightly.yml).
+[(Nightly) Release workflow](https://github.com/jdunkerley/enso/actions/workflows/nightly.yml).
 
 In this job:
 
@@ -48,14 +40,13 @@ In this job:
 
 See:
 
-- [build_tools/build/src/engine/edition.rs](https://github.com/enso-org/enso/blob/607b33414f94e77746c3880c417b5ebd523ad9f6/build_tools/build/src/engine/edition.rs).
+- [build_tools/build/src/engine/edition.rs](https://github.com/jdunkerley/enso/blob/607b33414f94e77746c3880c417b5ebd523ad9f6/build_tools/build/src/engine/edition.rs).
   Which contains the functionality explained by this section.
-- [Release policy](https://github.com/enso-org/enso/blob/develop/docs/distribution/release-policy.md)
+- [Release policy](https://github.com/jdunkerley/enso/wiki/Distribution-Release-Policy)
   for the generic release process documentation.
 
 ## Publishing to library server
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Works only on local host.
 

@@ -8,18 +8,6 @@ simple fact that all names should be easy to type without less common input
 methods. Furthermore, we enforce a rigid style for naming. This is in aid of
 giving Enso code a uniform identity.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Naming Constructs](#naming-constructs)
-  - [External Identifiers](#external-identifiers)
-- [Pattern Contexts](#pattern-contexts)
-- [Localised Naming](#localised-naming)
-- [Operator Naming](#operator-naming)
-  - [Modifier Operators](#modifier-operators)
-- [Reserved Names](#reserved-names)
-
-<!-- /MarkdownTOC -->
-
 ## Naming Constructs
 
 Given that Enso is dependently-typed, with no artificial separation between the
@@ -73,11 +61,6 @@ An external identifier is one that doesn't match either the variable or referent
 forms described above, for example `someJavaName`. It is not an _exclusive_
 category, however. Common styles of naming functions in Python, for example,
 will usually lex as variable identifiers.
-
-> The actionables for this section are:
->
-> - Work out how and where to make a variable/referent distinction for external
->   names.
 
 ## Pattern Contexts
 
@@ -162,14 +145,9 @@ the readability and consistency of Enso code. They are as follows:
 - `.`: This is the forward function chaining operator.
 - `case ... of`: This reserved name is the case expression that is fundamental
   to the operation of control flow in the language.
-- `this`: This reserved name is the one used to refer to the enclosing type in a
+- `self`: This reserved name refers to the value a method is called on, in a
   method or type definition.
 - `in`: Used to specify the monadic context(s) in a type signature.
 
 Many of these reserved words are implemented as macros in the parser, but these
 macros are always in scope and cannot be overridden, hidden, or redefined.
-
-> The actionables for this section are as follows:
->
-> - In the future, we need to determine if we need `all` and `each` explicit
->   keywords in the case of dependency. Explicit examples are required.

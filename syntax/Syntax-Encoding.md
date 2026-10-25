@@ -6,13 +6,6 @@ resultant code being more difficult to use.
 
 This file describes the source file encoding for Enso files.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Source Encoding](#source-encoding)
-- [Indentation](#indentation)
-
-<!-- /MarkdownTOC -->
-
 ## Source Encoding
 
 All input source in Enso is UTF-8 encoded.

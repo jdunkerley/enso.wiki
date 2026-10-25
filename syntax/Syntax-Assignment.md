@@ -3,18 +3,6 @@
 Assignment syntax in Enso is fairly magical, given that it is the language's
 syntax for monadic bind.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [How Assignment Works](#how-assignment-works)
-- [Function Definitions](#function-definitions)
-- [Pattern Match Bindings](#pattern-match-bindings)
-- [Extension Methods](#extension-methods)
-  - [Method Syntax](#method-syntax)
-  - [Function Syntax](#function-syntax)
-- [Top-Level Assignments](#top-level-assignments)
-
-<!-- /MarkdownTOC -->
-
 ## How Assignment Works
 
 Assignment in Enso operates as follows:
@@ -96,7 +84,7 @@ There are two cases where an assignment creates an extension method:
    method.
 2. **Function Syntax:** If the left hand side of an assignment is syntactically
    a prefix application chain where the left-most expression is a variable
-   identifier and the second expression from the left is a variable named `this`
+   identifier and the second expression from the left is a variable named `self`
    with an explicit type ascription, this is also considered to introduce an
    extension method.
 
@@ -106,7 +94,7 @@ This syntax for extension methods works as follows:
 
 - The target of the method syntax (left argument to `.`) defines the type on
   which the extension method is created.
-- An implicit `this` argument is inserted with that type at the start of the
+- An implicit `self` argument is inserted with that type at the start of the
   arguments list.
 - All arguments are desugared to lambda arguments.
 
@@ -118,23 +106,24 @@ My_Type.method_name a b c = ...
 
 This syntax for extension methods works as follows:
 
-- The `this` argument type is used to define the type on which the extension
+- The `self` argument type is used to define the type on which the extension
   method is created.
-- `this` and all remaining arguments are desugared to lambda arguments.
+- `self` and all remaining arguments are desugared to lambda arguments.
 
 ```ruby
-method_name (this : My_Type) a b c = ...
+method_name (self : My_Type) a b c = ...
 ```
 
 ## Top-Level Assignments
 
 In order to aid with disambiguation, any binding made in the root scope without
 an explicit target is implicitly defined on a type representing the current
-module. For example, a binding `main = ...` is implicitly `here.main = ...`.
+module. For example, a binding `main = ...` in module `Main` defines
+`Main.main`.
 
 This works as follows:
 
-- All non-extension methods defined at the top level are augmented with an
-  implicit first parameter `here`.
+- Methods defined at the top level without an explicit target belong to the
+  module.
 - They are callable by `name` if not ambiguous, but can be disambiguated by
-  using `here.name` where necessary.
+  qualifying them with the module name (`Main.name`).

@@ -2,21 +2,13 @@
 
 This document describes the infrastructure for Enso's automated nightly builds.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Triggering the Build](#triggering-the-build)
-- [Nightly Build Versions](#nightly-build-versions)
-- [Release Notes](#release-notes)
-
-<!-- /MarkdownTOC -->
-
 ## Triggering the Build
 
 The build can be triggered by two possible events:
 
 - automatically, every day at 2am UTC (the `schedule` in `nightly.yml`),
 - manually, dispatching the
-  [nightly.yml](https://github.com/enso-org/enso/actions/workflows/nightly.yml)
+  [nightly.yml](https://github.com/jdunkerley/enso/actions/workflows/nightly.yml)
   workflow.
 
 The nightly build is based off of the state of the `develop` branch at the

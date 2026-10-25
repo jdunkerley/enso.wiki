@@ -8,37 +8,6 @@ while still easy to read and understand.
 In general, it aims to create a set of 'zero-thought' rules in order to ease the
 programmer burden; there is usually only _one way_ to lay out code correctly.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [TypeScript Style Guide](#typescript-style-guide)
-  - [Code Formatting](#code-formatting)
-    - [Line Width](#line-width)
-    - [Imports](#imports)
-    - [Sections](#sections)
-      - [An Example of Using Sections](#an-example-of-using-sections)
-    - [Vertical Spacing](#vertical-spacing)
-    - [Multi-Line Expressions](#multi-line-expressions)
-      - [Multi-Line Expression Examples](#multi-line-expression-examples)
-    - [Spacing](#spacing)
-      - [Spacing Examples as Function Definitions](#spacing-examples-as-function-definitions)
-  - [Naming](#naming)
-  - [Package Structure and Naming](#package-structure-and-naming)
-    - [Using Access Modifiers](#using-access-modifiers)
-  - [Build Tooling](#build-tooling)
-  - [Commenting](#commenting)
-    - [Documentation Comments](#documentation-comments)
-    - [Source Notes](#source-notes)
-    - [TODO Comments](#todo-comments)
-    - [Other Comment Usage](#other-comment-usage)
-  - [Program Design](#program-design)
-    - [Code Complexity](#code-complexity)
-    - [Safety](#safety)
-    - [Testing and Benchmarking](#testing-and-benchmarking)
-    - [Warnings, and Lints](#warnings-and-lints)
-      - [Warnings](#warnings)
-
-<!-- /MarkdownTOC -->
-
 ## Code Formatting
 
 Section explains the rules for visually laying out your code. The rules provide

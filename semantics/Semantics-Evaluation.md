@@ -5,13 +5,6 @@ optional laziness'. By default, expressions in Enso are evaluated strictly, but
 the programmer may choose to 'suspend' computations, and instead evaluate them
 at the point they are needed.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Strict Evaluation](#strict-evaluation)
-- [Optional Suspension](#optional-suspension)
-
-<!-- /MarkdownTOC -->
-
 ## Strict Evaluation
 
 Though Enso shares many syntactic similarities with Haskell, the most famous
@@ -23,10 +16,6 @@ language that is strict.
   function is applied.
 - Statements are _only_ evaluated when they contain fully-applied function
   applications. Otherwise they return curried functions.
-
-> The actionables for this section are:
->
-> - Make this far better specified.
 
 ## Optional Suspension
 
@@ -46,7 +35,3 @@ This forcing can take place in two ways:
   this is simple. If a value of type `Suspended a` is provided in a location
   that expects a value of type `a`, the compiler will insert an implicit call to
   `force` to produce the `a`.
-
-> The actionables for this section are:
->
-> - Make this far better specified.

@@ -5,17 +5,6 @@ is crucial that we provide users with an extensible package management system.
 This document describes the current state of our packaging efforts, as well as
 future directions and enhancements to it.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Enso Package Structure](#enso-package-structure)
-  - [The `src` Directory](#the-src-directory)
-  - [The `polyglot` Directory](#the-polyglot-directory)
-  - [The `package.yaml` File](#the-packageyaml-file)
-  - [The `visualization` Directory](#the-visualization-directory)
-- [Build Reproducibility](#build-reproducibility)
-
-<!-- /MarkdownTOC -->
-
 ## Enso Package Structure
 
 The general directory structure of an Enso package is as follows:
@@ -209,7 +198,7 @@ have it set to `true`.
 
 As Enso is a visual language, a package may contain a specification of how data
 can be displayed in various tools, for example
-[Enso IDE](https://github.com/enso-org/ide). The Enso package structure may
+Enso IDE. The Enso package structure may
 optionally contain a `visualization` directory which may contain visualization
 definitions.
 
@@ -222,10 +211,3 @@ IDE, see
 It is crucial for any good development environment to provide reproducible
 builds, such that it is impossible for it to go wrong by mismatching library
 versions.
-
-> The actionables for this section are:
->
-> - Decide on the strategies of ensuring consistent library resolution. This may
->   include hashing the downloaded versions of libraries and publishing
->   stack-style resolvers for sets of libraries that are proven to work well
->   together.

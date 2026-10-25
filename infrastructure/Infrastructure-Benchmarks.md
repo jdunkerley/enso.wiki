@@ -151,7 +151,7 @@ benchmark sources.
 ## Visualization
 
 The benchmarks are invoked as a daily
-[GitHub Action](https://github.com/enso-org/enso/actions/workflows/benchmark.yml),
+[GitHub Action](https://github.com/jdunkerley/enso/actions/workflows/engine-benchmark.yml),
 that can be invoked manually on a specific branch as well. The results are kept
 in the artifacts produced from the actions. In
 `tools/performance/engine-benchmarks` directory, there is a simple Python script

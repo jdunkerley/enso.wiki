@@ -22,32 +22,6 @@ dependency analysis performed by the compiler, this allows the runtime to
 recompute the _minimal_ set of expressions when the user makes a change, rather
 than having to recompute the entire program.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Cache Candidates](#cache-candidates)
-  - [Initial Cache Candidates](#initial-cache-candidates)
-  - [Further Development of Cache Candidates](#further-development-of-cache-candidates)
-- [Partial-Evaluation and Side-Effects](#partial-evaluation-and-side-effects)
-  - [Side Effects in the Initial Version](#side-effects-in-the-initial-version)
-  - [In The Future](#in-the-future)
-- [Cache Eviction Strategy](#cache-eviction-strategy)
-  - [Initial Eviction Strategy](#initial-eviction-strategy)
-  - [Future Eviction Strategies](#future-eviction-strategies)
-- [Dataflow Analysis](#dataflow-analysis)
-  - [Identifying Expressions](#identifying-expressions)
-  - [Specifying Dataflow](#specifying-dataflow)
-- [Cache Backend](#cache-backend)
-  - [Initial Implementation of Cache Backend](#initial-implementation-of-cache-backend)
-  - [Further Development of Cache Backend](#further-development-of-cache-backend)
-- [Memory Bounded Caches](#memory-bounded-caches)
-  - [Soft References](#soft-references)
-  - [Serialization](#serialization)
-  - [Instrumentation](#instrumentation)
-  - [Manual Memory Management](#manual-memory-management)
-  - [Comparison of Memory Management Approaches](#comparison-of-memory-management-approaches)
-
-<!-- /MarkdownTOC -->
-
 ## Cache Candidates
 
 The key use of the Enso value cache is to support the interactive editing of
@@ -165,11 +139,6 @@ brief sketch of how this might work:
 - We can use this information to ask the user about recomputation in far less
   situations.
 
-> The actionables for this section are:
->
-> - Evolve the strategy for handling side effects as the compiler provides more
->   capabilities that will be useful in doing so.
-
 ## Cache Eviction Strategy
 
 The cache eviction strategy refers to the method by which we determine which
@@ -208,11 +177,6 @@ Cache eviction takes into account the following aspects:
 - **Computation time:** The runtime can calculate the time that node took to
   compute. Less computationally intensive nodes should be evicted first. Memory
   limit. The cache should not exceed the specified memory limit.
-
-> The actionables for this section are:
->
-> - Evolve the cache eviction strategy by employing more granular information as
->   the compiler evolves to provide it.
 
 ## Dataflow Analysis
 
@@ -428,12 +392,6 @@ Extend the eviction strategy by adding an asynchronous scoring task that
 computes some properties of stored objects (e.g., the size of the object). Those
 properties can be used in the eviction strategy as optional clues, improving the
 hit ratio.
-
-> The actionables for this section are:
->
-> - Evolve the cache by storing the results of intermediate expressions
-> - Evolve the cache eviction strategy implementation by employing more
->   information of the stored values
 
 ## Memory Bounded Caches
 

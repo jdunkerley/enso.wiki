@@ -6,17 +6,6 @@ an intuitive way to format code.
 
 This document describes the layout rules for Enso's white-space.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Maximum Line Length](#maximum-line-length)
-- [Indented Blocks](#indented-blocks)
-  - [Trailing Operator on the Parent Line](#trailing-operator-on-the-parent-line)
-  - [Leading Operator on All Child Lines](#leading-operator-on-all-child-lines)
-  - [No Leading or Trailing Operators](#no-leading-or-trailing-operators)
-  - [Debug Line Breaks](#debug-line-breaks)
-
-<!-- /MarkdownTOC -->
-
 ## Maximum Line Length
 
 The maximum length of a line in an Enso source file is restricted to 80

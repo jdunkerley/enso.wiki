@@ -1,6 +1,5 @@
 # Monadic Contexts
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Reword for people without Haskell background who don't know what
 > _lifting_ is.
@@ -17,28 +16,8 @@ notion of a 'Monadic Context', which is a monad transformer based on Supermonads
 (see [references](Types-References#monadic-contexts)). These have special support
 in the compiler, and hence can be automatically lifted to aid usability.
 
-> The actionables for this section are:
->
-> - Think about subsumption for contexts.
-> - Contexts (e.g. IO) are represented using `T in IO`. Multiple contexts are
->   combined as standard `(IO | State Int)`, and it is written the same in arg
->   position.
-> - Do we definitely want to use monads, or can we use arrows or other
->   interpreter-based effects systems? These may aid with parallelism analysis.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Context Syntax](#context-syntax)
-- [Monadic Bind](#monadic-bind)
-- [Inbuilt Contexts](#inbuilt-contexts)
-  - [IO](#io)
-  - [State](#state)
-
-<!-- /MarkdownTOC -->
-
 ## Context Syntax
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > There used to be three main notes about the syntax of contexts:
 >
@@ -49,7 +28,7 @@ in the compiler, and hence can be automatically lifted to aid usability.
 >    through repeated uses of `in`.
 
 There is no special syntax for contexts anymore. Since
-[#3828](https://github.com/enso-org/enso/pull/3828) Enso is no longer relaying
+[upstream #3828](https://github.com/enso-org/enso/pull/3828) Enso is no longer relaying
 on a haskelly solution. Rather than that _contexts_ are being manupulated by
 _standard library_ functions grouped around `Standard.Base.Runtime.Context` &
 co.
@@ -67,7 +46,6 @@ There is still the `!` symbol signaling [presence of errors](Types-Errors)
 
 ## Monadic Bind
 
-> <!-- prettier-ignore -->
 > [!WARNING] 
 > Who knows what `<-` means in Haskell?
 >

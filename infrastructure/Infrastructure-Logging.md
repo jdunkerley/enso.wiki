@@ -20,33 +20,6 @@ problems, but don't overload by too much logging. The system allows to
 **opt-in** for more detailed logging either globally or on per-logger basis. See
 [user configuration](#user-config).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [User config](#user-config)
-  - [IDE Config](#ide-config)
-  - [Progress and Profiling](#progress-and-profiling)
-- [Configuration in Code](#configuration-in-code)
-  - [Custom Log Levels](#custom-log-levels)
-  - [Appenders](#appenders)
-    - [Engine runner](#engine-runner)
-    - [Format](#format)
-    - [File](#file-appender)
-    - [Network](#socket-appender)
-- [Logging server](#logging-server)
-- [Telemetry](#telemetry)
-  - [Logger namespace](#logger-namespace)
-  - [LogEvent format](#logevent-format)
-  - [Transforming LogEvent to HTTP POST request](#transforming-logevent-to-http-post-request)
-  - [Log level](#log-level)
-- [JVM Architecture](#jvm-architecture)
-  - [SLF4J Interface](#slf4j-interface)
-  - [Setting Up Logging](#setting-up-logging)
-  - [Log Masking](#log-masking)
-  - [Logging in Tests](#logging-in-tests)
-  - [Logging to file](#logging-to-file)
-
-<!-- /MarkdownTOC -->
-
 ## User Config
 
 The overall logging level can be configured by `--log-level` command line option
@@ -128,7 +101,7 @@ enso$ ENSO_ENGINE_ARGS=--vm.D=Standard.Base.Logging.Progress.Table.Logger.level=
 ```
 
 Find timings of individual
-[`Progress.run` operations](https://github.com/enso-org/enso/pull/12163) logged
+[`Progress.run` operations](https://github.com/enso-org/enso/pull/12163) (upstream) logged
 in appropriate log file and/or see them in the console.
 
 ## Configuration in Code
@@ -266,7 +239,6 @@ executing:
 
 #### Project Manager
 
-<!-- prettier-ignore -->
 > [!WARNING] 
 > Project Manager has been Removed. Can this section be updated?
 
@@ -382,17 +354,17 @@ there is no _logging server_ - see [Engine runner appender](#engine-runner).
 
 The centralized logging service is implemented as a logging server started by
 the
-[Project Manager](https://github.com/enso-org/enso/blob/c47dba1d108e0d52e401333d1b6f6f4182436aa7/lib/scala/project-manager/src/main/scala/org/enso/projectmanager/boot/ProjectManager.scala#L326-L345).
+[Project Manager](https://github.com/jdunkerley/enso/blob/c47dba1d108e0d52e401333d1b6f6f4182436aa7/lib/scala/project-manager/src/main/scala/org/enso/projectmanager/boot/ProjectManager.scala#L326-L345).
 The implementation of logging server is in
-[org.enso.logging.service.logback.LoggingServer](https://github.com/enso-org/enso/blob/da6a6ae9dde9c0cef02c1d07be5e03660b40d086/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/LoggingServer.java).
+[org.enso.logging.service.logback.LoggingServer](https://github.com/jdunkerley/enso/blob/da6a6ae9dde9c0cef02c1d07be5e03660b40d086/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/LoggingServer.java).
 The logging server
-[listens](https://github.com/enso-org/enso/blob/da6a6ae9dde9c0cef02c1d07be5e03660b40d086/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/SocketServer.java#L56)
+[listens](https://github.com/jdunkerley/enso/blob/da6a6ae9dde9c0cef02c1d07be5e03660b40d086/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/SocketServer.java#L56)
 to clients that connect via a socket. The client is, for example, language
 server that is started as a subprocess by the project manager. The clients use
-[org.enso.logging.service.logback.DeferredProcessingSocketAppender](https://github.com/enso-org/enso/blob/566d3d503e35ccf8c363facd590d1332683bce3a/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/DeferredProcessingSocketAppender.java)
+[org.enso.logging.service.logback.DeferredProcessingSocketAppender](https://github.com/jdunkerley/enso/blob/566d3d503e35ccf8c363facd590d1332683bce3a/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/DeferredProcessingSocketAppender.java)
 to send log events to the logging server. The logging server then properly
 dispatches the received logging event to all the appenders in
-[SocketLoggingNode](https://github.com/enso-org/enso/blob/3e0b4dd7413e45373dc4ac26f124ee6aedffd50c/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/SocketLoggingNode.java#L87-L94).
+[SocketLoggingNode](https://github.com/jdunkerley/enso/blob/3e0b4dd7413e45373dc4ac26f124ee6aedffd50c/lib/scala/logging-service-logback/src/main/java/org/enso/logging/service/logback/SocketLoggingNode.java#L87-L94).
 
 The logging server listens on the loopback address only (`127.0.0.1`, or `::1`
 when `java.net.preferIPv6Addresses` is set), on the port from
@@ -523,7 +495,7 @@ like this:
 ```
 
 The actual format expected by the cloud is defined at
-[logs/endpoints/remote.rs](https://github.com/enso-org/cloud-v2/blob/main/src/lambdas/src/lambdas/logs/endpoints/remote.rs#L169).
+logs/endpoints/remote.rs.
 
 If the format of the LogEvent violates the specification, a warning will be ...
 warning in the logs, and nothing will be sent.
@@ -679,14 +651,14 @@ For example, in the above example `project-manager` will log events of up-to
 **Note** Logging to a file requires presence of the `file`
 [appender](#file-appender) in the `logging-service.appenders` section.
 
-# How to use logging
+## How to use logging
 
 Logging infrastructure uses a popular SLF4J interface which most of developers
 should be familiar with. In this section we include a only small number of
 examples, full user manual is available at SLF4J's
 [website](https://www.slf4j.org/manual.html).
 
-## Log a simple INFO message
+### Log a simple INFO message
 
 ```java
 import org.slf4j.Logger;
@@ -701,7 +673,7 @@ public class HelloWorld {
 }
 ```
 
-## Log a simple INFO message only if TRACE is enabled
+### Log a simple INFO message only if TRACE is enabled
 
 ```java
 import org.slf4j.Logger;
@@ -718,7 +690,7 @@ public class HelloWorld {
 }
 ```
 
-## Log an exception
+### Log an exception
 
 ```java
 import org.slf4j.Logger;
@@ -738,7 +710,7 @@ Note that in order for the full stacktrace to be printed, pattern in the desired
 appender must not contain `%nopex` formatting key. See [formatting](#format) for
 details.
 
-## Log a telemetry event
+### Log a telemetry event
 
 ```java
 import org.slf4j.Logger;

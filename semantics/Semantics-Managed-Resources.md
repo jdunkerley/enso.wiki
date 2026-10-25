@@ -9,16 +9,6 @@ certain objects, such that a clean up action can be performed as soon as the
 runtime discovers the resource will never be used again. This document outlines
 the behavior of this system, as well as important notes regarding its use.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Basic Usage](#basic-usage)
-- [Semantics and Guarantees](#semantics-and-guarantees)
-  - [Execution Guarantess](#execution-guarantees)
-  - [Multiple Managed Resources Wrapping The Same Underlying Resource](#multiple-managed-resources-wrapping-the-same-underlying-resource)
-  - [Thread Safety](#thread-safety)
-
-<!-- /MarkdownTOC -->
-
 ## Basic Usage
 
 A new managed resource is created by calling the

@@ -1,4 +1,4 @@
-# Summary
+# Engine Profiling
 
 The main objective for the Enso engine (e.g. the backend of the Enso GUI) is to
 deliver satisfactory user experience when using Enso via the GUI. When

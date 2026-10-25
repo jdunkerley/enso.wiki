@@ -3,12 +3,6 @@
 In order to make our YAML configuration easy to read, we use an automated
 formatter to ensure that it's up to scratch.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Automated Formatting](#automated-formatting)
-
-<!-- /MarkdownTOC -->
-
 ## Automated Formatting
 
 The bulk of the heavy lifting for formatting our YAML is done by the formatter

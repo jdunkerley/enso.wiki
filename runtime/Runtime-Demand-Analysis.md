@@ -3,14 +3,6 @@
 Demand analysis is the process of deciding when to compute the value of a
 suspended computation in a language which supports suspended computation.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Determining When To Force](#determining-when-to-force)
-- [Avoiding Pathological Force-Thunk Chains](#avoiding-pathological-force-thunk-chains)
-- [The Demand Analysis Algorithm](#the-demand-analysis-algorithm)
-
-<!-- /MarkdownTOC -->
-
 ## Determining When To Force
 
 As Enso supports dynamic dispatch for methods, we cannot always (even in the

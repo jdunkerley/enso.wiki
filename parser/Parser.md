@@ -24,9 +24,6 @@ below:
   resolving macros on the token stream.
 - [**Operator Resolution:**](Parser-Operator-Resolution) The system for resolving
   operator applications properly.
-- [**Construct Resolution:**](Parser-Construct-Resolution) The system for
-  resolving higher-level language constructs in the AST to produce a useful
-  output.
 - [**AST:**](Parser-AST) The parser AST.
 - [**JVM Object Generation:**](Parser-JVM-Object-Generation) The process for
   generating the ast representation on the JVM via reflection.

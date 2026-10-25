@@ -8,20 +8,11 @@ list of artifacts from which you can download the most appropriate version.
 These assets are the IDE installers for Windows, Linux and macOS. Each one
 includes the engine and GraalVM, allowing you to get up and running immediately.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Nightly Builds](#nightly-builds)
-  - [Dependencies](#dependencies)
-  - [Running Enso](#running-enso)
-  - [Troubleshooting](#troubleshooting)
-
-<!-- /MarkdownTOC -->
-
 ## Nightly Builds
 
 In addition to the official releases, we provide nightly snapshots built on our
 CI. These can be obtained from
-[the build workflow on GitHub Actions](https://github.com/enso-org/enso/actions?query=workflow%3A%22Engine+CI%22+branch%3Amain),
+the build workflow on GitHub Actions,
 which should show a list of recent CI builds. The workflow of interest is
 `Engine CI`. You can navigate to the most recent build, which will display a
 list of attached artifacts. The artifact of interest is `enso-engine-<version>`

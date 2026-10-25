@@ -9,23 +9,6 @@ To this end, Enso provides mechanisms by which diagnostics are scoped to the
 smallest possible program component, and are even translated into executable
 nodes in the interpreter so that they can be interacted with at runtime.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Warnings at Runtime](#warnings-at-runtime)
-- [Errors at Runtime](#errors-at-runtime)
-
-<!-- /MarkdownTOC -->
-
 ## Warnings at Runtime
 
-> The actionables for this section are:
->
-> - Specify how warnings behave at runtime.
-
 ## Errors at Runtime
-
-> The actionables for this section are:
->
-> - Specify how errors behave at runtime.
-> - Talk about their limited scope and how they can be interacted with at
->   runtime.

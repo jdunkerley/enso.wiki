@@ -6,24 +6,6 @@ common to multiple sub-components of the protocol.
 For information on the design and architecture of the protocol, as well as its
 transport formats, please look [here](Language-Server-Protocol-Architecture).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Protocol Message Specification](#protocol-message-specification)
-- [Common Types](#common-types)
-  - [`Path`](#path)
-  - [`IPWithSocket`](#ipwithsocket)
-  - [`EnsoUUID`](#ensouuid)
-- [Common Errors](#common-errors)
-  - [`ParseError`](#parseerror)
-  - [`InvalidRequest`](#invalidrequest)
-  - [`MethodNotFound`](#methodnotfound)
-  - [`InvalidParams`](#invalidparams)
-  - [`ServiceError`](#serviceerror)
-  - [`NotImplementedError`](#notimplementederror)
-  - [`RequestTimeoutError`](#requesttimeouterror)
-
-<!-- /MarkdownTOC -->
-
 ## Protocol Message Specification
 
 The message specification for protocol messages must include the following

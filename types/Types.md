@@ -22,7 +22,6 @@ as well as formal specifications where necessary. It discusses the impact of
 many syntactic language features upon inference and type checking, and is
 instrumental for ensuring that we build the right language.
 
-<!-- prettier-ignore -->
 > [!NOTE]
 >
 > #### A Note on Syntax
@@ -32,7 +31,6 @@ instrumental for ensuring that we build the right language.
 > described in the [syntax](Syntax) document makes no promises as
 > to whether said syntax will be exposed in the surface language.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > The specification in this section is very outdated and far from
 > reality. Sections that are known to be _"off"_ are marked as _warning_.
@@ -55,11 +53,6 @@ Information on the type system is broken up into the following sections:
   functionality of Enso's monadic contexts.
 - [**Strictness and Suspension:**](Types-Evaluation) A description of how the
   type system interacts with Enso's evaluation semantics.
-- [**Analysing Parallelism:**](Types-Parallelism) A description of how the type
-  system interacts with the planned automated parallelism analysis.
-- [**Type-Directed Programming:**](Types-Type-Directed-Programming) A description
-  of how the type system aids type-directed programming, and the features it has
-  to support this approach.
 - [**Errors:**](Types-Errors) The interaction between Enso's errors and the type
   system.
 - [**Type Inference and Checking:**](Types-Inference-And-Checking) A description

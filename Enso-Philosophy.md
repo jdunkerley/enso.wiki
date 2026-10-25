@@ -29,26 +29,6 @@ seamless blend of code and visual communication that can span organisations.
 >
 > – [Edwin Brady](https://twitter.com/edwinbrady/status/1115361451005423617)
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Why a New Programming Language?](#why-a-new-programming-language)
-- [Software Correctness Matters](#software-correctness-matters)
-- [Connections to your Data](#connections-to-your-data)
-- [Tenets of Enso](#tenets-of-enso)
-  - [Visual and Textual](#visual-and-textual)
-  - [Unified Syntax](#unified-syntax)
-  - [Visual Communication](#visual-communication)
-  - [One Right Way](#one-right-way)
-  - [Help the User](#help-the-user)
-  - [Simple Complexity](#simple-complexity)
-  - [Powerful When Necessary](#powerful-when-necessary)
-  - [Performance and Predictability](#performance-and-predictability)
-  - [Explicit Over Implicit](#explicit-over-implicit)
-  - [Guidance Over On-Boarding](#guidance-over-on-boarding)
-- [Designing Enso](#designing-enso)
-
-<!-- /MarkdownTOC -->
-
 ## Why a New Programming Language?
 
 Since the 1980s, the way that programmers work and the tools that they use have

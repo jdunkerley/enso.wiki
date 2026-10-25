@@ -24,30 +24,7 @@ The runtime described below is a complex beast, so this document is broken up
 into a number of sections. These aim to provide an architectural overview, and
 then describe the design of each component in detail.
 
-<!-- MarkdownTOC levels="1,2" autolink="true" -->
-
-- [Architectural Overview](#architectural-overview)
-  - [The Broader Enso Ecosystem](#the-broader-enso-ecosystem)
-  - [The Runtime's Architecture](#the-runtimes-architecture)
-- [Choosing GraalVM](#choosing-graalvm)
-- [The Runtime Components](#the-runtime-components)
-  - [Language Server](#language-server)
-  - [Filesystem Driver](#filesystem-driver)
-  - [Typechecker](#typechecker)
-  - [Optimiser](#optimiser)
-  - [Interpreter and JIT](#interpreter-and-jit)
-  - [Linting and Static Checking](#linting-and-static-checking)
-- [Cross-Cutting Concerns](#cross-cutting-concerns)
-  - [Caching](#caching)
-  - [Profiling and Debugging](#profiling-and-debugging)
-  - [Foreign Language Interoperability](#foreign-language-interoperability)
-  - [Lightweight Concurrency](#lightweight-concurrency)
-- [The Initial Version of the Runtime](#the-initial-version-of-the-runtime)
-- [Development Considerations](#development-considerations)
-
-<!-- /MarkdownTOC -->
-
-# Architectural Overview
+## Architectural Overview
 
 The Enso runtime is just one of the many components of the Enso ecosystem. This
 section provides an overview of how it fits into the broader ecosystem, with a
@@ -56,7 +33,7 @@ Language Server integration. In addition, this section also explores the
 architecture of the runtime itself, breaking down the opaque 'runtime' label
 into many flavors.
 
-## The Broader Enso Ecosystem
+### The Broader Enso Ecosystem
 
 While the runtime is arguably the core part of Enso, for the language would not
 be able to exist without it, the language's success is just as dependent on the
@@ -93,7 +70,7 @@ understanding how the runtime fits into the ecosystem.
   optimisation, and interpretation of Enso code, as well as the provision of
   interfaces to foreign languages.
 
-## The Runtime's Architecture
+### The Runtime's Architecture
 
 In order to better appreciate how the components specified below interact, it is
 important to have an understanding of the high-level architecture of the runtime
@@ -105,7 +82,7 @@ information between the various components.
 
 TBC...
 
-# Choosing GraalVM
+## Choosing GraalVM
 
 Building the runtime on top of GraalVM was of course not the only choice that
 could've been made, but it was overwhelmingly the most sensible option out of
@@ -139,7 +116,7 @@ Overall, it is clear that GraalVM is an optimal choice for Enso at this stage of
 the language's development. While the other potential targets do have their
 upsides, they all had at least one 'fatal flaw' for Enso's use case.
 
-### Speed of Development
+#### Speed of Development
 
 A language runtime is a complex beast, so any solution that could remove some of
 the implementation burden would be beneficial to Enso as a product.
@@ -165,7 +142,7 @@ GraalVM manages to provide excellent performance with a sensible, high-level
 interface, thereby enabling rapid development of a performant runtime without
 the need to implement complex components such as a GC and concurrency.
 
-### Language Interoperability Support
+#### Language Interoperability Support
 
 With Enso aiming to be the be-all and end-all for the data-science world, the
 ability to seamlessly interoperate with other programming languages is key. This
@@ -185,7 +162,7 @@ the whole JVM ecosystem and any language that targets LLVM, it is an absolute
 dream for ensuring that Enso can seamlessly communicate with a whole host of
 other programming languages.
 
-### Implementation Performance
+#### Implementation Performance
 
 Data science often involves the manipulation of very large amounts of data, and
 ensuring that an interactive environment like Enso doesn't slow down as it does
@@ -202,7 +179,7 @@ In essence, GraalVM provides for the best performance with the smallest amount
 of effort, while still providing comprehensive facilities to improve performance
 further in the future.
 
-### Maintenance Burden
+#### Maintenance Burden
 
 Just as important as getting a working runtime is the ability for the developers
 to improve and evolve it. This encompasses many factors, but Enso is primarily
@@ -230,12 +207,12 @@ Furthermore, GraalVM comes with the truffle toolkit for building interpreters,
 and as a result provides many of the facilities required by Enso for free or at
 least for little effort.
 
-# The Runtime Components
+## The Runtime Components
 
 Like any sensible large software project, Enso's runtime is modular and broken
 down into components. These are described in detail below.
 
-## Language Server
+### Language Server
 
 The language server component is responsible for controlling the runtime itself.
 It communicates with other portions of the ecosystem (such as the REPL and the
@@ -254,7 +231,7 @@ can be found in a
   including a description of changesets (dual payload, text diff or AST diff).
 -->
 
-## Filesystem Driver
+### Filesystem Driver
 
 This component of the runtime deals with access from the runtime to external
 devices. This includes the Enso code files on disk, but is also responsible for
@@ -267,7 +244,7 @@ programs.
 - A design for the strategy for reloading based on source-data changes.
 -->
 
-## Typechecker
+### Typechecker
 
 The typechecker is the portion of the runtime that handles the type-inference
 and type-checking of Enso code. This is a sophisticated piece of machinery, with
@@ -283,7 +260,7 @@ of [the type system](Types).
   and the manipulation of types.
 -->
 
-## Optimiser
+### Optimiser
 
 With higly performing JIT compiler capable of running the interpreter code at
 **full speed** it makes no sense to invest in static optimizations. They only
@@ -292,7 +269,7 @@ code which may not even _"get hot"_.
 
 The less static compiler optimizations, the better!
 
-## Interpreter and JIT
+### Interpreter and JIT
 
 The interpreter component is responsible for the actual execution of Enso code.
 It is built on top of the Truffle framework provided by GraalVM, and is JIT
@@ -309,7 +286,7 @@ compiled by GraalVM.
 - An analysis of how the interpreter is involved in the typechecking process.
 -->
 
-## Linting and Static Checking
+### Linting and Static Checking
 
 While static _Optimizer_ isn't necessary for achieving good enough runtime
 performance, static type checking and overall linting is still useful during
@@ -319,12 +296,12 @@ and ensure code quality by enabling continuous integration checks.
 More about such checks in a
 [dedicated document](Types-Inference-And-Checking).
 
-# Cross-Cutting Concerns
+## Cross-Cutting Concerns
 
 The runtime also has to deal with a number of concerns that don't fit directly
 into the above components, but are nevertheless important parts of the design.
 
-## Caching
+### Caching
 
 The runtime cache for Enso is a key part of how it delivers exceptional
 performance when working on big data sets. The key recognition, as seen in many
@@ -344,7 +321,7 @@ portions that are required of it, while using cached results for the rest.
   reloading of analysis projects.
 -->
 
-## Profiling and Debugging
+### Profiling and Debugging
 
 Similarly important to the Enso user experience is the ability to visually debug
 and profile programs. This component deals with the retrieval, storage, and
@@ -360,19 +337,19 @@ using standard and non-standard debugging paradigms.
   it to users.
 -->
 
-## Foreign Language Interoperability
+### Foreign Language Interoperability
 
 This component deals with using the GraalVM language interoperability features
 to provide a seamless interface to foreign code from inside Enso. Read more in
 [polyglot document](Polyglot).
 
-## Lightweight Concurrency
+### Lightweight Concurrency
 
 Though not strictly a component, this section deals with how Enso can provide
 its users with lightweight concurrency primitives. Currently Enso is mostly
 single-threaded. Work on using multiple threads is in progress:
 
-- [#13219](https://github.com/enso-org/enso/pull/13219) - parallelizing
+- [upstream #13219](https://github.com/enso-org/enso/pull/13219) - parallelizing
   visualizations
 
 <!-- TODO
@@ -383,7 +360,7 @@ single-threaded. Work on using multiple threads is in progress:
   functions.
 -->
 
-# Development Considerations
+## Development Considerations
 
 As part of developing the new Enso runtime, the following things need to be
 accounted for. This is to ensure that the eventual quality of the software is

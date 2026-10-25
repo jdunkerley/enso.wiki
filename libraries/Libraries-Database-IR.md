@@ -1,4 +1,4 @@
-# Overview
+# Database IR
 
 The database internal representation (IR) is used to describe full SQL queries
 and statements in a backend-neutral way. The IR is compiled to SQL in
@@ -22,7 +22,7 @@ from [table expression]
 This terminology applies to both the user-facing and IR types, which represent
 table and column expression in multiple ways.
 
-# Main IR Types
+## Main IR Types
 
 Column expressions are represented by `SQL_IR_Expression`. `SQL_IR_Expression`
 values only have meaning within the context of a table expression; they do not
@@ -34,7 +34,7 @@ Table expressions are represented by the mutually-recursive types
 Top-level queries and DDL/DML commands are represented by the `SQL_IR_Statement`
 type.
 
-## SQL_IR_Expression
+### SQL_IR_Expression
 
 Represents a column expression. Can be a single column (`Column`), a derived
 expression built from other expressions (`Operation`), a constant value
@@ -50,7 +50,7 @@ efficiency, since backends often do their own de-duplication, but rather for
 reducing the size of the SQL, which can grow exponentially with certain kinds of
 nesting.
 
-## SQL_IR_From_Part
+### SQL_IR_From_Part
 
 Represents a table expression. Can be a database table (`Table`), a derived
 table built from other tables (`Join`, `Union`), or a constant value
@@ -69,7 +69,7 @@ operations on complex queries, as well as more specific operations such as
 `DB_Table.add_row_number`. This is explained more fully below in the
 [`Subqueries` section](#subqueries).
 
-## SQL_IR_Source
+### SQL_IR_Source
 
 Represents a table expression, along with `where`, `order by`, `group by` and
 `limit` clauses.
@@ -87,12 +87,12 @@ single `DB_Table` e.g. via `DB_Table.set`, allowing to add more derived
 expressions to existing tables. Compatibility between `SQL_IR_Source`s is
 verified by the `Helpers.check_integrity` method.
 
-## SQL_IR_Statement
+### SQL_IR_Statement
 
 A query (`Select`), or other DML or DDL command (`Insert`, `Create_Table`,
 `Drop_Table `, and others).
 
-# Relationships Between The Main Types
+## Relationships Between The Main Types
 
 This section covers the main ways in which both the IR and user-facing types are
 combined and nested to describe typical queries; it is not comprehensive.
@@ -124,7 +124,7 @@ An `SQL_IR_Source` serves as a table expression, and corresponds to the `from`
 clause of an SQL query, as well as everything after the `from` clause, including
 `where`, `order by`, `group by` and `limit` clauses.
 
-# Subqueries
+## Subqueries
 
 Subqueries are created using `SQL_IR_Source.as_subquery`. They correspond to
 (and are compiled into) subselects. This allows them to be referred to by an
@@ -194,13 +194,13 @@ contains a table expression as a `SQL_IR_From_Part`, a set of simple column
 expressions as `Internal_Column`s, and a helper function that can convert an
 original complex `Internal_Column` into its simplified alias form.
 
-# Examples
+## Examples
 
 In each of the examples below, there is an Enso value, followed by the SQL that
 the value is compiled into, and the results of the query. The first three
 examples are table expressions, and the second three are column expressions.
 
-## SQL_IR_Statement a simple table
+### SQL_IR_Statement a simple table
 
 This is a simple `select *`.
 
@@ -234,7 +234,7 @@ Results:
  2 | 20
 ```
 
-## Add a derived column
+### Add a derived column
 
 This adds a derived column, resulting in a more complex column expression.
 
@@ -268,7 +268,7 @@ Results:
  2 | 20 | 4
 ```
 
-## As subquery
+### As subquery
 
 This uses `as_subquery` to nest the table in a subselect, so that the top-level
 column expressions are all simple, and the complex product column expression is
@@ -309,7 +309,7 @@ Results:
  2 | 20 | 4
 ```
 
-## Derived column expression
+### Derived column expression
 
 Complex column expression.
 
@@ -343,7 +343,7 @@ Results:
  4
 ```
 
-## More complex derived column expression
+### More complex derived column expression
 
 Even more complex column expression, with a repeated subexpression.
 
@@ -377,7 +377,7 @@ Results:
  8
 ```
 
-## More complex derived column expression, with `Let`
+### More complex derived column expression, with `Let`
 
 This nests the product column expression inside a `with` clause, so it is not
 repeated in the main `select`.
@@ -417,11 +417,11 @@ Results:
  8
 ```
 
-# SQL_IR_Source_Extension
+## SQL_IR_Source_Extension
 
 TODO
 
-# Additional Types
+## Additional Types
 
 - SQL_Statement
 - SQL_Fragment

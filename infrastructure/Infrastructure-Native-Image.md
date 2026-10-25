@@ -6,26 +6,12 @@ the project and runs the Native Image tool which builds the image. Currently,
 Native Image is used for building the `enso` executable once one **opts-in** to
 it via `ENSO_LAUNCHER` option.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Requirements](#requirements)
-  - [Native Image Component](#native-image-component)
-  - [Additional Linux Dependencies](#additional-linux-dependencies)
-- [Static Builds](#static-builds)
-- [No Cross-Compilation](#no-cross-compilation)
-- [Configuration](#configuration)
-  - [Engine Configuration](#engine-configuration)
-- [Tips and tricks](#tips-and-tricks)
-
-<!-- /MarkdownTOC -->
-
 ## Requirements
 
 ### GraalVM JDK
 
-Since
-[GraalVM JDK 17](https://github.com/graalvm/graalvm-ce-builds/releases/tag/jdk-17.0.7),
-the `native-image` executable is part of the JDK release.
+The `native-image` executable is part of the GraalVM JDK release. The version
+used is pinned in `project/Dependencies.scala`.
 
 ### Additional Linux Dependencies
 
@@ -46,7 +32,7 @@ task may thus need an update when moving to a newer version of Graal. More
 information may be found in
 [the Native Image documentation](https://github.com/oracle/graal/blob/master/substratevm/STATIC-IMAGES.md).
 
-To make the bundle work correctly with GraalVM 20.2, a shell script called
+To make the bundle work correctly with GraalVM, a shell script called
 `x86_64-linux-musl-gcc` which loads the bundle's configuration is created by the
 task and the paths starting with `/build/bundle` in `musl-gcc.specs` are
 replaced with absolute paths to the bundle location.
@@ -177,7 +163,7 @@ and ready to be used.
 
 ### Engine with Espresso
 
-Since [PR-6966](https://github.com/enso-org/enso/pull/6966) there is an
+Since [upstream #6966](https://github.com/enso-org/enso/pull/6966) there is an
 experimental support for including
 [Espresso Java interpreter](https://www.graalvm.org/jdk17/reference-manual/java-on-truffle/)
 to allow use of some library functions (like `IO.println`) in the _Native Image_

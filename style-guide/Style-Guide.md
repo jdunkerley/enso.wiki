@@ -6,7 +6,6 @@ languages that make up the Enso project.
 - [Scala](Style-Guide-Scala)
 - [Java](Style-Guide-Java)
 - [Rust](Style-Guide-Rust)
-- [Haskell](Style-Guide-Haskell)
 - [TypeScript](Style-Guide-Typescript)
 - [Enso](Style-Guide-Enso)
 

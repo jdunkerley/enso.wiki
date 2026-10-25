@@ -1,4 +1,4 @@
-# Overview
+# Strava Integration
 
 The current Strava integration uses an application-level credential behind the
 scenes to access Strava APIs. Until Enso goes through the Strava app validation

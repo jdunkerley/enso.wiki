@@ -44,7 +44,6 @@ Complex.from (that:Float) = Complex.Num that 0
 
 and uses them to create all the values the _intersection type_ represents.
 
-<!-- prettier-ignore -->
 > [!NOTE]
 > Note that if a `Float.from (that:Complex)` conversion were available
 > in the scope, any `Complex` instance would be convertible to `Float`
@@ -59,7 +58,7 @@ and uses them to create all the values the _intersection type_ represents.
 
 <!--
 Just as demonstrated at
-https://github.com/enso-org/enso/commit/3d8a0e1b90b20cfdfe5da8d2d3950f644a4b45b8#diff-c6ef852899778b52ce6a11ebf9564d102c273021b212a4848b7678e120776287R23
+https://github.com/jdunkerley/enso/commit/3d8a0e1b90b20cfdfe5da8d2d3950f644a4b45b8#diff-c6ef852899778b52ce6a11ebf9564d102c273021b212a4848b7678e120776287R23
 -->
 
 ### Narrowing Type Check
@@ -102,7 +101,6 @@ case c of
 Remember to use `f.sqrt` and not `c.sqrt`. `f` in the case branch _has been cast
 to_ `Float` while `c` in the case branch only _can be cast to_.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Keep in mind that while both argument type check in method
 > definitions and a 'type asserting' expression look similarly, they have
@@ -120,7 +118,6 @@ to_ `Float` while `c` in the case branch only _can be cast to_.
 > function `g` will accept the same value and return it as a `Float` value,
 > based on the 'hidden' part of its type.
 
-<!-- prettier-ignore -->
 > [!NOTE]
 > In the **object oriented terminology** we can think of a type
 > `Complex&Float` as being a subclass of `Complex` and subclass of `Float`

@@ -25,7 +25,6 @@ Enso is **conversion and** (structured) **equality oriented language**. That
 fact is stressed by the shape of its root type `Any`. It exposes just `.to`,
 `==` and `!=` operations.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > _Typeset theory is far from current state of affairs_:
 >
@@ -52,7 +51,6 @@ called [intersection types](Types-Intersection-Types). It is possible to
 query/inspect these types during runtime and thus decide what operations are
 available for a particular value at hand.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > _Probably not true in current system at all_
 >
@@ -101,7 +99,6 @@ v:Maybe
 v.value:Text
 ```
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > There are no _Typesets_ in Enso anymore
 >
@@ -159,7 +156,6 @@ They are as follows:
 - **Intersection - `&`:** This operator creates a typeset that contains the
   members in the [intersection of its operands](Types-Intersection-Types).
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > These operators _don't seem to be supported_. There is no plan to
 > support following operators now:
@@ -176,17 +172,6 @@ For information on the syntactic usage of these operators, please see the
 section on [type operators](#../syntax/types.md#type-operators) in the syntax
 design documentation.
 
-<!-- prettier-ignore -->
-> [!NOTE]
-> The actionables for this section are:
->
-> - When necessary, we need to _explicitly formalise_ the semantics of all of
->   these operators.
-> - When do applications of these constructors create matchable (injective and
->   generative) types?
-> - Are `<:` and `:` equivalent in the surface syntax?
-
-<!-- prettier-ignore -->
 > [!WARNING]
 > _Typeset Subsumption_ isn't relevant
 >
@@ -228,26 +213,6 @@ design documentation.
 > Two typesets `A` and `B` are defined to be structurally equal if `A <: B` and
 > `B <: A`.
 
-> The actionables for this section are as follows:
->
-> - Just _delete it_!?
-> - Fix the above. It isn't 100% correct, but should convey a general gist. Use
->   examples including all the operators.
-> - Ensure that co- and contra-variance are handled properly. They are a bit odd
->   under this theory.
-> - Do we need explicit variance annotations?
-> - How do constraints factor in?
-> - We want users not to have to think about the difference between `~`, `:` and
->   `<:` so we need to work out if we can elide them from the surface language.
->   This requires considering polymorphic function arguments, partial data,
->   qualified function types and variable definitions.
-> - Reformulate this in terms of row polymorphism. We really want to avoid a
->   _real_ subtyping relationship as it doesn't play at all well with global
->   inference.
-> - To that end, it is an open question as to whether we can have type unions
->   without subtyping. Conventionally we wouldn't be able to, but with our
->   theory we may.
-
 ### Field Mutation
 
 For performance it is sometimes necessary to have the ability to _directly_
@@ -260,13 +225,11 @@ Historically interfaces used to be defined by _duck typing_. As Enso is a
 dynamic language, having two types with the same operations means they can be
 used interchangingly.
 
-<!-- prettier-ignore -->
 > [!NOTE]
 > A work on
 > [type classes](https://github.com/orgs/enso-org/discussions/11366) support is
 > under way
 
-<!-- prettier-ignore -->
 > [!WARNING] 
 > _Doesn't match reality:_
 >
@@ -325,7 +288,6 @@ _finalizers_.
 An expression `a : b` says that the expression denoted by `a` has the type
 denoted by the expression `b`.
 
-<!-- prettier-ignore -->
 > [!WARNING] 
 > No support for Scoping in Type Ascription
 >
@@ -344,7 +306,6 @@ denoted by the expression `b`.
 >   bindings in groups, and the desugaring needs to depend on combinations of
 >   `>>=` and `fix`.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > There are _no projections_ right now and none are planned
 >

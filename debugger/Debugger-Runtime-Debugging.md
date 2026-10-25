@@ -14,7 +14,7 @@ execution of a _single Enso file_.
 Get started by building the _Engine distribution_ built with
 `sbt buildEngineDistribution` command. Then configure your IDE to understand the
 _engine Java & Scala sources_ which are mostly located in the
-[engine subdirectory](https://github.com/enso-org/enso/tree/develop/engine). The
+[engine subdirectory](https://github.com/jdunkerley/enso/tree/develop/engine). The
 sources are known to be understandable by:
 
 - VSCode - with

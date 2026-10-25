@@ -5,18 +5,6 @@ responsible for lexing Enso source code. It chunks the character stream into a
 (structured) token stream in order to make later processing faster, and to
 identify blocks
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Lexer Architecture](#lexer-architecture)
-  - [Libraries in the Lexer Definition](#libraries-in-the-lexer-definition)
-- [Lexer Functionality](#lexer-functionality)
-- [The Lexer AST](#the-lexer-ast)
-- [Benchmarking the Lexer](#benchmarking-the-lexer)
-  - [Running a Subset of the Benchmarks](#running-a-subset-of-the-benchmarks)
-  - [Changing the Lexer](#changing-the-lexer)
-
-<!-- /MarkdownTOC -->
-
 ## Lexer Architecture
 
 The structure of the flexer's code generation forces the lexer to be split into
@@ -91,11 +79,6 @@ It contains the following constructs:
 The distinction is made here between the various kinds of identifiers in order
 to keep lexing fast, but also in order to allow macros to switch on the kinds of
 identifiers.
-
-> The actionables for this section are:
->
-> - Determine if we want to have separate ASTs for the lexer and the parser, or
->   not.
 
 ## Benchmarking the Lexer
 

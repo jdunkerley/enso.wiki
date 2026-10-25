@@ -4,12 +4,6 @@ This document describes how the distributions are bundled to provide releases
 that work out-of-the box, allowing to use the latest engine without downloading
 any additional dependencies.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Project Manager Bundle](#project-manager-bundle)
-
-<!-- /MarkdownTOC -->
-
 ## Backend Assets
 
 The IDE bundles backend assets required to run the language server: engine

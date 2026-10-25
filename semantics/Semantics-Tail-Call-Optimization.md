@@ -6,13 +6,6 @@ loops, removing unnecessary intermediate function calls and saving stack space.
 This document outlines the usage and semantics of tail call optimization in
 Enso.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Tail Calls](#tail-calls)
-- [Usage](#usage)
-
-<!-- /MarkdownTOC -->
-
 ## Tail Calls
 
 A Tail Call is a function call occurring as the last statement in a function

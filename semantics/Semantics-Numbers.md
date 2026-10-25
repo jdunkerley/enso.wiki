@@ -3,14 +3,6 @@
 In order to enhance the user experience, Enso provides a number hierarchy,
 encompassing both integers of unbound size and floating-point decimals.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Number Types](#number-types)
-- [Internal Representation](#internal-representation)
-- [Type Conversions](#type-conversions)
-
-<!-- /MarkdownTOC -->
-
 ## Number Types
 
 The base number type in Enso is `Number`. It includes both integers and

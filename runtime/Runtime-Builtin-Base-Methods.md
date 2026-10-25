@@ -8,16 +8,6 @@ implemented in Java.
 To facilitate this process, we have created an annotation-based DSL for easier
 generation of such methods' boilerplate.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [DSL Overview](#dsl-overview)
-- [`@BuiltinMethod` Annotation](#builtinmethod-annotation)
-- [Structural Requirements](#structural-requirements)
-- [`Execute` Method Semantics](#execute-method-semantics)
-- [Generated Node](#generated-node)
-
-<!-- /MarkdownTOC -->
-
 ## DSL Overview
 
 The Enso Base DSL exposes certain annotations that allow to generate boilerplate

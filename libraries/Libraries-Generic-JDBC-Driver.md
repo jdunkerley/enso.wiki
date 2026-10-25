@@ -1,12 +1,5 @@
 # Using JDBC with Enso
 
-<!-- MarkdownTOC levels="2" autolink="true" -->
-
-- [Overview](#overview)
-- [Using JDBC Drivers](#using-jdbc-drivers)
-
-<!-- /MarkdownTOC -->
-
 ## Overview
 
 `Generic_JDBC_Connection` is a wrapper around a JDBC Connection. This can be

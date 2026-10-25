@@ -1,6 +1,5 @@
 # Access Modifiers
 
-<!-- prettier-ignore -->
 > [!WARNING] 
 > Everybody who ever maintained a large system knows
 > [encapsulation is essential](Semantics-Encapsulation).
@@ -19,13 +18,6 @@ libraries_. Maintainers of such libraries are likely to treat API design and its
 backward compatibility seriously. As such they need a way to
 [encapsulate](Semantics-Encapsulation) internals of their libraries and
 clearly _differentiate public API_ and implementations details.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Access Modification](#access-modification)
-- [Private](#private)
-
-<!-- /MarkdownTOC -->
 
 ## Access Modification
 

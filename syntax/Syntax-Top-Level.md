@@ -7,17 +7,6 @@ file is non-executable. The top level may contain the following constructs:
 - Method definitions
 - Function definitions
 
-> The actionables for this section are as follows:
->
-> - Fully specify the top-level syntax for Enso.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Main](#main)
-- [Against Top-Level Evaluation](#against-top-level-evaluation)
-
-<!-- /MarkdownTOC -->
-
 ## Main
 
 The entry point for an Enso program is defined in a special top-level binding

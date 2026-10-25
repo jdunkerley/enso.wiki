@@ -179,7 +179,7 @@ resolution.
 ## Overcoming encapsulation
 
 Sometimes it is useful to be able to access internal entities. Testing is the
-most obvious example. Let's introduce a new CLI flag to the Engine launcher
+most obvious example. The engine runner (`enso`) has a CLI flag
 called `--disable-private-check`, which will disable all the private checks
 during compilation and method resolution.
 

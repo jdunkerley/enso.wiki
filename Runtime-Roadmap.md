@@ -33,7 +33,7 @@ Currently, the IR is:
   adding ~100 lines of code that could likely be automated away. Lots of
   boilerplate.
 - Of poor performance as witnessed by
-  [static compiler benchmarks](https://github.com/enso-org/enso/pull/9158)
+  [static compiler benchmarks](https://github.com/enso-org/enso/pull/9158) (upstream)
 - Partially mutable, making it confusing as to which things are shared.
 
 A new IR for Enso would have to:
@@ -271,7 +271,7 @@ defining a method on it, the cached value is retained with the _old_ scope.
 - Improve the heuristics for cache eviction in the IDE.
 - Where no other strategy is possible, fall back to evicting the entire cache.
 
-See [#1662](https://github.com/enso-org/enso/issues/1662) for more details and
+See [upstream #1662](https://github.com/enso-org/enso/issues/1662) for more details and
 options.
 
 ### Dynamic Caches

@@ -4,15 +4,6 @@ Pattern matching in Enso follows typical operations promoted by various other
 functional languages. Typing information is _always_ refined in the branches of
 a case expression.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Positional Matching](#positional-matching)
-- [Type Matching](#type-matching)
-- [Name Matching on Labels](#name-matching-on-labels)
-- [Naming Scrutinees](#naming-scrutinees)
-
-<!-- /MarkdownTOC -->
-
 ## Positional Matching
 
 It is possible to match on the scrutinee by structure for an atom:
@@ -40,7 +31,6 @@ case v of
   v3:Vector -> print v3.x
 ```
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > **Unsupported:** Name Matching on Labels
 >

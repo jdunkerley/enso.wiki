@@ -9,14 +9,6 @@ the type of `self`) when calling function. When calling (binary) operators Enso
 may perform more complicated dispatch when searching for the right operator
 implementation to invoke.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Specificity](#specificity)
-- [Multiple Dispatch](#multiple-dispatch)
-- [Resolving Clashes on `Any`](#resolving-clashes-on-any)
-
-<!-- /MarkdownTOC -->
-
 Another page related to [dispatch](Semantics-Dispatch) exists.
 
 ## Specificity
@@ -26,7 +18,6 @@ one to select, the compiler needs to have a notion of _specificity_, which is
 effectively an algorithm for determining which candidate is more specific than
 another.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Static compiler selects nothing. The right method to invoke is
 > _selected in the runtime_.
@@ -66,7 +57,6 @@ Multiple dispatch is currently used for
 Multiple dispatch is also used on `from` conversions, because in expression
 `T.from x` the function to use is based on both `T` and `x`.
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Supporting general _multiple dispatch is unlikely_
 >

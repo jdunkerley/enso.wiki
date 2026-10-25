@@ -12,14 +12,6 @@ A few key requirements:
 - Multiple transfers may be occurring at once.
 - We want to keep implementation simple to avoid errors (ideally no state).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" indent="    " -->
-
-- [Control](#control)
-  - [Concurrency](#concurrency)
-- [UX](#ux)
-
-<!-- /MarkdownTOC -->
-
 ## Control
 
 In order to make this portion of the protocol simple to manage, it is defined in

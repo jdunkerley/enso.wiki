@@ -14,27 +14,11 @@ moving the boundary at which this serialization takes place to the end of the
 compiler pipeline, thereby bypassing doing most of the compilation work, and
 further improving startup performance.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Serializing the IR](#serializing-the-ir)
-  - [Breaking Links](#breaking-links)
-- [Storing the IR](#storing-the-ir)
-  - [Metadata Format](#metadata-format)
-  - [Portability and Versioning](#portability-and-versioning)
-- [Loading the IR](#loading-the-ir)
-  - [Integrity Checking](#integrity-checking)
-  - [Error Handling](#error-handling)
-  - [Imports](#imports)
-- [Testing the Serialization](#testing-the-serialization)
-- [Future Directions](#future-directions)
-
-<!-- /MarkdownTOC -->
-
 ## Serializing the IR
 
 Using classical Java Serialization turned out to be unsuitably slow. Rather than
 switching to other serialization framework that does the same, but faster we
-decided in [PR-8207](https://github.com/enso-org/enso/pull/8207) to create _own
+decided in [upstream #8207](https://github.com/enso-org/enso/pull/8207) to create _own
 persistance framework_ that radically changes the way we can read the caches.
 Rather than loading all the megabytes of stored data, it reads them _lazily on
 demand_.

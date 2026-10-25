@@ -12,16 +12,6 @@ The set is a **16px, mostly filled, two-tone** set, closer to GitHub Octicons
 than to a line set like Lucide. That suits a dense data tool; the rules below
 keep it consistent.
 
-<!-- MarkdownTOC levels="2" autolink="true" -->
-
-- [How the rules are enforced](#how-the-rules-are-enforced)
-- [The rules](#the-rules)
-- [Worked example: `tidy_up`](#worked-example-tidy_up)
-- [Exporting from Figma](#exporting-from-figma)
-- [Adding an icon](#adding-an-icon)
-
-<!-- /MarkdownTOC -->
-
 ## How the rules are enforced
 
 Rules that can be checked mechanically are checked by

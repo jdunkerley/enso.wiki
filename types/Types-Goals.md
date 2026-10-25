@@ -5,17 +5,10 @@ aid the user in writing correct programs, far and above anything else. However,
 with so much of our targeted user-base being significantly non-technical, it
 needs to be as unobtrusive as possible.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [High-Level Goals](#high-level-goals)
-
-<!-- /MarkdownTOC -->
-
 ## High-Level Goals
 
 The high-level goals for the Enso type system are as follows:
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > _Not a goal anymore_: Enso is a dynamic language. Static type
 > inference is _not needed for execution_. As such _static typing_ is an

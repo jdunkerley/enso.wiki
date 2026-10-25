@@ -3,20 +3,6 @@
 Modules are the basic way to organize code into smaller, semantically-relevant
 parts. The following is the description of the semantics of Enso modules.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Introduction](#introduction)
-- [Referring to Modules](#referring-to-modules)
-- [Module-Level Methods](#module-level-methods)
-- [Types](#types)
-- [Referent Name Resolution](#referent-name-resolution)
-- [Referent Names in Method Calls](#referent-names-in-method-calls)
-- [Importing & Exporting Methods](#importing--exporting-methods)
-- [Export Statement Semantics](#export-statement-semantics)
-- [Project Main Module](#project-main-module)
-
-<!-- /MarkdownTOC -->
-
 ## Introduction
 
 There's a one-to-one correspondence between source files and modules. Moreover,
@@ -45,14 +31,13 @@ qualified name or the name it was renamed to), becomes available in the
 importing scope as a value.
 
 Moreover, the current module is always visible in the scope under its file-based
-name, and as the special variable `here`.
+name.
 
 ## Module-Level Methods
 
-A method defined without an explicit `this` reference, or with `this` explicitly
-set to the current module, becomes a module-level method. Such a method can be
-called by passing the module as the `this` parameter. Such methods can also be
-called by importing modules and using the imported module in place of `this`.
+A method defined at the top level of a module without an explicit target becomes
+a module-level method. It can be called by name from within the module, or by
+importing the module and calling it on the module (`Module_Name.method`).
 
 ## Types
 

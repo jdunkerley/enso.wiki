@@ -2,20 +2,6 @@
 
 This document describes the concept of Editions.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [What Is An Edition](#what-is-an-edition)
-- [The Edition File](#the-edition-file)
-  - [Repositories](#repositories)
-  - [Libraries](#libraries)
-  - [Extending the Editions](#extending-the-editions)
-  - [An Example Configuration](#an-example-configuration)
-- [Edition Resolution](#edition-resolution)
-  - [Updating the Editions](#updating-the-editions)
-- [Library Resolution](#library-resolution)
-
-<!-- /MarkdownTOC -->
-
 ## What Is An Edition
 
 An Edition, is in principle, a list of library versions that should be

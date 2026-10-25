@@ -1,4 +1,4 @@
-# Overview
+# Microsoft 365 Integration
 
 OAuth integration requires an application registered in the Azure portal.
 
@@ -33,11 +33,11 @@ OAuth integration requires an application registered in the Azure portal.
 - Enter name and expiration and create the secret.
 - Copy the secret value, under "Value" in the secrets table
 - Add the secrets to the
-  [staging](https://github.com/enso-org/cloud-v2/blob/main/terraform/secrets.enc.staging.yaml)
+  staging
   and
-  [production](https://github.com/enso-org/cloud-v2/blob/main/terraform/secrets.enc.production.yaml)
+  production
   files, as shown below. These files are encrypted and must be edited with the
-  [`sops`](https://github.com/enso-org/cloud-v2/blob/main/docs/SECRETS.md) tool.
+  `sops` tool.
 
 ```
 # Microsoft 365 OAuth integration

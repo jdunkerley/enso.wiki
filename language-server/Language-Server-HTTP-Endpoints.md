@@ -1,17 +1,7 @@
-# HTTP Endpoints
+# Language Server HTTP Endpoints
 
 Language server exposes a number of HTTP endpoints on the same socket as the
 JSONRPC protocol.
-
-<!-- MarkdownTOC levels="2" autolink="true" indent="    " -->
-
-- [`/_health`](#_health)
-- [`/_health/readiness`](#_healthreadiness)
-- [`/_health/liveness`](#_healthliveness)
-- [`/_idle`](#_idle)
-- [`/_idle/reset`](#_idlereset)
-
-<!-- /MarkdownTOC -->
 
 ## `/_health`
 

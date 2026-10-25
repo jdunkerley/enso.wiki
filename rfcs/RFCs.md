@@ -32,20 +32,6 @@ Before contributing an RFC, please ensure that you have read and agree with the
 [licensing terms](#../../LICENSE) under which this repository operates, and that
 you have signed the [CLA](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#the-contributor-license-agreement).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Creating an RFC](#creating-an-rfc)
-  - [Before Creating an RFC](#before-creating-an-rfc)
-  - [The RFC Process](#the-rfc-process)
-  - [Reviewing RFCs](#reviewing-rfcs)
-- [The RFC Life-Cycle](#the-rfc-life-cycle)
-  - [Active RFCs](#active-rfcs)
-  - [RFC Implementation](#rfc-implementation)
-  - [RFC Postponement](#rfc-postponement)
-- [Credits](#credits)
-
-<!-- /MarkdownTOC -->
-
 ## Creating an RFC
 
 While informal, we do aim to provide a basic outline for the process of creating
@@ -89,7 +75,7 @@ The process for creating an RFC can be outlined as follows:
    about the drawbacks or alternatives are likely to meet a poor reception. One
    of the key points for considering RFCs is how they fit with the vision for
    Enso as a whole.
-4. Submit a [Pull Request](https://github.com/enso-org/enso/pulls). Please give
+4. Submit a [Pull Request](https://github.com/jdunkerley/enso/pulls). Please give
    the PR a descriptive title (`RFC: My Feature`). The Pull Request will be open
    for feedback and discussion from the community and core team, and the author
    should be open to revising it in response to this feedback. The RFC will be

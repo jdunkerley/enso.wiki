@@ -3,13 +3,6 @@
 Instruments are used to track runtime events to allow for profiling, debugging
 and other kinds of behavior analysis at runtime.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Naming Conventions](#naming-conventions)
-- [Fixing Compilation](#fixing-compilation)
-
-<!-- /MarkdownTOC -->
-
 ## Naming Conventions
 
 Every Instrument must be implemented in Java and have name that ends with

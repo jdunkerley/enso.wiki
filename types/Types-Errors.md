@@ -5,28 +5,7 @@ around `Panic.throw` and related methods), while the other is a theory of
 _broken values_ that propagate through computations (represented by `Error` and
 created by `Error.throw` method).
 
-<!-- prettier-ignore -->
-> [!WARNING]
-> The actionables for this section are:
->
-> - Greatly expand on the reasoning and theory behind the two exception models.
-> - Explain why broken values serve the GUI well.
-> - Explain how this can all be typed.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Exceptions/Panics](#errors--panics)
-- [Broken Values](#broken-values)
-
-<!-- /MarkdownTOC -->
-
 ## Exceptions/Panics
-
-<!-- prettier-ignore -->
-> [!WARNING] 
-> The actionables for this section are:
->
-> - Formalise the model of `Panic.throw` as implemented.
 
 ## Broken Values
 

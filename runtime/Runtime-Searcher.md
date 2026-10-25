@@ -5,17 +5,6 @@ using different search criteria. This document describes the Searcher module,
 which consists of the suggestions database and the ranking algorithm for
 ordering the results.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Suggestions Database](#suggestions-database)
-  - [Static Analysis](#static-analysis)
-  - [Runtime Inspection](#runtime-inspection)
-  - [Search Indexes](#search-indexes)
-- [Results Ranking](#results-ranking)
-- [Implementation](#implementation)
-
-<!-- /MarkdownTOC -->
-
 ## Suggestions Database
 
 Suggestions database holds entries for fulfilling the auto-completion requests

@@ -19,24 +19,6 @@ There are two main categories of solution for working with unbounded recursion:
 This document contains the details of designs and experiments for allowing the
 use of unbounded recursion in Enso on GraalVM.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [A Baseline](#a-baseline)
-- [Emulating Stack Segmentation with Threads](#emulating-stack-segmentation-with-threads)
-  - [When to Spawn a Thread](#when-to-spawn-a-thread)
-  - [Conservative Counting](#conservative-counting)
-  - [Catching the Overflow](#catching-the-overflow)
-  - [Thread Pools](#thread-pools)
-  - [Project Loom](#project-loom)
-- [Avoiding Stack Usage via a CPS Transform](#avoiding-stack-usage-via-a-cps-transform)
-  - [The CPS Transform](#the-cps-transform)
-  - [A Hybrid Approach](#a-hybrid-approach)
-- [Linearised Representations](#linearised-representations)
-- [Alternatives](#alternatives)
-- [Open Questions](#open-questions)
-
-<!-- /MarkdownTOC -->
-
 ## A Baseline
 
 In an ideal world, we'd like the performance of Enso's recursive calls to

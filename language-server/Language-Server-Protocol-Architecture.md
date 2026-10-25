@@ -15,36 +15,6 @@ Enso protocol.
 For a detailed specification of all of the messages that make up the protocol,
 please see [the protocol message specifications](Language-Server).
 
-<!-- MarkdownTOC levels="2,3,4" autolink="true" -->
-
-- [Architecture](#architecture)
-  - [The Project Manager](#the-project-manager)
-  - [Language Server](#language-server)
-- [Textual Protocol](#textual-protocol)
-  - [Textual Protocol Communication Patterns](#textual-protocol-communication-patterns)
-  - [Textual Protocol Transport](#textual-protocol-transport)
-  - [The Protocol Format](#the-protocol-format)
-- [Textual Protocol Functionality](#textual-protocol-functionality)
-  - [Textual Diff Management](#textual-diff-management)
-  - [Handling Multiple Clients](#handling-multiple-clients)
-  - [Project State Management](#project-state-management)
-  - [File Management and Storage](#file-management-and-storage)
-  - [Execution Management](#execution-management)
-    - [Caching](#caching)
-    - [Progress Reporting](#progress-reporting)
-  - [Completion](#completion)
-  - [Analysis Operations](#analysis-operations)
-  - [Functionality Post 2.0](#functionality-post-20)
-- [Binary Protocol](#binary-protocol)
-  - [Binary Protocol Communication Patterns](#binary-protocol-communication-patterns)
-  - [Binary Protocol Transport](#binary-protocol-transport)
-- [Binary Protocol Functionality](#binary-protocol-functionality)
-  - [Displaying Visualizations](#displaying-visualizations)
-- [Service Connection Setup](#service-connection-setup)
-- [Service Connection Teardown](#service-connection-teardown)
-
-<!-- /MarkdownTOC -->
-
 ## Architecture
 
 The divisions of responsibility between the backend engine services are dictated
@@ -185,12 +155,6 @@ format is already defined for us.
 - As a protocol extension we also negotiate a secondary binary WebSocket
   connection for sending visualization data. This transport is independent of
   the LSP spec, and hence is defined entirely by us.
-
-> The actionables for this section are:
->
-> - Determine the details for the binary WebSocket, including how we want to
->   encode messages and pointers into the stream, as well as how we set it up
->   and tear it down.
 
 ### The Protocol Format
 

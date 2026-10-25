@@ -8,36 +8,6 @@ that is expressive while still easy to read and understand.
 In general, it aims to create a set of 'zero-thought' rules in order to ease the
 programmer burden; there is usually only _one way_ to lay out code correctly.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Code Formatting](#code-formatting)
-  - [Line Width](#line-width)
-  - [Imports](#imports)
-  - [Sections](#sections)
-  - [Vertical Spacing](#vertical-spacing)
-  - [Multi-Line Expressions](#multi-line-expressions)
-  - [Vertical Alignment](#vertical-alignment)
-  - [Spacing](#spacing)
-  - [Impl Definitions](#impl-definitions)
-  - [Getters and Setters](#getters-and-setters)
-  - [Trait Exports](#trait-exports)
-- [Naming](#naming)
-- [Package Structure and Naming](#package-structure-and-naming)
-  - [The Public API](#the-public-api)
-- [Build Tooling](#build-tooling)
-- [Commenting](#commenting)
-  - [Documentation Comments](#documentation-comments)
-  - [Source Notes](#source-notes)
-  - [TODO Comments](#todo-comments)
-  - [Other Comment Usage](#other-comment-usage)
-- [Program Design](#program-design)
-  - [Code Complexity](#code-complexity)
-  - [Safety](#safety)
-  - [Testing and Benchmarking](#testing-and-benchmarking)
-  - [Warnings, and Lints](#warnings-and-lints)
-
-<!-- /MarkdownTOC -->
-
 ## Code Formatting
 
 This section explains the rules for visually laying out your code. They provide
@@ -138,8 +108,6 @@ impl Default for AxisOrder {
     fn default() -> Self {Self::XYZ}
 }
 
-
-
 // =================
 // === Transform ===
 // =================
@@ -158,8 +126,6 @@ pub enum TransformOrder {
 impl Default for TransformOrder {
     fn default() -> Self { Self::ScaleRotateTranslate }
 }
-
-
 
 // =============================
 // === HierarchicalTransform ===
@@ -186,7 +152,6 @@ impl<OnChange> HierarchicalTransform<OnChange> {
     }
 }
 
-
 // === Getters ===
 
 impl<OnChange> HierarchicalTransform<OnChange> {
@@ -200,7 +165,6 @@ impl<OnChange> HierarchicalTransform<OnChange> {
 
     ...
 }
-
 
 // === Setters ===
 

@@ -5,13 +5,7 @@ projects as well as external dependencies and allows for incremental
 compilation. The build configuration is defined in
 [`Cargo.toml`](https://github.com/jdunkerley/enso/blob/develop/Cargo.toml).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Shared Libraries](#shared-libraries)
-
-<!-- /MarkdownTOC -->
-
-# Java Native Interface
+## Java Native Interface
 
 Although the entry point of the Enso project is a Java archive, it can still
 make use of native libraries built in Rust trough the JVM foreign function

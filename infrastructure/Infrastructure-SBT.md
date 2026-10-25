@@ -5,23 +5,6 @@ between the projects as well as external dependencies and allows for incremental
 compilation. The build configuration is defined in
 [`build.sbt`](https://github.com/jdunkerley/enso/blob/develop/build.sbt).
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Incremental Compilation](#incremental-compilation)
-- [Compile Hooks](#compile-hooks)
-- [Helper Tasks](#helper-tasks)
-  - [Graal and Flatc Version Check](#graal-and-flatc-version-check)
-  - [Benchmarks](#benchmarks)
-  - [Build Information](#build-information)
-  - [Instruments Generation](#instruments-generation)
-  - [Flatbuffers Generation](#flatbuffers-generation)
-  - [Ensuring JARs Were Loaded](#ensuring-jars-were-loaded)
-  - [Debugging Command](#debugging-command)
-  - [Recompile Parser](#recompile-parser)
-- [Native Image](#native-image)
-
-<!-- /MarkdownTOC -->
-
 ## Incremental Compilation
 
 To help wit build times, we do not want to rebuild the whole project with every
@@ -96,7 +79,7 @@ changed instruments are recompiled and the annotation processor does not detect
 this, so un-changed instruments get overwritten.
 
 In the past we had a pre-compile task (see
-[FixInstrumentsGeneration](https://github.com/enso-org/enso/blob/8ec2a92b770dea35e47fa9287dbdd1363aabc3c0/project/FixInstrumentsGeneration.scala))
+[FixInstrumentsGeneration](https://github.com/jdunkerley/enso/blob/8ec2a92b770dea35e47fa9287dbdd1363aabc3c0/project/FixInstrumentsGeneration.scala))
 that detected changes to instruments and if only one of them was to be
 recompiled, it forced recompilation of all of them, to ensure consistency. This
 workaround helped to avoid later runtime issues but sometimes triggered a

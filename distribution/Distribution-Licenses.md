@@ -4,18 +4,6 @@ When distributing Enso, we include code from many dependencies that are used
 within it. We need to ensure that we comply with the licenses of the
 dependencies that we distribute with Enso.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Gathering Used Dependencies](#gathering-used-dependencies)
-  - [SBT](#sbt)
-  - [Rust](#rust)
-- [Preparing the Distribution](#preparing-the-distribution)
-  - [Review](#review)
-- [Standard Library](#standard-library)
-- [Bundles](#bundles)
-
-<!-- /MarkdownTOC -->
-
 ## Gathering Used Dependencies
 
 As a first step, we need to gather a list of which dependencies are used in the
@@ -60,14 +48,6 @@ This will create a report and packages which are described in the
 ### Rust
 
 We do not distribute any Rust-based artifacts in this repository.
-
-> The actionables for this section are:
->
-> - When the parser is rewritten to Rust and is distributed within the
->   artifacts, this section should be revisited to describe a scheme of
->   gathering dependencies used in the Rust projects.
-> - It would be good to re-use the SBT task as much as possible, possibly by
->   creating a frontend for it using `cargo-license`.
 
 ## Preparing the Distribution
 

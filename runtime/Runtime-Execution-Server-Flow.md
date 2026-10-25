@@ -2,30 +2,9 @@
 
 This document describes the API and workflow of the internal execution server.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Opening a Connection](#opening-a-connection)
-- [API](#api)
-- [Internal Architecture](#internal-architecture)
-  - [Job Queue](#job-queue)
-  - [Job Types](#job-types)
-  - [Scheduling Rules](#scheduling-rules)
-  - [API Methods to Jobs Translation](#api-methods-to-jobs-translation)
-
-<!-- /MarkdownTOC -->
-
 ## Opening a Connection
 
-> The actionables for this section are:
->
-> 1. describe the `org.graalvm.polyglot.Context.Builder.serverTransport`
->    workflow of connecting to the server.
-
 ## API
-
-> The actionables for this section are:
->
-> 1. Document the server's API.
 
 ## Internal Architecture
 

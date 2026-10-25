@@ -11,20 +11,6 @@ provide their users with access to the compilation and type-checking phases
   manipulation and compute values.
 - We do not want to introduce a metaprogramming system that is too complex.
 
-> The actionables for this section are:
->
-> - Fully specify the macro system.
-> - Fully specify the interactions between the parser-based macro system and the
->   runtime.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Annotations](#annotations)
-  - [Annotation Naming](#annotation-naming)
-- [Automatic Deriving](#automatic-deriving)
-
-<!-- /MarkdownTOC -->
-
 ## Annotations
 
 Much like annotations on the JVM, annotations in Enso are tags that perform a

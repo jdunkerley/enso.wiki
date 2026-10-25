@@ -16,20 +16,6 @@ sides of the type ascription operator `:` as the 'term' and 'type' levels,
 respectively. In reality, there is no separation between the two in Enso, but it
 is a useful way of thinking about things when discussing type signatures.
 
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Type Signatures](#type-signatures)
-  - [Type Operators](#type-operators)
-  - [Typeset Literals](#typeset-literals)
-  - [Writing Type Signatures](#writing-type-signatures)
-  - [Behaviour of Type Signatures](#behaviour-of-type-signatures)
-- [Operations on Types](#operations-on-types)
-- [Type Definitions](#type-definitions)
-  - [Body Atom Definitions](#body-atom-definitions)
-  - [Visibility and Access Modifiers](#visibility-and-access-modifiers)
-
-<!-- /MarkdownTOC -->
-
 ## Type Signatures
 
 Enso allows users to provide explicit type signatures for values through use of
@@ -66,7 +52,6 @@ with types. In addition, Enso supports a number of additional operators for
 working with types. These are listed below.
 
 <!-- For some reason prettier breaks the table below. -->
-<!-- prettier-ignore-start -->
 
 | Operator |     Precedence Relations     | Level | Assoc. | Description                                                                 |
 | :------: | :--------------------------: | :---: | :----: | :-------------------------------------------------------------------------- |
@@ -81,7 +66,6 @@ working with types. These are listed below.
 |   `&`    |            `> \|`            |   6   |  Left  | Computes the intersection of the left and right operand typesets.           |
 |   `:=`   |     `< :`, `> =`, `> ;`      |  -1   |  Left  | Creates a typeset member by assigning a value to a label.                   |
 
-<!-- prettier-ignore-end -->
 
 Solving this set of inequalities produces the _relative_ precedence levels for
 these operators shown in the table above. In order to check this, you can use
@@ -130,10 +114,6 @@ bind (`=`) has a relative level of -3 in this ordering.
 
 A permalink to the program using an online Z3 console can be found
 [here](https://rise4fun.com/Z3/e99K).
-
-> The actionables for this section are:
->
-> - Decide which of these should be exposed in the surface syntax.
 
 ### Typeset Literals
 
@@ -207,11 +187,6 @@ of the `:`.
     (a : Type) -> ... # use in a lambda
     ```
 
-> The actionables for this section are:
->
-> - In the future do we want to support freestanding ascription that isn't
->   directly adjacent to the ascribed value?
-
 ### Behaviour of Type Signatures
 
 In Enso, a type signature operates to constrain the values that a given variable
@@ -241,11 +216,6 @@ properties:
 - Constraint implication is purely feed-forward. The expression `b:A` only
   introduces constraints to `b`.
 
-> The actionables for this section are:
->
-> - How do signatures interact with function bodies in regards to scoping?
-> - Does this differ for root and non-root definitions?
-
 ## Operations on Types
 
 Enso also provides a set of rich operations on its underlying type-system notion
@@ -255,11 +225,6 @@ of typesets. Their syntax is as follows:
   arguments.
 - **Intersection - `&`:** The resultant typeset may contain values that are
   members of _both_ its arguments.
-
-> The actionables for this section are:
->
-> - Unify this with the types document at some point. The types document
->   supersedes this section while this actionable exists.
 
 ## Type Definitions
 

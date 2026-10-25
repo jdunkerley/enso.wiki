@@ -1,24 +1,12 @@
-# Modules
+# Modules in the Type System
 
 With such a flexible type system in Enso, the need for making modules
 first-class is obviated. Instead, a module is very much its own entity, being
 simply a container for bindings (whether they be functions, methods, atoms, or
 types).
 
-> The actionables for this section are:
->
-> - Characterise modules in more depth as we need them.
-
-<!-- MarkdownTOC levels="2,3" autolink="true" -->
-
-- [Resolving Name Clashes](#resolving-name-clashes)
-- [Scoping and Imports](#scoping-and-imports)
-
-<!-- /MarkdownTOC -->
-
 ## Resolving Name Clashes
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > There is no `here` keyword anymore and the clash resultion is
 > probably also not working.
@@ -33,7 +21,6 @@ types).
 
 ## Scoping and Imports
 
-<!-- prettier-ignore -->
 > [!WARNING]
 > Review by an _imports expert_ is needed!
 
@@ -76,9 +63,3 @@ exports into scope (if it is not already imported).
 Exports effectively act to 'paste' the contents of the exported module into the
 module declaring the export. This means that exports that create name clashes
 must be resolved at the source.
-
-> The actionables for this section are:
->
-> - Are we _really, really_ sure we want unqualified by default?
-> - Think about how to handle imports properly in the type checker. What, if
->   they have any, are the impacts of imports on inference and checking?

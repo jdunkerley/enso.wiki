@@ -4,7 +4,7 @@ Documents in this section deal with the process of packaging both Enso and its
 dependencies, and Enso projects for use by our users.
 
 - [**Distribution:**](Distribution-Overview) Information on how we distribute Enso
-  to our users, and for use by the [IDE](https://github.com/enso-org/ide).
+  to our users, and for use by the IDE.
 - [**Packaging:**](Distribution-Packaging) Information on the structure of an Enso
   project/package.
 - [**Release Policy:**](Distribution-Release-Policy) Information on the release policy
