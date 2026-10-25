@@ -60,6 +60,7 @@
 **Language reference**
 
 - [[Syntax]]
+  - [[Syntax-Reference]]
   - [[Syntax-Encoding]]
   - [[Syntax-Naming]]
   - [[Syntax-Layout]]

@@ -19,6 +19,8 @@ dependently-typed world, they are just values.
 
 The various components of Enso's syntax are described below:
 
+- [**Syntax Reference:**](Syntax-Reference) The syntax as the parser accepts it
+  today. Start here; where another page disagrees, this one is right.
 - [**Encoding:**](Syntax-Encoding) The source encoding of Enso files.
 - [**Naming:**](Syntax-Naming) The naming of Enso language constructs.
 - [**Layout Rules:**](Syntax-Layout) The layout rules for Enso code.

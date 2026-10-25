@@ -76,7 +76,8 @@ The build tools, by what they build:
 
 ## Language reference
 
-- [**Syntax**](Syntax): the syntax of Enso.
+- [**Syntax Reference**](Syntax-Reference): the syntax as the parser accepts it
+  today. The other [Syntax](Syntax) pages go into more depth.
 - [**Semantics**](Semantics): what Enso programs mean.
 - [**Types in Practice**](Types-in-Practice): how types work in the engine today:
   runtime checks, conversions, dispatch and `private`. The archived
