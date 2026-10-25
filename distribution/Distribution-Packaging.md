@@ -2,8 +2,7 @@
 
 Given the nature of Enso as an open-source programming language and platform, it
 is crucial that we provide users with an extensible package management system.
-This document describes the current state of our packaging efforts, as well as
-future directions and enhancements to it.
+This document describes the current state of our packaging efforts.
 
 ## Enso Package Structure
 
@@ -22,7 +21,7 @@ My_Package
 │   └── Sub_Module
 │       ├── Helper.enso
 │       └── Util.enso
-├── visualization (optional)
+├── visualizations (optional, projects only)
 │   └── ...
 └── data (optional)
 ```
@@ -90,8 +89,7 @@ license: MIT
 name: My_Package
 version: 1.0.1
 edition:
-  extends: 2021.3
-  enso-version: 0.2.12
+  extends: 2026.1.1
   libraries:
     - name: Foo.Bar
       version: 1.2.3
@@ -119,7 +117,7 @@ names of the project. If not set, it will be derived from the project `name`.
 #### license
 
 **Optional (required for publishing)** _String_: The short license name of this
-package. Defaults to `None`, meaning the package is not safe for use by third
+package. Defaults to empty, meaning the package is not safe for use by third
 parties.
 
 #### edition
@@ -130,29 +128,20 @@ settings. It is a sub-setting that can consist of multiple fields, see
 [the Edition documentation](Libraries-Editions#the-edition-file) for the
 format description.
 
-The field was added in version 0.2.12 as a replacement for `enso-version` as it
-supersedes its functionality.
+The field may also be just an edition name, which is short for an edition that
+`extends` it:
+
+```yaml
+edition: 2026.1.1
+```
 
 If the `edition` field is not specified, a default edition is used.
 
 #### enso-version
 
-**Deprecated** _String_: Specifies the Enso version that should be used for this
-project. If not set or set to `default`, the default locally installed Enso
-version will be used.
-
-The field was deprecated in version 0.2.12. Currently it is still supported, but
-the newer tools will migrate it to the `edition` format when the config is
-modified.
-
-If old tools see a config file that includes an `edition` setting but does not
-include the `engine-version` (for example after the migration), they will fall
-back to using the default engine version - that is because old tools were not
-aware of the `edition` field, so they will simply ignore it.
-
-If a config defines the `edition` field it should not define the
-`engine-version` field anymore, as that could lead to inconsistent engine
-version settings.
+**Removed** _String_: The pre-edition way of choosing the engine version. The
+current tools no longer read it; use `edition` (and its `engine-version`)
+instead.
 
 #### version
 
@@ -191,23 +180,33 @@ that. See [Library Resolution](Libraries-Editions#library-resolution) for
 more details.
 
 If the flag is not specified, it defaults to `false`, delegating all library
-resolution to the edition configuration. However, newly created projects will
-have it set to `true`.
+resolution to the edition configuration. Newly created projects leave it out.
 
-### The `visualization` Directory
+#### Other fields
 
-As Enso is a visual language, a package may contain a specification of how data
-can be displayed in various tools, for example
-Enso IDE. The Enso package structure may
-optionally contain a `visualization` directory which may contain visualization
-definitions.
+- `namespace` (**Optional** _String_): the namespace the package's modules are
+  published under. Defaults to `local`; the standard libraries use `Standard`.
+- `component-groups` (**Optional**): the groups of components the IDE's
+  component browser shows for this library.
+- `services` (**Optional**): the service provider implementations this library
+  registers, as `provides`/`with` pairs.
+- `jvm` (**Optional** _Boolean_): when `true`, the native runner runs the
+  project in a JVM instead of in its Native Image.
+- `labels` (**Optional** _List of strings_): the labels the IDE shows on the
+  project.
 
-For more information on how visualization definitions should work with the Enso
-IDE, see
-[this example](https://enso.org/docs/developer/docs/ide/product/visualizations.html#custom-visualization-example).
+The fields are decoded in
+[`Config.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/pkg/src/main/scala/org/enso/pkg/Config.scala).
+
+### The `visualizations` Directory
+
+A project (not a library) may contain custom visualizations for the IDE in a
+`visualizations` directory at its root. The IDE watches that directory, compiles
+each `.vue` file in it, and reloads a visualization when its file changes
+([`stores/visualization/index.ts`](https://github.com/jdunkerley/enso/blob/develop/app/gui/src/project-view/stores/visualization/index.ts)).
 
 ## Build Reproducibility
 
-It is crucial for any good development environment to provide reproducible
-builds, such that it is impossible for it to go wrong by mismatching library
-versions.
+Builds are reproducible through editions: a project's edition fixes the engine
+version and the version of every library it uses. See
+[Libraries-Editions](Libraries-Editions).

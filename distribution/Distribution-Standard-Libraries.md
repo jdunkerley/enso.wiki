@@ -1,183 +1,128 @@
 # Standard Libraries
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+Enso ships with 18 standard libraries, all in the `Standard` namespace. Their
+Enso sources are in
+[`distribution/lib/Standard/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard),
+one directory per library, each versioned as `0.0.0-dev` in the sources; the
+build copies them into the engine under the release version (see
+[Distribution-Overview](Distribution-Overview)). Their Java helpers are in
+[`std-bits/`](https://github.com/jdunkerley/enso/tree/develop/std-bits).
 
-At the current stage, Enso ships with a small set of libraries that compose the
-language's "standard library". This document provides a brief explanation of
-these libraries, as well as notes on how they should be used.
+## The libraries
 
-## Base
+| Library        | What it provides                                                                 |
+| -------------- | -------------------------------------------------------------------------------- |
+| `Base`         | Core types and data structures, files, HTTP, errors, date and time. Every other library imports it. |
+| `Table`        | In-memory tables: loading, transforming and analysing tabular data.             |
+| `Database`     | Database-backed tables (`DB_Table`) and connections; SQLite and Postgres built in. |
+| `DuckDB`       | The DuckDB backend, in memory or on a `.duckdb` file.                            |
+| `Snowflake`    | The Snowflake backend.                                                           |
+| `Microsoft`    | The SQL Server and Azure SQL backend, OneDrive and Azure Blob Storage.          |
+| `Generic_JDBC` | Connections through any other JDBC driver, with in-memory results.               |
+| `AWS`          | S3, Redshift and SES.                                                            |
+| `Google`       | Google Sheets, Google Analytics and Google credentials.                           |
+| `Google_Api`   | Deprecated placeholder for the old name of `Google`; kept so old workflows still import. |
+| `Saas`         | Salesforce, Strava, and email over SMTP.                                        |
+| `Tableau`      | Reading and writing Tableau Hyper (`.hyper`) files.                              |
+| `Image`        | Reading, writing and transforming images, through OpenCV.                        |
+| `Geo`          | Latitude and longitude, distances, and GeoJSON to table.                         |
+| `Examples`     | Sample data used by the examples in documentation comments.                      |
+| `Test`         | The test framework that the `test/*_Tests` projects use.                          |
+| `Visualization`| Preprocessors for the IDE's visualizations. Not for user code.                   |
+| `Searcher`     | Metadata for the IDE's component browser. Not for user code.                     |
 
-`Base` is the core library of Enso. It contains core types and data structures,
-as well as basic functionality for interacting with the outside world. It can be
-found in
-[`distribution/lib/Standard/Base/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Base).
+Each library has a `CLAUDE.md` next to its `package.yaml`
+(`distribution/lib/Standard/<Library>/0.0.0-dev/CLAUDE.md`) describing its
+public API and pitfalls, and the index of them is
+[`distribution/lib/Standard/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/distribution/lib/Standard/CLAUDE.md).
 
-`Base` is intended to be imported unqualified at the top of the file:
-`from Standard.Base import all`. Items not included in this unqualified import
-are considered to be more specialist or internal, and should be intentionally
-imported by users.
+## Importing
 
-### Builtins
-
-In addition to the functionalities exposed in the standard library source, the
-interpreter also contains a set of definitions that are considered "primitive"
-and are hence built into the interpreter.
-
-For the purposes of documentation, there is a
-[`Builtins.enso`](https://github.com/enso-org/enso/tree/develop/engine/runtime/src/main/resources/Builtins.enso)
-file that provides stub definitions for these builtin functions. It is used for
-documentation purposes, and must be kept up to date as the builtins change.
-
-These methods are re-exported from `Base` where appropriate, and should not be
-imported directly.
-
-> #### Note: Shadow Definitions
->
-> In time this file will be replaced by true shadow definitions for the language
-> builtins. It is only a stop-gap measure to allow documenting this
-> functionality at this point in time.
-
-## Database
-
-`Database` is a library that provides utilities for accessing data in databases
-and processing that data efficiently. It is part of the Enso standard libraries
-and is located in
-[`distribution/lib/Standard/Database/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Database).
-
-It is designed to be imported _qualified_.
-
-## Geo
-
-`Geo` is a library that contains very basic functionality for working with
-geographic data. We hope to expand it greatly in the future. It is located in
-[`distribution/lib/Standard/Geo/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Geo).
-
-## Image
-
-`Image` is a library that contains bindings to [OpenCV](https://opencv.org/)
-that allows users to work with image data. It is located in
-[`distribution/lib/Standard/Image/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Image).
-
-## Table
-
-`Table` is Enso's dataframes library, providing functionality for loading and
-analysing tabular data. It is a core data-science toolkit, that integrates
-deeply with Enso and its IDE. It can be found in
-[`distribution/lib/Standard/Table/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Table).
-
-`Table` is designed to be imported qualified: `import Table`.
-
-## Test
-
-`Test` is a library for testing and benchmarking Enso code. At this point in
-time it is _very_ rudimentary, and needs significant improvement before we can
-consider it an "official" part of the Enso standard libraries. It can be found
-in
-[`distribution/lib/Standard/Test/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Test).
-
-`Test` is intended to be imported qualified: `import Test`. This ensures that
-there aren't spurious name clashes between user-defined functionality and the
-testing library.
-
-## Visualization
-
-`Visualization` is a semi-internal library that provides visualization-specific
-utilities for displaying data in the IDE. It is located in
-[`distribution/lib/Standard/Visualization/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Visualization).
-
-## Documentation
-
-These libraries are comprehensively documented, with all functionality
-accompanied by comprehensive documentation comments. These are located _above_
-each definition, for example:
+`Base` is meant to be imported unqualified at the top of every file:
 
 ```enso
-## Sort the Vector.
-
-   Arguments:
-   - on: A projection from the element type to the value of that element
-     being sorted on.
-   - by: A function that compares the result of applying `on` to two
-     elements, returning an Ordering to compare them.
-   - order: The order in which the vector elements are sorted.
-
-   By default, elements are sorted in ascending order, using the comparator
-   `compare_to`. A custom comparator may be passed to the sort function.
-
-   This is a stable sort, meaning that items that compare the same will not
-   have their order changed by the sorting process.
-
-   ! Computational Complexity
-     The complexities for this sort are:
-     - *Worst-Case Time:* `O(n * log n)`
-     - *Best-Case Time:* `O(n)`
-     - *Average Time:* `O(n * log n)`
-     - *Worst-Case Space:* `O(n)` additional
-
-   ? Implementation Note
-     The sort implementation is based upon an adaptive, iterative mergesort
-     that requires far fewer than `n * log(n)` comparisons when the vector
-     is partially sorted. When the vector is randomly ordered, the
-     performance is equivalent to a standard mergesort.
-
-     It takes equal advantage of ascending and descending runs in the array,
-     making it much simpler to merge two or more sorted arrays: simply
-     concatenate them and sort.
-
-   > Example
-     Sorting a vector of numbers.
-
-         [5, 2, 3, 45, 15].sort == [2, 3, 5, 15, 45]
-
-   > Example
-     Sorting a vector of `Pair`s on the first element, descending.
-
-         [Pair 1 2, Pair -1 8].sort (_.first) (order = Sort_Order.Descending)
+from Standard.Base import all
 ```
 
-Such documentation blocks describe:
+Other libraries are imported the same way, or by name:
 
-- **Summary:** A basic summary of the behaviour of the method.
-- **Arguments:** Descriptions of each of the arguments to the function.
-- **Additional Information:** Additional exposition about the method.
-- **Note (Optional):** Optional notes containing potentially important
-  information for more experienced users.
-- **Examples:** Examples of the method's usage, with descriptions.
+```enso
+from Standard.Table import Table
+from Standard.Database import all
+from Standard.Test import Test
+```
 
-In addition, a function will have a type signature that describes the expected
-types of the function arguments. It may also have defaults for its arguments,
-which will be shown in the
+A library's public API is what its `src/Main.enso` exports. Modules under
+`src/Internal/` are private and should not be imported.
+
+## Builtins
+
+Some types and methods are primitives implemented in the interpreter. They are
+still declared in `Base`'s sources, with an `@Builtin_Type` or
+`@Builtin_Method` body, and re-exported from there like everything else. Import
+them from `Base`, never directly.
+
+## Documentation comments
+
+All public functionality is documented by a `##` comment _above_ its
+definition. A typical one, from `Vector.enso`:
+
+````enso
+    ## ---
+       group: Selections
+       icon: order
+       ---
+       Reverses the vector, returning a `Vector` with the same elements, but in
+       the opposite order.
+
+       ## Examples
+       ### Reverse a two-element vector.
+
+       ```
+             [1, 2].reverse
+       ```
+    reverse : Vector Any
+````
+
+Such documentation blocks contain:
+
+- **Metadata (optional):** a block between `---` lines, read by the IDE, for
+  example `group`, `icon`, `advanced: true` or `private: true`.
+- **Description:** what the entity does, written for users.
+- **Arguments:** an `## Arguments` section with one bullet per argument.
+- **Further sections (optional):** headed with `###`, such as implementation
+  notes or computational complexity.
+- **Examples:** an `## Examples` section with one or more examples, each with a
+  one-sentence description.
+
+The type signature describes the expected argument types; it may also give
+defaults for the arguments.
 
 ### Examples
 
-All documentation blocks in Enso should contain comprehensive examples for how
-to use the associated functionality. These documentation blocks fall into two
-types:
+All documentation blocks should contain examples of how to use the associated
+functionality. An example is either:
 
-1. **Stand-Alone:** A stand-alone example is a single Enso expression that can
-   be pasted into any method body and will execute.
-2. **Example Method:** An example method is a method named `example_*` that
-   provides the example. They are used when specific imports are necessary to
-   run the example, or when multiple lines are needed to provide an effective
-   example.
+1. **Stand-alone:** a single Enso expression that can be pasted into any method
+   body and will execute.
+2. **Example method:** a method named `example_*` that provides the example.
+   These are used when specific imports are necessary to run the example, or
+   when multiple lines are needed.
 
-All examples assume that the prelude is imported using
-`from Standard.Base import all` in the file into which it is being pasted.
+All examples assume that `from Standard.Base import all` is in effect in the
+file into which they are pasted.
 
 The
-[`Standard.Examples`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Examples)
-file contains example data for use in examples. If an example requires
-non-trivial data on which to operate, it should be placed here.
+[`Examples`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard/Examples/0.0.0-dev)
+library contains data for use in examples. If an example needs non-trivial data
+to operate on, put it there.
 
-## General Libraries Notes
+## General notes
 
-Some notes on the general structure of these libraries.
-
-- As the language doesn't currently have built-in support for access modifiers
-  (e.g. `private`), so we instead use `PRIVATE` annotations at the top of
-  documentation blocks. Any functionality annotated in such a form is not for
-  public consumption.
-- The `Base.Meta` functionality is considered to be unstable as it is inherently
-  tied to the internals of the compiler and the interpreter.
+- Enso has access modifiers: a module whose first line is `private`, or a
+  method declared `private`, cannot be used from outside its project. See
+  [Types-Access-Modifiers](Types-Access-Modifiers). Entities marked
+  `private: true` in their documentation metadata are not for public use
+  either, even though the language does not enforce it.
+- The `Standard.Base.Meta` functionality is considered unstable, as it is
+  inherently tied to the internals of the compiler and the interpreter.

@@ -1,171 +1,128 @@
 # The Enso Distribution
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+Enso ships as one thing: the IDE installer. It contains the Electron app and,
+as a resource, the **engine bundle**: an engine, its standard libraries, and a
+small Java runtime to run it with. There is no launcher, no portable
+distribution and no separate engine download. Users get the installer as
+described on [Getting-Enso](Getting-Enso); how the IDE's processes fit together
+is on [IDE-Architecture](IDE-Architecture).
 
-This document provides a specification of how the Enso distribution should be
-structured and how it should behave.
+## Inside an installed IDE
 
-## Enso Distribution Layout
+electron-builder copies the engine bundle into the app's resources as `enso/`
+(`extraResources` in
+[`electron-builder-config.ts`](https://github.com/jdunkerley/enso/blob/develop/app/electron-client/electron-builder-config.ts)):
 
-Enso is distributed as a portable package that can be extracted anywhere on the
-system and run. It can also be installed for the local user into system-defined
-directories, as explained below.
+| Platform | Where the bundle ends up                                                   |
+| -------- | -------------------------------------------------------------------------- |
+| Windows  | `%LOCALAPPDATA%\Programs\enso\resources\enso`                              |
+| macOS    | `Enso.app/Contents/Resources/enso`                                         |
+| Linux    | `resources/enso` inside the AppImage, mounted read-only while the app runs |
 
-### Portable Enso Distribution Layout
-
-The directory structure is as follows:
-
-```
-extraction-location
-├── config
-│   └── global-config.yaml  # Global user configuration.
-├── dist                    # Per-compiler-version distribution directories.
-│   ├── 1.0.0               # A full distribution of given Enso version, described below.
-│   │   └── <truncated>
-│   └── 1.2.0               # A full distribution of given Enso version, described below.
-│       └── <truncated>
-├── runtime                 # A directory storing distributions of the JVM used by the Enso distributions.
-│   └── graalvm-ce-java11-27.1.1
-├── lib                     # Contains sources of downloaded libraries.
-│   └── Standard            # Each prefix (usually corresponding to the author) is placed in a separate directory.
-│       └── Dataframe       # Each library may be stored in multiple versions.
-│           └── 1.7.0       # Each version contains a standard Enso package.
-│               ├── package.yaml
-│               └── src
-│                   ├── List.enso
-│                   ├── Number.enso
-│                   └── Text.enso
-├── editions                # Contains Edition specifications.
-│   ├── 2021.4.yaml
-│   └── nightly-2021-06-31.yaml
-├── README.md               # Information on layout and usage of the Enso distribution.
-├── .enso.bundle            # Marks a portable distribution for `PortableDistributionManager`.
-└── THIRD-PARTY             # Contains licences of distributed components, including the NOTICE file.
-```
-
-### Installed Enso Distribution Layout
-
-After installation, the directory structure is following:
+The bundle's layout, built by `sbt buildEngineBundle`
+([`project/EngineBundle.scala`](https://github.com/jdunkerley/enso/blob/develop/project/EngineBundle.scala)):
 
 ```
-ENSO_DATA_DIRECTORY
-├── dist                    # Per-compiler-version distribution directories.
-│   ├── 1.0.0               # A full distribution of given Enso version, described below.
-│   │   └── <truncated>
-│   └── 1.2.0               # A full distribution of given Enso version, described below.
-│       └── <truncated>
-├── runtime                 # A directory storing (optional) distributions of the JVM used by the Enso distributions.
-│   └── graalvm-ce-java11-27.1.1
-├── lib                     # Contains sources of downloaded libraries.
-│   └── Standard            # Each prefix (usually corresponding to the author) is placed in a separate directory.
-│       └── Dataframe       # Each library may be stored in multiple versions.
-│           └── 1.7.0       # Each version contains a standard Enso package.
-│               ├── package.yaml
-│               └── src
-│                   ├── List.enso
-│                   ├── Number.enso
-│                   └── Text.enso
-└── editions                # Contains Edition specifications.
-    ├── 2021.4.yaml
-    └── nightly-2021-06-31.yaml
-
-ENSO_CONFIG_DIRECTORY
-└── global-config.yaml      # Global user configuration.
-
-ENSO_BIN_DIRECTORY
+enso/
+├── .enso.bundle          # Empty marker: "this directory is a bundle".
+├── dist/
+│   └── <version>/        # The engine distribution, described below.
+└── runtime/
+    └── graalvm-ce-java<graalVersion>-<graalMavenPackagesVersion>/
+                          # A small JDK built by jlink (project/SmallJDK.scala).
 ```
 
-Where `ENSO_DATA_DIRECTORY`, `ENSO_CONFIG_DIRECTORY` and `ENSO_BIN_DIRECTORY`
-are environment variables that define the directory structure. They can be used
-to override placement of the components listed above. However, most of the time
-they do not have to be set, as they use system-specific defaults.
+The two GraalVM versions in the runtime's name are `graalVersion` and
+`graalMavenPackagesVersion` in `project/Dependencies.scala`.
 
-If not set, each of these three environment variables defaults to the following
-value, depending on the system:
+The IDE's project-manager-shim starts the engine's `bin/enso`. It takes
+`ENSO_ENGINE_PATH` if that is set, and otherwise searches for
+`resources/enso/dist/*/bin` next to the executable (`findEnsoExecutable` in
+[`ensoRunner.ts`](https://github.com/jdunkerley/enso/blob/develop/app/project-manager-shim/src/projectService/ensoRunner.ts)).
+The engine in turn finds the bundle by walking up from its own executable to the
+first directory holding `.enso.bundle`, and adds that bundle's `dist/` and
+`runtime/` to its search paths (`detectBundle` in
+[`DistributionManager.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/distribution-manager/src/main/scala/org/enso/distribution/DistributionManager.scala)).
+Bundle directories may be read-only, as they are in an AppImage, so nothing may
+be written to them at run time.
 
-|                          | Linux                                                               | macOS                                         | Windows                      |
-| ------------------------ | ------------------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
-| `ENSO_DATA_DIRECTORY`    | `$XDG_DATA_HOME/enso/` which defaults to `$HOME/.local/share/enso`  | `$HOME/Library/Application Support/org.enso/` | `%LocalAppData%/enso`        |
-| `ENSO_CONFIG_DIRECTORY`  | `$XDG_CONFIG_HOME/enso/` which defaults to `$HOME/.config/enso`     | `$HOME/Library/Preferences/org.enso/`         | `%LocalAppData%/enso/config` |
-| `ENSO_BIN_DIRECTORY`     | `$XDG_BIN_HOME` which defaults to `$HOME/.local/bin`                | `$HOME/.local/bin`                            | `%LocalAppData%/enso/bin`    |
-| `ENSO_RUNTIME_DIRECTORY` | `$XDG_RUNTIME_DIR/enso/` or if its missing, `ENSO_DATA_DIRECTORY`   | `ENSO_DATA_DIRECTORY`                         | `%LocalAppData%/enso`        |
-| `ENSO_LOG_DIRECTORY`     | `$XDG_CACHE_HOME/enso` or if its missing, `ENSO_DATA_DIRECTORY/log` | `$HOME/Library/Logs/org.enso/`                | `%LocalAppData%/enso/log`    |
+## The engine distribution
 
-## Layout of an Enso Version Package
-
-This section describes the structure of a single version distribution. This
-system is intended to be implemented first and used e.g. for the Enso nightly
-builds / releases.
-
-Such a distribution can be used as a standalone version, assuming the required
-version of the JVM is installed and used.
-
-The layout of such a distribution is as follows:
+One engine version, as `sbt buildEngineDistribution` lays it out
+(`createEnginePackage` in
+[`project/DistributionPackage.scala`](https://github.com/jdunkerley/enso/blob/develop/project/DistributionPackage.scala)):
 
 ```
-enso-1.0.0
-├── manifest.yaml       # A manifest file defining metadata about this Enso version.
-├── component           # Contains all the JAR modules of the dependencies.
-│   ├── runner          # Nested directory to "hide" the runner JAR from the JVM's module-path.
-│   │   └── runner.jar  # A Fat JAR containing almost all the dependencies of the engine runner.
-│   ├── runtime.jar     # The Enso runtime's module 'org.enso.runtime'. CLI entry point.
-│   ├── *.jar           # Other JAR modules that are essential for running Enso.
-├── native-libraries    # Contains all shared libraries that are used by JVM components.
-│   └── parser.so       # The language parser. It is loaded by the runtime component.
-│                       # Alternative extensions are .dll Windows and .dylib on Mac.
-└── lib          # Contains all the libraries that are pre-installed within that compiler version.
-    └── Standard
-        ├── Http
-        │   └── 0.1.0     # Every version sub-directory is just an Enso package containing the library.
-        │       ├── package.yaml
-        │       ├── polyglot
-        │       └── src
-        │           ├── Http.enso
-        │           └── Socket.enso
-        └── Base
-            └── 0.1.0
-                ├── package.yaml
-                └── src
-                    ├── List.enso
-                    ├── Number.enso
-                    └── Text.enso
+<version>/
+├── bin/
+│   └── enso            # The runner: a Native Image (enso.exe on Windows)
+│                       # when ENSO_LAUNCHER is `native`, as for the IDE;
+│                       # otherwise the scripts from distribution/bin.
+├── component/          # The engine's JAR modules, the Rust parser's JNI
+│                       # library (enso_parser) and other native libraries.
+├── editions/
+│   └── <edition>.yaml  # The default edition (edition.template.yaml).
+├── lib/
+│   └── Standard/
+│       └── <Library>/<version>/  # Each library, with its IR caches.
+├── python-home/        # GraalPy's resources.
+├── manifest.yaml       # From distribution/manifest.template.yaml.
+└── THIRD-PARTY/        # Licence notices; see Distribution-Licenses.
 ```
 
-> **Implementation Note:** This structure makes use of deep nesting, which may
-> give some with knowledge of Windows' path-name limits pause (windows paths are
-> historically limited to 256 characters). However, there is no special action
-> required to handle this limit as long as we are building on top of the JVM.
-> The JVM automatically inserts the `\\?\` prefix required to bypass the windows
-> path length limit.
+In the sources the libraries live at
+`distribution/lib/Standard/<Library>/0.0.0-dev/`; the build copies them under
+the engine's version. They are listed on
+[Distribution-Standard-Libraries](Distribution-Standard-Libraries).
 
-### Standard Library
+The shell `bin/enso` script prefers the bundle's JDK at
+`../../runtime/graalvm-*/bin/java` and falls back to `java` on the `PATH`, so a
+bundled engine starts even when no Java is installed.
 
-The standard library is a set of libraries shipped with the compiler. Whether a
-given package belongs to standard library can be a bit of an arbitrary choice,
-but the following are some guidelines:
+## Built from source
 
-1. Fundamental packages – basic collections and utilities should be a part of
-   standard library.
-2. Packages relying on the compiler internals (e.g. the internal object
-   representation). An example of such a package would be `Generic`, exposing
-   reflective access to Enso objects.
-3. Packages that the compiler relies on, e.g. compile error definitions, stack
-   traces etc.
+sbt writes everything under `built-distribution/`:
 
-## Enso Home Layout
+| Task                      | Output                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `buildEngineDistribution` | `built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/`        |
+| `buildEngineBundle`       | `built-distribution/engine-bundle-<version>-<os>-<arch>/enso/`                |
 
-The location called in some places `<ENSO_HOME>` is the place where user's
-projects and similar files are stored. Currently it is specified to always be
-`$HOME/enso`.
+`<version>` is `ENSO_VERSION`, or `0.0.0-dev` when that is unset
+(`project/Dependencies.scala`). `<os>` is `linux`, `macos` or `windows`, and
+`<arch>` is `amd64` or `aarch64`. `ide-local` copies the bundle to
+`dist/backend` and packages it; see
+[Building-and-Running](Building-and-Running#building-an-ide-installer-locally).
 
-It has the following structure:
+## Where user data lives
 
-```
-<ENSO_HOME>
-├── projects             # Contains all user projects.
-├── libraries            # Contains all local libraries that can be edited by the user.
-│   └── Prefix1          # Contains libraries with the given prefix.
-│       └── Library_Name # Contains a package of a local library.
-└── editions             # Contains custom, user-defined editions that can be used as a base for project configurations.
-```
+| What                                                         | Where                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Projects                                                     | `enso-projects` in the user's Documents folder; on Linux, the XDG documents directory, or `~/enso` without one |
+| IDE settings, `labels.json`, `recent.json`, `version_info.json` | Electron's `userData` directory: `Enso` under `%APPDATA%`, `~/Library/Application Support` or `~/.config` |
+| Secrets                                                      | `~/.enso/secrets.json` (or `ENSO_SECRETS_FILE`), key in the OS keychain; see [Local-Secrets](Local-Secrets) |
+| Local libraries and custom editions                          | `<ENSO_HOME>/libraries` and `<ENSO_HOME>/editions`                                                       |
+
+The projects directory comes from `getProjectsDirectory` in
+[`projectManagement.ts`](https://github.com/jdunkerley/enso/blob/develop/app/project-manager-shim/src/projectManagement.ts);
+`ENSO_TEST_PROJECTS_DIR` overrides it, for tests.
+
+`<ENSO_HOME>` is the `ENSO_HOME` environment variable, or `enso` in the user's
+home directory. `ENSO_LIBRARY_PATH` and `ENSO_EDITION_PATH` replace its
+`libraries` and `editions` search paths.
+
+The engine also keeps its own directories, each overridable by an environment
+variable (`LocallyInstalledDirectories` in `DistributionManager.scala`):
+
+| Variable                 | Linux                                                       | macOS                                         | Windows                      |
+| ------------------------ | ----------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
+| `ENSO_DATA_DIRECTORY`    | `$XDG_DATA_HOME/enso`, default `~/.local/share/enso`        | `~/Library/Application Support/org.enso`      | `%LocalAppData%\enso`        |
+| `ENSO_CONFIG_DIRECTORY`  | `$XDG_CONFIG_HOME/enso`, default `~/.config/enso`           | `~/Library/Preferences/org.enso`              | `%LocalAppData%\enso\config` |
+| `ENSO_RUNTIME_DIRECTORY` | `$XDG_RUNTIME_DIR/enso`, or the data directory              | the data directory                            | the data directory           |
+| `ENSO_LOG_DIRECTORY`     | `$XDG_CACHE_HOME/enso`, or `log` in the data directory      | `~/Library/Logs/org.enso`                     | `%LocalAppData%\enso\log`    |
+
+The data directory holds downloaded libraries (`lib/`), cached editions
+(`editions/`), lock files (`lock/`, under the runtime directory) and profiling
+output (`profiling/`). The IDE gives each project's engine its own subdirectory
+of the log directory, which the Logs panel reads (`getEngineLogDirectory` in the
+shim's `distributionManager.ts` mirrors the engine's rule).

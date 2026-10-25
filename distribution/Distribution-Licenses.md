@@ -47,7 +47,9 @@ This will create a report and packages which are described in the
 
 ### Rust
 
-We do not distribute any Rust-based artifacts in this repository.
+The Rust parser ships in the engine (as a JNI library) and in the IDE (as
+WASM), but `GatherLicenses` only covers sbt dependencies. The licenses of the
+parser's crates are not gathered by this process.
 
 ## Preparing the Distribution
 
@@ -59,6 +61,10 @@ The report can be opened in review mode by launching a server located in
 Alternatively, `enso/openLegalReviewReport` can be used instead to automatically
 open the report in review-mode after generating it (but it requires `npm` to be
 visible on the system PATH in SBT).
+
+The helper uses `npm` deliberately, not `corepack pnpm` as the rest of the
+repository does: it is not part of the pnpm workspace, and has its own
+`package-lock.json`.
 
 The report will show what license the dependencies use and include any copyright
 notices and files found within each dependency.
@@ -85,10 +91,14 @@ is merged, it should be ensure that there are no warnings in the generation. The
 packages are located in separate subdirectories of the `distribution` directory
 for each artifact.
 
-The CI can check if the legal review is up-to-date by running
-`sbt enso / verifyLegalReview`. This task will fail if any dependencies have
-changed making parts of the review obsolete or if the review contains any
-warnings.
+`sbt verifyLicensePackages` checks that the legal review is up-to-date. It
+fails if any dependencies have changed making parts of the review obsolete, if
+the review contains any warnings, or if the generated packages are out of date.
+CI runs it only in `release.yml` (the "Verify License Packages" job), so nothing
+on a PR catches a stale review: run it yourself after changing a dependency.
+The engine build in CI also runs `verifyGeneratedPackage` on the built
+distribution, for the engine and for `Base`, `Table`, `Image` and `Database`,
+except on Windows (`ciBuildEngineDistribution` in `build.sbt`).
 
 ### Review
 
@@ -249,7 +259,11 @@ also be achieved using shell commands).
 
 The review state is driven by configuration files located in
 `tools/legal-review`. This directory contains separate subdirectories for each
-artifact.
+artifact. Its
+[`CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/tools/legal-review/CLAUDE.md)
+has the step-by-step for bumping a dependency and the known pitfalls (among
+them: run `gatherLicenses` on Windows, since the generated files differ in
+line endings between hosts).
 
 The subdirectory for each artifact may contain the following entries:
 
@@ -304,19 +318,21 @@ information - to get up-to-date information, `enso/openLegalReviewReport` or
 
 ## Standard Library
 
-The dependencies of standard library are built using Maven, so they have to be
-handled separately. Currently there are not many of them so this is handled
-manually. If that becomes a problem, they could be attached to the frontend of
-the `GatherLicenses` task.
-
-The third-party licenses for Java extensions of the standard library are
-gathered in the `third-party-licenses` directory in the `Base` library. The
-gathering process is partially-automatic, triggered by the `package` goal of the
-associated Maven configuration file. However when another dependency is added to
-the standard library, its licenses should be reviewed before merging the PR.
+The Java helpers of the standard library (`std-bits/*`) are sbt projects, so
+they go through the same `GatherLicenses` process. Each library with
+third-party dependencies is its own distribution, declared with
+`makeStdLibDistribution` in `build.sbt` (`Base`, `Table`, `Database`, `AWS`,
+`Google`, `Generic_JDBC`, `Image`, `Snowflake`, `Microsoft`, `Tableau`, `Saas`
+and `DuckDB`). Its review configuration is in `tools/legal-review/<Library>`,
+and its notices are generated into
+`distribution/lib/Standard/<Library>/0.0.0-dev/THIRD-PARTY`. When another
+dependency is added to the standard library, its licenses should be reviewed
+before merging the PR.
 
 ## Bundles
 
 Beside the engine, the distributed bundles also contain a distribution of
 GraalVM CE. This distribution however contains its own licence and notices
 within itself, so no further action should be necessary in that regard.
+
+The IDE's own npm dependencies and Electron are not covered by this process.

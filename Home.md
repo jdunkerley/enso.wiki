@@ -38,7 +38,8 @@ wrong, fix it, or open an issue.
   engine and the IDE, running tests, and the formatting commands.
 - [**CI and Workflows**](CI-and-Workflows): what runs on a PR, the labels, the
   changelog rule, and how releases are made.
-- [**Getting Enso**](Getting-Enso): where to get a built Enso.
+- [**Getting Enso**](Getting-Enso): the installers, release channels and
+  updates.
 - [**SBT Cheatsheet**](SBT-Cheatsheet): the sbt commands for building, running
   and testing the engine.
 - [**Contributing**](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md):

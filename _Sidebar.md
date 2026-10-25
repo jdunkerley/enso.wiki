@@ -106,7 +106,6 @@
   - [[Libraries-Generic-JDBC-Driver]]
 - [[Distribution]]
   - [[Distribution-Overview]]
-  - [[Distribution-Bundles]]
   - [[Distribution-Packaging]]
   - [[Distribution-Standard-Libraries]]
   - [[Distribution-Release-Policy]]

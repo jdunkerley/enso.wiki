@@ -4,47 +4,47 @@ This document describes the infrastructure for Enso's automated nightly builds.
 
 ## Triggering the Build
 
-The build can be triggered by two possible events:
+The nightly build runs every day at 02:00 UTC from `develop`, and can also be
+started by hand.
+[CI-and-Workflows](CI-and-Workflows#releases-nightly-rc-and-stable) describes
+the workflows (`nightly.yml`, `promote.yml`, `release.yml`) and how to run
+them.
 
-- automatically, every day at 2am UTC (the `schedule` in `nightly.yml`),
-- manually, dispatching the
-  [nightly.yml](https://github.com/jdunkerley/enso/actions/workflows/nightly.yml)
-  workflow.
+Only one nightly or regular release job may be running at a given time
+(`concurrency: release` in `release.yml`). If a build is triggered while
+another one is in progress, it will be pending until the first one finishes.
 
-The nightly build is based off of the state of the `develop` branch at the
-moment when it was triggered, unless a different branch has been specified when
-triggering the build.
-
-Thanks to
-[GitHub's concurrency settings](https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions#concurrency),
-only one nightly or regular release job may be running at a given time. If a
-build is triggered while another one is in progress, it will be pending until
-the first one finishes.
+The macOS installer is built on a self-hosted Mac. When the Mac is offline the
+nightly goes out without it, and the release notes name the missing platform
+(`check-the-mac-os-runner` in `release.yml`).
 
 ## Nightly Build Versions
 
 The release workflow (`promote.yml`, through `tools/build-scripts`'
 `release promote`) generates a new version for each nightly build, based on the
-current date and previous tags.
+current date and previous tags
+([`version.ts`](https://github.com/jdunkerley/enso/blob/develop/tools/build-scripts/src/version/version.ts)).
 
-The nightly release version is consists of the following parts:
+The nightly release version consists of the following parts:
 
-- core version (`major.minor.patch`), which is the next stable version after the
-  last release,
-- prerelease suffix (`-nightly.YYYY.MM.DD`), where `YYYY.MM.DD` is the date of
-  the build,
+- core version (`major.minor.patch`), which is the next stable version after
+  the last stable release: `<year>.<minor + 1>.1` if that release is from the
+  current year, otherwise `<year>.1.1`;
+- prerelease suffix (`-nightly.<year>.<month>.<day>`), the UTC date of the
+  build, not zero-padded;
 - optionally, index suffix (`.N`), where `N` is the index of the nightly build
-  on a given day.
+  on a given day, starting at 1 for the second build.
 
-For example, if the last stable release was `2021.1.1`, the next nightly build
-will be `2021.2.0-nightly.2021.05.10`.
+For example, if the last stable release was `2025.3.4`, the nightly built on
+25 October 2026 is `2026.1.1-nightly.2026.10.25`.
 
-Nightly releases are periodically removed from the GitHub releases page, so they
-should not be used for anything other than testing.
+Nightly releases are marked as prereleases on GitHub, and the IDE offers them
+as updates only to users who include prerelease versions. They are not removed
+automatically, but they should not be used for anything other than testing.
 
 As each release has a default edition associated with it, so do the nightlies.
-We follow convention that the edition name is the same as the version. This
-convention should not be relied upon, as it may change in the future.
+The edition name is the same as the version. This is enforced: the release
+command fails if `ENSO_EDITION` and `ENSO_VERSION` differ.
 
 ## Release Notes
 
@@ -56,19 +56,15 @@ its platform.
 
 ## Changelog
 
-PRs that add a feature or make a change users can see add an entry to the first,
-`Next Release`, section in `CHANGELOG.md`. These changes will be later moved to
-the specific section for the full release. This section is also used to fill the
-release notes for the nightly builds.
-
-Every other PR (bug fixes, documentation and design docs, and changes invisible
-to users such as tests, tooling or refactors) takes the
-`CI: No changelog needed` label instead. A PR check fails when a PR has neither
-an entry nor the label. `CLAUDE.md` ("Conventions worth knowing up front") has
-the full rule.
+Changes that users will see are recorded in the first, `Next Release`, section
+of `CHANGELOG.md`. These entries are later moved to the section for the full
+release. The section is also used to fill the release notes for the nightly
+builds. Which PRs need an entry, and the `CI: No changelog needed` label for
+the rest, are on [CI-and-Workflows](CI-and-Workflows#the-changelog-rule).
 
 The changelog should keep consistent formatting:
 
 - each version should be delimited by a top-level section (`#` in Markdown),
 - the first section should always be called `Next Release`,
-- all subsequent sections should be called `Enso <version> (<date>)`.
+- all subsequent sections should be called `Enso <year>.<minor>`, for example
+  `Enso 2026.1`.

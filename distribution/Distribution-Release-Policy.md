@@ -1,193 +1,102 @@
 # Release Policy
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+This page is the policy: what a release is, how versions are numbered, and when
+each kind is made. The mechanics (the `promote.yml`, `release.yml` and
+`nightly.yml` workflows, and the commands to run them) are on
+[CI-and-Workflows](CI-and-Workflows#releases-nightly-rc-and-stable).
 
-As an open-source project and programming language, it is incredibly important
-that we have a well-defined release policy. This document defines said policy.
+> **Once a release has been published it is immutable.** The only edit allowed
+> is to its description, to mark it as broken. Nothing else should ever be
+> changed.
 
-> **Once a release has been made it is immutable. The release should only ever
-> be edited to mark it as broken. Nothing else should ever be changed.**
+## What is released
+
+A release is a GitHub release on this fork's
+[releases page](https://github.com/jdunkerley/enso/releases), tagged with its
+version. It contains:
+
+- the IDE installer for each platform: Windows (`.exe`), Linux (`.AppImage`)
+  and, when the self-hosted Mac is online, macOS (`.dmg`);
+- a `.sha256` checksum for each installer;
+- the feeds `electron-updater` reads (`latest.yml`, `latest-linux.yml`) and the
+  blockmaps.
+
+Every installer bundles the engine, the standard libraries and a Java runtime
+(see [Distribution-Overview](Distribution-Overview)). Nothing else is
+published: no standalone engine, no project manager and no libraries. The asset
+names are defined in
+[`tools/build-scripts/src/release/assets.ts`](https://github.com/jdunkerley/enso/blob/develop/tools/build-scripts/src/release/assets.ts).
+The release notes are a download link for each installer, then the first
+section of `CHANGELOG.md`.
 
 ## Versioning
 
-Releases of Enso are versioned using [semantic versioning](https://semver.org).
-Where `a.b.c-tag` is the version string, `a` is the major version, `b`, is the
-minor version, `c` is the patch version, and `tag` is additional metadata, the
-following hold:
+Versions are [semantic versions](https://semver.org) of the form
+`<year>.<minor>.<patch>[-<prerelease>]`, computed from the repository's tags by
+[`tools/build-scripts/src/version/version.ts`](https://github.com/jdunkerley/enso/blob/develop/tools/build-scripts/src/version/version.ts):
 
-- major version `a` represents the year of the release, e.g. `2020.1.1` is the
-  first release of 2020.
-- Breaking changes to language behaviour or the public API will result in a
-  minor version increase.
-- Addition of functionality in a backwards-compatible manner will result in a
-  minor version increase.
-- Backwards-compatible bug fixes will result in a patch version increase.
-- The tag will indicate pre-release versions, and will increase when any
-  pre-release change is made. These are not intended to be stable.
+- The major version is the year of the release. The first stable release of a
+  year is `<year>.1.1`.
+- Each further stable release that year increases the minor version, and
+  resets the patch to 1.
+- A patch release increases the patch version of the latest stable release. It
+  is for backwards-compatible fixes.
+- The prerelease part marks an rc (`-rc.N`) or a nightly
+  (`-nightly.<year>.<month>.<day>`, with an index for a second build that day).
+  Both are cut against the _next_ stable version.
 
-## Release Workflow
+So the release after `2026.1.1` is `2026.2.1`, its candidates are
+`2026.2.1-rc.1`, `2026.2.1-rc.2` and so on, and the nightlies in between are
+`2026.2.1-nightly.2026.10.25`. A build without a release version is
+`<next stable>-dev`.
 
-Enso does not use release branches, but instead uses tags to mark releases. The
-same commit may be tagged multiple times, once for each release that it is a
-part of.
+Each release's default edition has the same name as its version; the release
+command refuses to run if `ENSO_EDITION` differs from `ENSO_VERSION`.
 
-Cutting a release for Enso proceeds as follows:
+## Release channels
 
-1. Ensure that the release notes are up to date and that the top header refers
-   to the version that is being released.
-2. Invoke the "Promote Release" workflow, either by:
+| Channel | Made                                  | GitHub              | Offered as an update                       |
+| ------- | ------------------------------------- | ------------------- | ------------------------------------------ |
+| Nightly | Every day at 02:00 UTC, from `develop` | Prerelease          | Only with "Include prerelease versions"    |
+| rc      | By hand, before a stable release       | Prerelease          | Only with "Include prerelease versions"    |
+| Stable  | By hand                                | Release ("Latest")  | To everyone                                |
+| Patch   | By hand, for a fix to the last stable  | Release ("Latest")  | To everyone                                |
 
-   - Triggering it using
-     [web interface](https://github.com/jdunkerley/enso/actions/workflows/promote.yml);
-   - Triggering it using [GitHub CLI](https://cli.github.com/). The following
-     command should be issued from the root of the repository:
-     ```bash
-     gh workflow run promote.yml -f designator=<designator>
-     ```
-     where `<designator>` is denotes what kind of release is being made. It can
-     be one of:
-     - `stable` - a stable release (bump to minor version);
-     - `patch` - a patch release (stable release with a bump to patch version);
-     - `rc` - a release candidate for the next stable release;
-     - `nightly` - a nightly release.
+See [Getting-Enso](Getting-Enso#updates) for how the IDE picks up updates.
 
-   The `promote` workflow acts in the following steps:
+## When to cut an rc
 
-   - generate a new version string for the release;
-   - create a release draft on GitHub;
-   - build and upload assets for the release on all platforms;
-   - publish the release on GitHub.
+- **Before every stable release.** Run the rc with `publish: false`, so it
+  stops at a draft, and test its installers before publishing it. Once a
+  prerelease is public, installs that accept prereleases are offered it.
+- **With every change to `promote.yml`, `release.yml` or `nightly.yml`.** Each
+  file's header asks for an rc release test, since nothing else exercises them
+  before the next real release.
 
-   The final step also tags the released commit with the version string.
+A stable release is a separate `stable` run; it rebuilds rather than re-tagging
+the rc.
 
-3. If the release was stable or patch, immediately update the
-   [changelog](https://github.com/jdunkerley/enso/blob/develop/CHANGELOG.md) by adding a new header for the next release, and
-   marking the released one with the version generated.
+## Making a stable or patch release
 
-### Tag Naming
+1. Make sure `CHANGELOG.md` is up to date. Its first section becomes the
+   release notes, so its header should name the release, as in
+   `# Enso 2026.1`.
+2. Cut and test an rc, then run the release as described on
+   [CI-and-Workflows](CI-and-Workflows#releases-nightly-rc-and-stable).
+3. A stable or patch release also opens a PR that sets `latest-release` in
+   `build-config.yaml` to the new version, so that local builds name themselves
+   after it. Merge it.
+4. Add a new `# Next Release` section at the top of `CHANGELOG.md` for the work
+   that follows.
 
-Tags for releases are named as follows `version`, where `version` is the semver
-string (see [versioning](#versioning)) representing the version being released.
+## Marking a release as broken
 
-### Manifest Files
+Releases are never deleted, as users may depend on a specific version. To mark
+one as broken, edit its GitHub description to say so visibly. Nothing else
+reads the mark: no workflow or file records it.
 
-Manifest files are used to describe metadata about various releases for use by
-the Enso tooling.
+## Version support
 
-#### Engine Manifest
-
-> **This fork:** the manifest is not a release asset; it ships inside the engine
-> package. `minimum-launcher-version` is kept only because `Manifest` requires
-> the field.
-
-Each engine package contains a file named `manifest.yaml` at its root, a YAML
-file containing metadata regarding the release. It has at least the following
-fields:
-
-- `minimum-launcher-version` - specifies the minimum version of the launcher
-  that should be used with this release of Enso,
-- `minimum-project-manager-version` - specifies the minimum version of the
-  project manager that should be used with this release of Enso; currently it is
-  the same as the launcher version but this may change in the future,
-- `graal-vm-version` - specifies the exact version of GraalVM that should be
-  used with this release of Enso,
-- `graal-java-version` - as GraalVM versions may have different variants for
-  different Java versions, this specifies which variant to use.
-
-The minimum launcher and project manager versions are kept as separate fields,
-because at some point the same runtime version management logic may be
-associated with different versions of these components.
-
-It can also contain the following additional fields:
-
-- `jvm-options` - specifies a list of options that should be passed to the JVM
-  running the engine. These options can be used to fine-tune version specific
-  optimization settings etc. Each option must have a key called `value` which
-  specifies what option should be passed. That value can include a variable
-  `$enginePackagePath` which is substituted with the absolute path to the root
-  of the engine package that is being launched. Optionally, the option may
-  define `os` which will restrict this option only to the provided operating
-  system. Possible `os` values are `linux`, `macos` and `windows`.
-- `broken` - can be set to `true` to mark this release as broken. This field is
-  never set in a release. Instead, when the launcher is installing a release
-  marked as broken using the `broken` file, it adds this property to the
-  manifest to preserve that information.
-
-For example:
-
-```yaml
-minimum-launcher-version: 0.0.1
-minimum-project-manager-version: 0.0.1
-jvm-options:
-  - value: "-Dpolyglot.compiler.IterativePartialEscape=true"
-  - value: "-Dtruffle.class.path.append=$enginePackagePath\\component\\runtime.jar"
-    os: "windows"
-  - value: "-Dtruffle.class.path.append=$enginePackagePath/component/runtime.jar"
-    os: "linux"
-  - value: "-Dtruffle.class.path.append=$enginePackagePath/component/runtime.jar"
-    os: "macos"
-graal-vm-version: 20.2.0
-graal-java-version: 11
-```
-
-The `minimum-launcher-version` should be updated whenever a new version of Enso
-introduces changes that require a more recent launcher version. This value is
-stored in
-[`distribution/manifest.template.yaml`](https://github.com/jdunkerley/enso/blob/develop/distribution/manifest.template.yaml)
-and other values are added to this template at build time.
-
-### GitHub Releases
-
-A release is considered _official_ once it has been made into a release on
-[GitHub](https://github.com/jdunkerley/enso/releases). Once official, a release
-may not be changed in any way, except to mark it as broken.
-
-#### Release Assets Structure
-
-Each release contains the IDE installer for each supported platform (Windows,
-Linux and, when the Mac runner is online, macOS), each with its `.sha256`
-checksum, and the update feeds `electron-updater` reads (`latest.yml`,
-`latest-linux.yml` and the blockmaps). Every installer bundles the engine and
-GraalVM, so nothing else needs downloading.
-
-#### Marking a Release as Broken
-
-> **This fork:** releases are IDE-only GitHub releases, and there is no
-> broken-marking workflow (`release-update-broken.yml` was removed with the S3
-> release code). Uploading a `broken` file marks nothing anywhere else. The
-> upstream description below is kept for reference.
-
-We intend to _never_ delete a release from GitHub, as users may have projects
-that depend on specific versions of Enso. Instead, we provide a mechanism for
-marking releases as broken that works as follows:
-
-- An empty file named `broken` is uploaded to the release.
-- The release description is edited to visibly mark the release as broken.
-
-A broken release is one that _must not_ be downloaded by the launcher unless a
-project specifies _an exact version match_, and it _must not_ be used in new
-projects by the launcher unless _explicitly_ specified by the user as an exact
-version match.
-
-When the release is marked as broken at GitHub, a GitHub Actions workflow is
-triggered that also updates the release in the fallback mechanism. Given its
-current implementation is prone to race conditions when updating releases, the
-`broken` file should be added to releases one by one, making sure that only one
-update workflow is running at the same time and that no release workflows are
-running in parallel with it.
-
-In an unusual situation in which you want to upload a release that is marked as
-broken from the start, you should first publish it in a non-broken state and
-only mark it as broken after publishing. That is because the GitHub Workflow
-that will persist the broken mark to S3 is not triggered for release drafts.
-
-> **When marking the release as broken, you should make sure that the workflow
-> persisting the broken mark to Se has succeeded and re-run it if necessary.**
-
-## Version Support
-
-We aim to support a given major version for some period of time after the
-release of the next major version. For a detailed breakdown of the major
-versions that are currently supported, please see the [security](https://github.com/jdunkerley/enso/blob/develop/docs/SECURITY.md)
-document.
+There are no release branches or backports. A fix is released in the next
+nightly, rc or stable release, or, if it cannot wait, in a patch release.
+`SECURITY.md` lists only the head of the main branch as supported.
