@@ -8,7 +8,8 @@ interpreter's design.
 
 The following is an overview of the logic, outlining the most important features
 supported by this system and a diagram of how they fit into the Truffle
-framework.
+framework. The nodes live under
+[`engine/runtime/.../node/callable`](https://github.com/jdunkerley/enso/tree/develop/engine/runtime/src/main/java/org/enso/interpreter/node/callable).
 
 ## Tail Call Optimization
 
@@ -31,7 +32,7 @@ foo x = if x == 0 then print "foo" else @Tail_Call foo (x - 1)
 becomes:
 
 ```ruby
-foo x = if x == 0 then Y else throw (TailCallException foo [x-1])
+foo x = if x == 0 then print "foo" else throw (TailCallException foo [x-1])
 ```
 
 Then, any non-tail call site like:
@@ -55,15 +56,21 @@ while true
     _args = e.args
 ```
 
-This logic is encapsulated in the various subclasses of `CallOptimiserNode`.
+This logic is encapsulated in the various subclasses of `CallOptimiserNode`
+(`SimpleCallOptimiserNode` and `LoopingCallOptimiserNode`).
+
+A call in tail position does not throw straight away. `CurryNode` starts it in
+`TAIL_DIRECT` mode, an ordinary direct call, and switches the node to
+`TAIL_LOOP` (throwing `TailCallException`) once the same function is on the
+stack more than five times (`EnsoRootNode.profileStackDepth`).
 
 ## Named Application Arguments
 
 Enso allows applying function arguments by name, e.g.
 
 ```ruby
-pow base exp = x ** y
-z = foo exp=10 base=3
+pow base exp = base ** exp
+z = pow exp=10 base=3
 ```
 
 While certainly useful for the user, it requires some non-trivial facilitation
@@ -150,8 +157,26 @@ is acceptable (e.g. rarely-used instances of the interop library).
 
 ## Flow Diagram
 
-The following diagram summarizes all the nodes participating in a function call.
-The entry points to this system are `ApplicationNode` (for in-language function
-calls) and `InteropLibrary<Function>` (for polyglot function calls).
+The following diagram summarizes the main nodes participating in a function
+call. The entry points to this system are `ApplicationNode` (for in-language
+function calls) and the `InteropLibrary` export on `Function` (for polyglot
+function calls), which goes through `InteropApplicationNode`.
 
-![Function Call Flow](https://user-images.githubusercontent.com/5780639/84035237-5c2d9800-a993-11ea-826d-72f3ddffcb54.png)
+```mermaid
+flowchart TD
+  App[ApplicationNode] --> ICN[InvokeCallableNode]
+  Interop["Function (InteropLibrary)"] --> IAN[InteropApplicationNode]
+  ICN -->|method call| IMN[InvokeMethodNode]
+  ICN -->|conversion| ICV[InvokeConversionNode]
+  ICN -->|function| IFN[InvokeFunctionNode]
+  IMN --> MRN[MethodResolverNode]
+  IMN --> IFN
+  IAN --> IFN
+  IFN --> ASN[ArgumentSorterNode]
+  IFN --> CN[CurryNode]
+  ICV --> IFN
+  CN -->|not in tail position| CON["CallOptimiserNode (Simple / Looping)"]
+  CN -->|tail, TAIL_DIRECT| ECN[ExecuteCallNode]
+  CN -->|tail, TAIL_LOOP| TCE[throw TailCallException]
+  CON --> ECN
+```

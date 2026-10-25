@@ -1,13 +1,18 @@
 # Enso Compiler IR
 
-Enso IR, currently implemented in Scala, with base class
-`org.enso.compiler.core.IR`, is created from the output of the native
-[parser](Parser). The IR is an immutable annotated AST subjected to
-multiple passes. Every pass is a class implementing the
-`org.enso.compiler.pass.IRPass` interface.
+Enso IR is created from the output of the native [parser](Parser) by `TreeToIr`.
+The IR is an immutable annotated AST subjected to multiple passes. The IR node
+classes are Java: the base is the
+[`org.enso.compiler.core.IR`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-parser/src/main/java/org/enso/compiler/core/IR.java)
+interface in the `runtime-parser` module, and the node classes are under
+`org.enso.compiler.core.ir`. Every pass implements
+`org.enso.compiler.pass.IRProcessingPass`, in `runtime-compiler`. The passes are
+a mix of Scala (extending the `org.enso.compiler.pass.IRPass` trait) and Java.
+The order of passes is defined in
+[`org.enso.compiler.Passes`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-compiler/src/main/scala/org/enso/compiler/Passes.scala).
 
-See [Runtime roadmap - static analysis](Runtime-Roadmap#static-analysis)
-for future goals.
+[Runtime roadmap - static analysis](Runtime-Roadmap#static-analysis) records
+upstream's goals for the IR; that page is archived and not a plan for this fork.
 
 ## Linting
 
@@ -19,12 +24,12 @@ linting is disabled.
 
 ### Removing unused imports
 
-Automatic removal of unused imports can be enabled with
-`enso.compiler.RemoveUnusedImports` system property. To remove unused imports
-from the whole `Standard.Base`, run:
+Automatic removal of unused imports can be enabled with the
+`enso.compiler.removeUnusedImports` system property. To remove unused imports
+from the whole `Standard.Base`, run the engine from a built distribution:
 
 ```
-enso --no-compile-dependencies --no-ir-caches --vm.D enso.compiler.RemoveUnusedImports --compile distribution/lib/Standard/Base/0.0.0-dev/
+enso --no-compile-dependencies --no-ir-caches --vm.D enso.compiler.removeUnusedImports --compile distribution/lib/Standard/Base/0.0.0-dev/
 ```
 
 ## Dumping IR
@@ -42,9 +47,10 @@ can be:
   a bigger mega pass. Use this if you want to see IR transformation done by all
   mini passes.
 
-- IRs are dumped into the [IGV tool](https://www.graalvm.org/latest/tools/igv/)
-  in a similar way to how GraalVM graphs are dumped, which is documented in
-  [enso4igv](https://github.com/jdunkerley/enso/blob/2e714a70ddf12456e9f3fa9e132fd2ac43aa3b77/tools/enso4igv/IGV.md#using-the-igv).
+IRs are dumped into the [IGV tool](https://www.graalvm.org/latest/tools/igv/) in
+a similar way to how GraalVM graphs are dumped, which is documented in
+[enso4igv](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/IGV.md#using-the-igv).
+Reading the dumps requires IGV.
 
 When using the `enso.compiler.dumpIr` property, one has to add
 `--add-exports jdk.graal.compiler/jdk.graal.compiler.graphio=org.enso.runtime.compiler.dump.igv`
@@ -54,7 +60,7 @@ package of GraalVM JDK's module which is not exported by default.
 Usage example:
 
 ```
-$ env JAVA_TOOL_OPTIONS='--add-exports=jdk.graal.compiler/jdk.graal.compiler.graphio=org.enso.runtime.compiler.dump.igv -Denso.compiler.dumpIr=Vector' ./built-distribution/*/bin/enso --no-ir-caches --run tmp.enso
+$ env JAVA_TOOL_OPTIONS='--add-exports=jdk.graal.compiler/jdk.graal.compiler.graphio=org.enso.runtime.compiler.dump.igv -Denso.compiler.dumpIr=Vector' ./built-distribution/enso-engine-*/enso-*/bin/enso --no-ir-caches --run tmp.enso
 ```
 
 The IR graphs are dumped directly to IGV, if it is running, or to the `ir-dumps`

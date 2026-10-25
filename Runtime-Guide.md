@@ -43,21 +43,28 @@
    It's a horrible tool. It's clunky, ugly, and painful to use. It has also
    saved us more times than we can count, definitely worth investing the time to
    understand it. Download
-   [Enso Language Support for IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md). Use
+   [Enso Language Support for IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md).
+   Use
    [this tutorial](https://shopify.engineering/understanding-programs-using-graphs)
    (and
    [the follow up post](https://chrisseaton.com/truffleruby/basic-truffle-graphs/))
    to familiarize yourself with the representation.
 2. Use our sbt
    [`withDebug`](https://github.com/jdunkerley/enso/blob/develop/project/WithDebugCommand.scala)
-   utility. Familiarize yourself with the different otpions. It is a useful
+   utility. Familiarize yourself with the different options. It is a useful
    helper for running your programs and microbenchmarks with different Truffle
-   debugging options.
+   debugging options. It wraps `run`, `benchOnly` and `testOnly`, and task
+   arguments follow `--`:
+   ```
+   withDebug run --dumpGraphs --printAssembly -- --run myFile.enso
+   withDebug benchOnly --showCompilations -- myBenchmark
+   ```
 3. Use [hsdis](https://github.com/liuzhengyang/hsdis/) for printing the
    generated assembly – you can often spot obvious problems with compilations.
    That being said, IGV (with
-   [Enso Language Support](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)) is usually the better
-   tool, if you take a look at the later compilation stages.
+   [Enso Language Support](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md))
+   is usually the better tool, if you take a look at the later compilation
+   stages.
 4. Pay attention to making things `final` and `@CompilationFinal`. This is the
    most important way Graal does constant-folding. Whenever a loop bound can be
    compilation final, take advantage (and use `@ExplodeLoop`).
@@ -87,15 +94,16 @@
    anything from `org.graalvm.polyglot` in the language code, you're doing
    something wrong.
 10. Avoid
-    [deoptimizations](https://www.graalvm.org/22.2/graalvm-as-a-platform/language-implementation-framework/Optimizing/#debugging-deoptimizations).
+    [deoptimizations](https://www.graalvm.org/latest/graalvm-as-a-platform/language-implementation-framework/Optimizing/#debugging-deoptimizations).
     Understanding IGV graphs can be a very time-consuming and complex process
-    (even with the help of [Enso tooling for IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)).
+    (even with the help of
+    [Enso tooling for IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)).
     Sometimes it is sufficient to only look at the compilation traces to
     discover repeated or unnecessary deoptimizations which can significantly
     affect overall performance of your program. You can tell runner to generate
     compilation traces via additional options:
     ```
-    JAVA_TOOL_OPTIONS="-Dpolygot.engine.TracePerformanceWarnings=all -Dpolyglot.engine.TraceTransferToInterpreter=true -Dpolyglot.engine.TraceDeoptimizeFrame=true -Dpolyglot.engine.TraceCompilation=true -Dpolyglot.engine.TraceCompilationDetails=true"
+    JAVA_TOOL_OPTIONS="-Dpolyglot.engine.TracePerformanceWarnings=all -Dpolyglot.engine.TraceTransferToInterpreter=true -Dpolyglot.engine.TraceDeoptimizeFrame=true -Dpolyglot.engine.TraceCompilation=true -Dpolyglot.engine.TraceCompilationDetails=true"
     ```
     Make sure you print trace logs by using `--log-level TRACE`.
 11. Occasionally a piece of code runs slower than we anticipated. Analyzing
@@ -108,33 +116,46 @@
     JAVA_TOOL_OPTIONS="-Dpolyglot.engine.TraceInlining=true -Dpolyglot.engine.TraceInliningDetails=true"
     ```
     Make sure you print trace logs by using `--log-level TRACE`. See
-    [documentation](https://www.graalvm.org/22.2/graalvm-as-a-platform/language-implementation-framework/Inlining/#call-tree-states)
+    [documentation](https://www.graalvm.org/latest/graalvm-as-a-platform/language-implementation-framework/Inlining/#call-tree-states)
     for the explanation of inlining decisions.
 
 ## Code & Internal Documentation Map
 
-Other than the subsections here, go through the
-[existing documentation](Home).
+Other than the subsections here, go through the [existing documentation](Home).
+The module layout of the engine is summarised in
+[`engine/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/engine/CLAUDE.md).
 
 ### Entry Points
 
-1. See `Main` in `engine-runner` and `Language` in `runtime`. The former is the
-   embedder-side entry point, the latter the language-side one. They do a bit of
-   ping-pong through the polyglot APIs. That is unfortunate, as this API is
-   stringly typed. Therefore, chase the usages of method-name constants to jump
-   between the language-side implementations and the embedder-side calls.
-   Alternatively, step through the flow in a debugger.
-2. Look at the `MainModule` in `language-server` and `RuntimeServerInstrument`
-   in `runtime`. This is the entry point for IDE, with language/embedder
-   boundary as usual, but with a server-like message exchange instead of
-   polyglot API use.
+1. See
+   [`Main`](https://github.com/jdunkerley/enso/blob/develop/engine/runner/src/main/java/org/enso/runner/Main.java)
+   in `engine-runner` and
+   [`EnsoLanguage`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime/src/main/java/org/enso/interpreter/EnsoLanguage.java)
+   in `runtime`. The former is the embedder-side entry point, the latter the
+   language-side one. They do a bit of ping-pong through the polyglot APIs. That
+   is unfortunate, as this API is stringly typed. Therefore, chase the usages of
+   method-name constants to jump between the language-side implementations and
+   the embedder-side calls. Alternatively, step through the flow in a debugger.
+2. Look at the
+   [`MainModule`](https://github.com/jdunkerley/enso/blob/develop/engine/language-server/src/main/scala/org/enso/languageserver/boot/MainModule.scala)
+   in `language-server` and
+   [`RuntimeServerInstrument`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-instrument-runtime-server/src/main/java/org/enso/interpreter/instrument/runtime/server/RuntimeServerInstrument.java)
+   in `runtime-instrument-runtime-server`. This is the entry point for IDE, with
+   language/embedder boundary as usual, but with a server-like message exchange
+   instead of polyglot API use. See
+   [Execution Server Flow](Runtime-Execution-Server-Flow).
 
 ### Compiler
 
-Look at `Compiler` in `runtime`. It is the main compiler class and the flow
-should be straightforward. A high level overview is: the compiler alternates
-between running module-local passes (currently in 3 groups) and global join
-points, where information flows between modules.
+Look at
+[`Compiler`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-compiler/src/main/scala/org/enso/compiler/Compiler.scala)
+in `runtime-compiler`. It is the main compiler class and the flow should be
+straightforward. A high level overview is: the compiler alternates between
+running module-local passes and global join points, where information flows
+between modules. The passes are listed in
+[`Passes`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-compiler/src/main/scala/org/enso/compiler/Passes.scala),
+in four groups; the last group runs only when static analysis is enabled. See
+[Compiler IR](Runtime-Compiler-IR).
 
 ### Interpreter
 
@@ -147,8 +168,8 @@ design choices. Here's a list with some explanations:
    polyglot method calls. And it has to be instrumentable, to enable the "enter
    a method via call site" functionality of the IDE. Start reading from
    `ApplicationNode` and follow the execute methods (or `@Specialization`s).
-   There's a lot of them, but don't get too scared. It is also outlined
-   [here](https://github.com/jdunkerley/enso/wiki/Runtime-Function-Call-Flow).
+   There's a lot of them, but don't get too scared. It is also outlined in
+   [Function Call Flow](Runtime-Function-Call-Flow).
 2. **Polyglot Code**: While for some languages (Java, Ruby and Python) it is
    straightforward and very Truffle-like, for others (JS and R) it becomes
    tricky. The reason is that Truffle places strong limitations on threading in
@@ -156,7 +177,7 @@ design choices. Here's a list with some explanations:
    language context (like Enso's). For this reason, we have a special, internal
    sub-language, running on 2 separate Truffle contexts, exposing the single
    threaded languages in a safe way (through a GIL). The language is called EPB
-   (Enso Polyglot Bridge) and lives in
+   (Enso Polyglot Bridge) and lives in the `runtime-language-epb` module, in
    [this subtree](https://github.com/jdunkerley/enso/tree/develop/engine/runtime-language-epb/src/main/java/org/enso/interpreter/epb).
    To really understand it, you'll need to familiarize yourself with what a
    [TruffleContext](https://www.graalvm.org/truffle/javadoc/com/oracle/truffle/api/TruffleContext.html)
@@ -172,37 +193,42 @@ design choices. Here's a list with some explanations:
    finalization. This is non-trivial on the JVM and is handled in the
    [ResourceManager](https://github.com/jdunkerley/enso/blob/develop/engine/runtime/src/main/java/org/enso/interpreter/runtime/ResourceManager.java).
 5. **Builtin Definitions**: Certain basic functions and types are exposed
-   directly from the interpreter. They currently are all bundled in a virtual
-   module called `Standard.Builtins`. See
+   directly from the interpreter, through a virtual module called
+   `Standard.Builtins.Main`. See
    [the Builtins class](https://github.com/jdunkerley/enso/blob/develop/engine/runtime/src/main/java/org/enso/interpreter/runtime/builtin/Builtins.java)
-   to see how that module is constructed. There's also a java-side
+   to see how that module is constructed. The `Standard.Base` sources pick them
+   up with the `@Builtin_Type` annotation on a type and
+   `@Builtin_Method "Type.name"` as a method body. There's also a java-side
    annotation-driven DSL for automatic generation of builtin method boilerplate.
-   See nodes in
-   [this tree](https://github.com/jdunkerley/enso/tree/develop/engine/runtime/src/main/java/org/enso/interpreter/runtime/builtin)
-   to get an idea of how it works. Also
-   [read the doc](https://github.com/jdunkerley/enso/wiki/Runtime-Builtin-Base-Methods)
+   See the nodes in
+   [this tree](https://github.com/jdunkerley/enso/tree/develop/engine/runtime/src/main/java/org/enso/interpreter/node/expression/builtin)
+   to get an idea of how it works, and read
+   [Builtin Base Methods](Runtime-Builtin-Base-Methods).
 6. **Standard Library Sources**: These are very non-magical – just plain old
    Enso projects that get shipped with every compiler release. They live
    [in this tree](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard).
    And are tested through
-   [these projects](https://github.com/jdunkerley/enso/tree/develop/test). It also
-   makes heavy use of host interop. The Java methods used by the standard
+   [these projects](https://github.com/jdunkerley/enso/tree/develop/test). It
+   also makes heavy use of host interop. The Java methods used by the standard
    library are located in
    [this directory](https://github.com/jdunkerley/enso/tree/develop/std-bits).
 7. **Microbenchmarks**: There are some microbenchmarks for tiny Enso programs
    for basic language constructs. They are located in
    [this directory](https://github.com/jdunkerley/enso/tree/develop/engine/runtime-benchmarks).
-   They can be run through `sbt runtime-benchmarks/bench`. Each run will
-   generate (or append to) the `bench-report.xml` file. See
-   [Benchmarks](Infrastructure-Benchmarks) for more information about the
-   benchmarking infrastructure.
-   [Enso Language Support](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)).
+   They can be run through `sbt runtime-benchmarks/bench` (all of them) or
+   `sbt "runtime-benchmarks/benchOnly <name>"` (one); both build the engine
+   distribution first. Each run will generate (or append to) the
+   `bench-report.xml` file. See [Benchmarks](Infrastructure-Benchmarks) for more
+   information about the benchmarking infrastructure.
 8. **Tests**: There are scalatests that comprehensively test all of the language
    semantics and compiler passes. These are run with
    `sbt runtime-integration-tests/test`. For newer functionalities, we prefer
-   adding tests to the `Tests` project in the standard library test. At this
-   point, Enso is mature enough to self-test.
+   adding tests to the standard library test projects in `test/` (such as
+   `Base_Tests`). At this point, Enso is mature enough to self-test.
 
 ### Language Server
 
-Talk to Dmitry! He's the main maintainer of this part.
+Start with
+[`engine/language-server/CLAUDE.md`](https://github.com/jdunkerley/enso/blob/develop/engine/language-server/CLAUDE.md)
+and the [Language Server](Language-Server) pages. How requests reach the runtime
+is described in [Execution Server Flow](Runtime-Execution-Server-Flow).

@@ -1,7 +1,10 @@
 # Demand Analysis
 
 Demand analysis is the process of deciding when to compute the value of a
-suspended computation in a language which supports suspended computation.
+suspended computation in a language which supports suspended computation. It is
+implemented by the
+[`DemandAnalysis`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-compiler/src/main/scala/org/enso/compiler/pass/analyse/DemandAnalysis.scala)
+compiler pass.
 
 ## Determining When To Force
 
@@ -46,10 +49,16 @@ for (node <- ir):
             node = force(node)
 ```
 
+In the pass, a "usage" is a name that resolves to a local definition in the
+alias analysis graph; such names are wrapped in an `Application.Force` node
+unless they appear inside a call argument.
+
 This, however, is not entirely sufficient to support codegen. At the time of
 generating truffle code, we want to know whether a given usage in an argument to
 a function application needs to be wrapped in a suspension or left alone (as is
 the case for a suspended term passed to a function).
 
-To this end, we instead explicitly mark the arguments to the application with
-whether or not they should be suspended during codegen.
+This decision is made during code generation, in `IrToTruffle`, rather than by
+marking the IR: each call argument is compiled into a thunk (a `CreateThunkNode`
+over its own `ClosureRootNode`), except a bare name or a text or number literal,
+which is passed as it is unless it carries a type check.

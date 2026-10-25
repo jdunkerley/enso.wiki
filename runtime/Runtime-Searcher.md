@@ -2,15 +2,14 @@
 
 The language auto-completion feature requires an ability to search the codebase
 using different search criteria. This document describes the Searcher module,
-which consists of the suggestions database and the ranking algorithm for
-ordering the results.
+which consists of the suggestions database kept by the language server, and
+where the ranking of results happens.
 
 ## Suggestions Database
 
-Suggestions database holds entries for fulfilling the auto-completion requests
-with additional indexes used to answer the different search criteria. The
-database is populated partially by analyzing the sources and enriched with the
-extra information from the runtime.
+Suggestions database holds entries for fulfilling the auto-completion requests.
+The database is populated by analyzing the sources of the project and of the
+libraries it loads.
 
 API data types for the suggestions database are specified in the
 [Language Server Message Specification](Language-Server-Protocol-Language-Server)
@@ -18,75 +17,37 @@ document.
 
 ### Database Structure
 
-Implementation utilizes the SQLite database.
+The repository interface is the `SuggestionsRepo` trait in
+[`lib/scala/searcher`](https://github.com/jdunkerley/enso/tree/develop/lib/scala/searcher/src/main/scala/org/enso/searcher),
+and its only implementation is `InMemorySuggestionsRepo`, which the language
+server creates at startup (`MainModule`). It is an in-memory map from a numeric
+suggestion id to a `Suggestion`, plus a version number that increases on every
+change. Nothing is written to disk, so the database is rebuilt every time the
+language server starts.
 
-Database is created per project and the database file stored in the project
-directory. That way the index can be preserved between the IDE restarts.
+Suggestions are the `org.enso.polyglot.Suggestion` types from `polyglot-api`.
+Their kinds are:
 
-#### Suggestions Table
+| Kind          | What it is                           |
+| ------------- | ------------------------------------ |
+| `Module`      | a module                             |
+| `Type`        | a type definition                    |
+| `Constructor` | a type's constructor                 |
+| `Getter`      | a field getter generated for a type  |
+| `Method`      | a method defined in a module or type |
+| `Conversion`  | a `from` conversion method           |
+| `Function`    | a function defined in a local scope  |
+| `Local`       | a local binding                      |
 
-Suggestions table stores suggestion entries.
+Each entry carries its module, name, arguments (name, type, whether it is
+suspended, and its default value if it has one), return type and documentation.
+Methods and constructors also carry their annotations, and functions and locals
+the scope where they are defined.
 
-| Column               | Type      | Description                                                         |
-| -------------------- | --------- | ------------------------------------------------------------------- |
-| `id`                 | `INTEGER` | the unique identifier                                               |
-| `externalId`         | `UUID`    | the external id from the IR                                         |
-| `kind`               | `INTEGER` | the type of suggestion entry, i.e. Atom, Method, Function, or Local |
-| `module`             | `TEXT`    | the module name                                                     |
-| `name`               | `TEXT`    | the suggestion name                                                 |
-| `self_type`          | `TEXT`    | the self type of the Method                                         |
-| `return_type`        | `TEXT`    | the return type of the entry                                        |
-| `scope_start`        | `INTEGER` | the start position of the definition scope                          |
-| `scope_end`          | `INTEGER` | the end position of the definition scope                            |
-| `documentation`      | `TEXT`    | the documentation string                                            |
-| `documentation_html` | `TEXT`    | the documentation string rendered as HTML                           |
-
-#### Arguments Table
-
-Arguments table stores all suggestion arguments with `suggestion_id` foreign
-key.
-
-| Column          | Type      | Description                                                     |
-| --------------- | --------- | --------------------------------------------------------------- |
-| `id`            | `INTEGER` | the unique identifier                                           |
-| `suggestion_id` | `INTEGER` | the suggestion key this argument relates to                     |
-| `index`         | `INTEGER` | the argument position in the arguments list                     |
-| `name`          | `TEXT`    | the argument name                                               |
-| `type`          | `TEXT`    | the argument type; const 'Any' is used to specify generic types |
-| `is_suspended`  | `INTEGER` | indicates whether the argument is lazy                          |
-| `has_defult`    | `INTEGER` | indicates whether the argument has default value                |
-| `default_value` | `TEXT`    | the optional default value                                      |
-
-#### Suggestions Version Table
-
-Versions table has a single row with the current database version. The version
-is updated on every change in the suggestions table.
-
-| Column | Type      | Description                                                     |
-| ------ | --------- | --------------------------------------------------------------- |
-| `id`   | `INTEGER` | the unique identifier representing the currend database version |
-
-#### Schema Version Table
-
-Schema version table has a single row with the current database schema version.
-It is used during the application startup to check that the database schema is
-up to date with the application version.
-
-| Column | Type      | Description                                                        |
-| ------ | --------- | ------------------------------------------------------------------ |
-| `id`   | `INTEGER` | unique identifier representing the currend database schema version |
-
-#### Suggestions Order Table
-
-Suggestions order table stores the order of the module-level entries in the
-source file. `suggestion_id` column is a foreign key that refers to the `id`
-primary key in the Suggestions table.
-
-| Column          | Type      | Description                              |
-| --------------- | --------- | ---------------------------------------- |
-| `suggestion_id` | `INTEGER` | the unique identifier of a suggestion    |
-| `prev_id`       | `INTEGER` | the suggestion that goes before this one |
-| `next_id`       | `INTEGER` | the suggestion that goes after this one  |
+The repository supports reading all entries (`getAll`), inserting entries,
+applying a tree of updates for a module (`applyTree`), applying actions such as
+removing a module's entries (`applyActions`, `removeModules`), and clearing it
+(`clean`).
 
 ### Static Analysis
 
@@ -95,127 +56,114 @@ parsed from the source.
 
 Language constructs for suggestions database extracted from the `IR`:
 
-- Atoms
-- Methods
+- Modules
+- Types and their constructors and getters
+- Methods and conversions
 - Functions
 - Local assignments
 - Documentation
 
 In addition, it holds the locality information for each entry. Locality
-information specifies the scope where the node was defined, which is used in the
-results [ranking](#results-ranking) algorithm.
+information specifies the scope where the node was defined.
 
-### Runtime Inspection
+### Library Suggestions
 
-The `IR` is missing information about the types. Runtime instrumentation is used
-to capture the types and refine the database entries.
-
-Information for suggestions database gathered in runtime:
-
-- Types
-
-### Search Indexes
-
-The database allows searching the entries by the following criteria, applying
-the [ranking](#results-ranking) algorithm:
-
-- name
-- type
-- documentation text
-- documentation tags
+Suggestions for the libraries a project loads are not built from their sources
+each time. When a library is loaded, the runtime schedules a
+`DeserializeLibrarySuggestionsJob`, which reads the library's suggestions cache
+(`SuggestionsCache`, see [IR Caching](Runtime-IR-Caching)) and sends all its
+entries to the language server in one notification. If the library has no cache,
+the job schedules an `AnalyzeLibraryModuleJob` to build the suggestions from the
+library's modules instead.
 
 ## Results Ranking
 
-The search result has an intrinsic ranking based on the scope and the type.
+The language server does not search or rank suggestions. The client fetches the
+whole database (`search/getSuggestionsDatabase`) and then follows the
+`search/suggestionsDatabaseUpdates` notifications. Filtering and ranking happen
+in the GUI's component browser, in
+[`filtering.ts`](https://github.com/jdunkerley/enso/blob/develop/app/gui/src/project-view/components/ComponentBrowser/filtering.ts)
+and
+[`component.ts`](https://github.com/jdunkerley/enso/blob/develop/app/gui/src/project-view/components/ComponentBrowser/component.ts).
 
 ### Scope
 
-The results from the local scope have the highest rank in the search result. As
-the scope becomes wider, the rank decreases.
-
-```ruby
-const_x = 42
-
-main =
-    x1 = 0
-    foo x =
-        x2 = x + 1
-        calculate #
-```
-
-For example, when completing the argument of `calculate: Number -> Number`
-function, the search results will have the order of: `x2` > `x1` > `const_x`.
+Matches are scored by how the typed pattern matches an entry: a match on the
+first word of the name ranks above a match on a later word, which ranks above a
+match on initials. Inexact matches, matches on an alias, and matches on the
+owner's name only are penalised.
 
 ### Type
 
-Suggestions based on the type are selected by matching with the string runtime
-type representation.
+When the component browser is opened for a value, entries whose `self` type
+differs from the value's type get a small penalty. Ties are broken by group,
+then by putting modules last, then by defining module.
 
 ## Implementation
 
 The searcher primarily consists of:
 
-- Suggestions database that stores suggestion entries and SHA hashes of the
-  opened file contents.
-- Search requests handler that serves search and capability requests, and
-  listens to the notifications from the runtime.
-- Suggestion builder (aka _indexer_) that extracts suggestion entries from `IR`
-  in compile time.
+- Suggestions database that stores suggestion entries.
+- Search requests handler (`SuggestionsHandler`) that serves the database and
+  capability requests, and listens to the notifications from the runtime.
+- Suggestion builder (aka _indexer_, `SuggestionBuilder` in
+  `runtime-suggestions`) that extracts suggestion entries from `IR` in compile
+  time.
 
 ```
 
                                   +--------------------------------+
-                                  |         SuggestionsDB          |
+                                  |   SuggestionsRepo (in memory)  |
                                   +-----------------+--------------+
-                                  |         SuggestionsRepo        |
-                                  +----+------------+---------+----+
-                                       ^                      ^
-                                       |                      |
-            Capability,Search          v                      v
- +--------+      Request     +---------+----------+        +--+------------------+
- | Client +<---------------->+ SuggestionsHandler |        | CollaborativeBuffer |
- +--------+ Database Update  +---------+----------+        +-------------------+-+
-            Notifications              ^                  OpenFileNotification |
-                                       |                  (isIndexed)          |
-                                       |                                       v
-                             +---------+---------------------------------------+-------+
-                             |                   RuntimeConnector                      |
-                             +----+----------+---------------------------------+-------+
-                                  ^          ^                                 |
-        ExpressionValuesComputed  |          |  SuggestionsDBUpdate            |
-                                  |          |                                 |
-               +------------------+--+    +--+----------------+                |
-               | ExecutionInstrument |    | EnsureCompiledJob |           +----+------+
-               +---------------------+    +-------------------+           |  Module   |
-                                          |                   | (re)index +-----------+
-                                          | SuggestionBuilder +-----------+ isIndexed |
-                                          |                   |           +-----------+
-                                          +-------------------+
+                                                    ^
+                                                    |
+            Capability, Database   +----------------+---+
+ +--------+      Request           |                    |
+ | Client +<---------------------->+ SuggestionsHandler |
+ +--------+ Database Update        |                    |
+            Notifications          +---------+----------+
+                                             ^
+                                             |
+                             +---------------+-----------------+
+                             |          RuntimeConnector       |
+                             +-------+---------------+---------+
+                                     ^               ^
+        SuggestionsDatabaseModule-   |               |  SuggestionsDatabase-
+        UpdateNotification           |               |  SuggestionsLoadedNotification
+                         +-----------+------+   +----+-----------------------------+
+                         | AnalyzeModuleJob |   | DeserializeLibrarySuggestionsJob |
+                         +-----------+------+   +----------------------------------+
+                                     ^
+                                     | (after compiling a module)
+                         +-----------+-------+
+                         | EnsureCompiledJob |
+                         +-------------------+
 
 ```
 
 ### Indexing
 
 Indexing is a process of extracting suggestions information from the `IR`. To
-keep the index in the consistent state, the language server tracks SHA versions
-of all opened files in the suggestions database.
+keep the index in the consistent state, the runtime tracks whether each module
+has been indexed (`ModuleIndexing`).
 
-- When the user opens a file, we compare its SHA hash with the saved digest. If
-  they don't match, we mark the file for re-index by setting the corresponding
-  flag in the OpenFile notification sent to the runtime. On receive, the runtime
-  marks the module as not indexed.
-- When the file is compiled, we check the indexed flag on the module. If the
-  module has not been indexed yet, we send all suggestions extracted from the IR
-  as a ReIndexed update to the language server. If the module has been indexed,
-  we only send suggestions that have been affected by the recent edits as a
-  Database update.
-- When the language server receives ReIndexed update, it removes all suggestions
-  related to this module, applies newly received updates, and sends a combined
-  update of removed and added entries to the subscribed users. When the language
-  server receives a regular Database update, it applies the update on the
-  database and sends the appropriate updates to the subscribers.
+- When a module is compiled, `EnsureCompiledJob` schedules an `AnalyzeModuleJob`
+  in the background. If the module has not been indexed yet, the job sends all
+  suggestions extracted from the IR, with a `Clean` action for the module, so
+  that the language server replaces the module's previous entries. If the module
+  has been indexed, it sends only the difference between the suggestions before
+  and after the recent edits.
+- When the language server receives such an update, it applies it on the
+  database and sends the appropriate updates to the subscribed clients.
+- When a client asks for the database (`search/getSuggestionsDatabase`), the
+  language server answers with an empty database, marks every module as not
+  indexed in the runtime (`InvalidateModulesIndexRequest`), and the entries then
+  arrive as updates. Renaming the project also marks its modules as not indexed.
 - When the user deletes a file, we remove all entries with the corresponding
   module from the database and update the users.
+
+Background jobs, including indexing, are held back until the language server
+sends `StartBackgroundProcessing`.
 
 ### Suggestion Builder
 
@@ -226,21 +174,18 @@ relative to a line used in the rest of the project.
 
 ### Runtime Instrumentation
 
-Apart from the type ascriptions, we can only get the return types of expressions
-in runtime. On the module execution, the language server listens to the
-`ExpressionValuesComputed` notifications sent from the runtime, which contain
-the external id and the actual return type. Then the language server uses
-external id as a key to update return types in the database.
+The suggestions database is not refined with runtime types. The types of
+computed values reach the client separately, as expression updates of the
+execution context (see [Execution Server Flow](Runtime-Execution-Server-Flow)).
 
 ### Search Requests
 
-The search request handler has direct access to the database. The completion
-request is more complicated then others. To query the database, it needs to
-convert the requested file path to the module name. To do this, on startup, the
-language server loads the package definition from the root directory and obtains
-the project name. Then, having the project name and the root directory path, it
-can recover the module name from the requested file path.
+The request handler has direct access to the database. To resolve file paths to
+module names (for example when a file is deleted), on startup the language
+server loads the package definition from the root directory and obtains the
+project name. Then, having the project name and the root directory path, it can
+recover the module name from a file path.
 
 The project name can be changed with the refactoring `renameProject` command. To
-cover this case, the request handler listens to the `ProjectNameChanged` event
+cover this case, the request handler listens to the `ProjectNameUpdated` event
 and updates the project name accordingly.
