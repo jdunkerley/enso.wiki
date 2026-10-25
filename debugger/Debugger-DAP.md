@@ -6,7 +6,15 @@ protocol for VSCode and as such, works only via VSCode. To start Enso with DAP
 server waiting for a client to attach, launch enso via:
 
 ```
-env JAVA_TOOL_OPTIONS='-Dpolyglot.dap' ./built-distribution/enso-engine-*/enso-*/bin/enso --run *.enso
+env JAVA_TOOL_OPTIONS='-Dpolyglot.dap' ./built-distribution/enso-engine-*/enso-*/bin/enso --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
+```
+
+`JAVA_TOOL_OPTIONS` only reaches a runner that starts a JVM. The runner's own
+`--vm.D` option sets the same property and works for the native image runner
+too:
+
+```
+./built-distribution/enso-engine-*/enso-*/bin/enso --vm.D=polyglot.dap=4711 --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
 ```
 
 Once DAP server is started and ready for a client to be attached, the following
@@ -19,13 +27,10 @@ output will be printed:
 There is a
 [Launch configuration](https://code.visualstudio.com/docs/editor/debugging#_launch-configurations)
 in the repository in
-[.vscode/launch.json](https://github.com/jdunkerley/enso/blob/a123cd0d9f4b04d05aae7a5231efba554062188f/.vscode/launch.json#L13-L16)
-with name `Debug Adapter Protocol`, you can start debugging via
+[.vscode/launch.json](https://github.com/jdunkerley/enso/blob/develop/.vscode/launch.json)
+named `Debug Adapter Protocol`, which attaches to port 4711. You can start
+debugging via
 [Run and Debug view](https://code.visualstudio.com/docs/editor/debugging#_run-and-debug-view)
-by selecting the `Debug adapter protocol` configuration and pressing play:
-![image](https://github.com/enso-org/enso/assets/14013887/7f15abfd-b4fa-45d3-a100-142c465b6444)
-
-Another screenshot showing the DAP in action:
-![image](https://github.com/enso-org/enso/assets/14013887/41dd8b80-dbac-4a11-b3e2-97c99e42c507)
+by selecting the `Debug Adapter Protocol` configuration and pressing play.
 
 Note that the port 4711 is the default port for DAP.

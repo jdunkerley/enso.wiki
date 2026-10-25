@@ -5,99 +5,59 @@ for usability, as users can write very flexible code that still plays nicely
 with the GUI.
 
 The current implementation of Enso supports single dispatch (dispatch purely on
-the type of `self`) when calling function. When calling (binary) operators Enso
+the type of `self`) when calling a method. When calling (binary) operators Enso
 may perform more complicated dispatch when searching for the right operator
 implementation to invoke.
 
-Another page related to [dispatch](Semantics-Dispatch) exists.
+Only methods are dispatched. A name bound in a local scope, such as a local
+function or a lambda, is called directly. Module-level methods are methods on
+the module's associated type (see [terminology](#method-invocation)), so they
+are dispatched like any other method.
+[Types-in-Practice](Types-in-Practice#method-dispatch) has a short summary.
 
-## Specificity
+## Method Lookup
 
-In order to determine which of the potential dispatch candidates is the correct
-one to select, the compiler needs to have a notion of _specificity_, which is
-effectively an algorithm for determining which candidate is more specific than
-another.
+The compiler selects nothing. The method to invoke is _selected at runtime_,
+from the runtime type of the receiver. For `x.f`, the runtime takes the type of
+`x` and then each of its parents up to `Any`. For each of those types it
+searches, in order:
 
-> [!WARNING]
-> Static compiler selects nothing. The right method to invoke is
-> _selected in the runtime_.
->
-> - Always prefer a member function for both `x.f y` and `f y x` notations.
-> - Only member functions, current module's functions, and imported functions
->   are considered to be in scope. Local variable `f` could not be used in the
->   `x.f y` syntax.
-> - Selecting the matching function:
->   1. Look up the member function. If it exists, select it.
->   2. If not, find all functions with the matching name in the current module
->      and all directly imported modules. These functions are the _candidates_.
->   3. Eliminate any candidate `X` for which there is another candidate `Y`
->      whose `this` argument type is strictly more specific. That is, `Y` this
->      type is a substitution of `X` this type but not vice versa.
->   4. If not all of the remaining candidates have the same this type, the
->      search fails.
->   5. Eliminate any candidate `X` for which there is another candidate `Y`
->      which type signature is strictly more specific. That is, `Y` type
->      signature is a substitution of `X` type signature.
->   6. If exactly one candidate remains, select it. Otherwise, the search fails.
+1. the module that defines the type;
+2. the module containing the call;
+3. the modules the calling module imports, including what they re-export. When
+   several imports define the method, the first one wins.
 
-The runtime system of Enso identifies the type of a value in `obj.method_name`
-invocation. It checks the _table of virtual methods_ for given type and finds
-proper implementation of `method_name` to invoke. Should there be no method of
-given name in the value's type (or its supertypes like `Any`) to invoke, a
-`No_Such_Method` panic is raised.
+The first definition found is invoked. Should there be no method of the given
+name on the value's type or its parents, a `No_Such_Method` panic is raised.
+
+This logic is in `lookupMethodDefinition` in
+[`MethodResolutionAlgorithm`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-compiler/src/main/java/org/enso/compiler/common/MethodResolutionAlgorithm.java).
+The runtime (`ModuleScope`) and the static type checker (`MethodTypeResolver`)
+both use it, so they agree. Because the defining module is searched first, an
+extension method defined elsewhere cannot replace a method defined alongside
+its type.
 
 There is a special dispatch for
-[broken values & warnings](Semantics-Errors).
+[broken values & warnings](Semantics-Errors). A method called on a dataflow
+error runs only if it is defined on the `Error` type, and otherwise returns the
+error. A method called on a value with warnings runs on the value without them,
+and the result gets the warnings back; `Warning` methods such as
+`remove_warnings` are found first unless the value's own type defines one of
+that name.
 
 ## Multiple Dispatch
 
-Multiple dispatch is currently used for
-[binary operators](Syntax-Functions#type-ascriptions-and-operator-resolution).
+General multiple dispatch is not implemented: the arguments other than `self`
+never take part in choosing a method. Two places look at a second type:
 
-Multiple dispatch is also used on `from` conversions, because in expression
-`T.from x` the function to use is based on both `T` and `x`.
-
-> [!WARNING]
-> Supporting general _multiple dispatch is unlikely_
->
-> Supporting it for general functions remains an open question as to whether we
-> want to support proper multiple dispatch in Enso. Multiple dispatch refers to
-> the dynamic dispatch target being determined based not only on the type of the
-> `this` argument, but the types of the other arguments to the function.
->
-> To do multiple dispatch properly, it is very important to get a rigorous
-> specification of the specificity algorithm. It must account for:
->
-> - The typeset subsumption relationship.
-> - The ordering of arguments.
-> - How to handle defaulted and lazy arguments.
-> - Constraints in types. This means that for two candidates `f` and `g`, being
->   dispatched on a type `t` with constraint `c`, the more specific candidate is
->   the one that explicitly matches the constraints. An example follows:
->
-> ```ruby
->   type HasName
->     name : String
->
->   greet : t -> Nothing in IO
->   greet _ = print "I have no name!"
->
->   greet : (t : HasName) -> Nothing in IO
->   greet t = print 'Hi, my name is `t.name`!'
->
->   type Person
->     Pers (name : String)
->
->   main =
->     p1 = Person.Pers "Joe"
->     greet p1 # Hi, my name is Joe!
->     greet 7  # I have no name
-> ```
->
-> Here, because `Person` conforms to the `HasName` interface, the second `greet`
-> implementation is chosen because the constraints make it more specific.
-
-TODO: Remove this section?
+- **Binary operators.** If the `that` argument of an operator fails the
+  operator's type check, the runtime tries to convert `self` to the type of
+  `that` and calls that type's operator instead
+  ([`BinaryOperatorNode.java`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime/src/main/java/org/enso/interpreter/node/BinaryOperatorNode.java)).
+  This is how `1 + (dec 2)` can return a `Decimal`.
+- **Conversions.** In `T.from x`, the conversion is chosen by both `T` and the
+  type of `x`, as described in
+  [Types-in-Practice](Types-in-Practice#conversions).
 
 ## Resolving Clashes on `Any`
 
@@ -105,13 +65,13 @@ Special attention must be paid to `Any` and its methods and extension methods.
 `Any` is a super type of all objects in Enso. As such the methods available on
 `Any` are also available on every object - including special objects like those
 representing `type` and holding its _static methods_ (discussed at
-[types page](Types-Overview) as well).
+[Types-in-Practice](Types-in-Practice#type-definitions) as well).
 
 There is a `to_text` _instance method_ defined on `Any` - what does it mean when
-one calls `Integer.to_text`? Should it by treated as:
+one calls `Integer.to_text`? Should it be treated as:
 
 ```ruby
-Any.to_text Integer # yields Integer text
+Any.to_text self=Integer # yields Integer text
 ```
 
 or should be a static reference to `Integer.to_text` method without providing
@@ -164,7 +124,7 @@ primarily as a _container for module (static) methods_.
 - **static method invocation** is a method invocation with `self` named argument
   provided.
   - Note that `self=expression` does not have to be specified as the first
-    argument, but is is a good convention to do so.
+    argument, but it is a good convention to do so.
   - Note that with this requirement, we essentially define a special syntax for
     _static method invocation_.
 - **instance method invocation** is every method invocation that is not
@@ -259,7 +219,7 @@ definition in its _symbol table_:
 
 - 3.1. `symbol` is a method in Receiver's type (or its parent type) symbol
   table.
-- 3.2. Such method is treated as if it's first argument is named `self` and has
+- 3.2. Such method is treated as if its first argument is named `self` and has
   the preapplied value of `Receiver`. In other words, the method invocation is
   equivalent to the `method self=Receiver` expression.
 
@@ -281,22 +241,25 @@ invocation expression: `Receiver.symbol self=receiver`.
 5. **Invoke the method with the provided self argument**:
 
 - 5.1. Method was found on `Receiver` or its parent type.
-- 5.2. Treat the method as if it's first parameter is named `self` and has no
+- 5.2. Treat the method as if its first parameter is named `self` and has no
   default value.
 - 5.3. Bind the `receiver` expression to `self` parameter.
 
 ### Lexical scope lookup
 
 - If `symbol` is defined in the current lexical scope, select it and stop.
-- Iterate parent scopes: from the current lexical scope, up until this module
-  scope. If `symbol` is defined in the scope, select it and stop.
-- Look for the `symbol` in all transitively imported modules (in DFS?). If
-  `symbol` is defined in any of the modules, select it and stop.
-- Raise `Name_Not_Found` panic and stop.
+- Iterate parent scopes: from the current lexical scope, up until the method
+  body. If `symbol` is defined in the scope, select it and stop.
+- Otherwise the compiler resolves `symbol` against the current module and its
+  imports (see [Semantics-Modules](Semantics-Modules#referent-name-resolution)).
+  A method found this way is called on the module that defines it.
+- If nothing defines `symbol`, compilation reports
+  ``The name `symbol` could not be found``, and running that code panics with a
+  `Compile_Error`.
 
 ## Examples
 
-```
+```ruby
 @Builtin_Type
 type Any
     to_text self = "???"
@@ -339,8 +302,11 @@ Evaluation of `My_Type.method self=obj 41`:
 Evaluation of `Any.to_text obj`:
 
 - Receiver type is determined as `Any.type` (1.1)
-- There is no `Any.type.to_text` method (2.3)
-- Raise `No_Such_Method` panic.
+- `to_text` is found in `Any` symbol table (2.2)
+  - `Any` is parent of `Any.type`.
+- method is executed as `Any.to_text self=Any` (3.2), and the extra argument
+  `obj` is applied to its result
+- Raise `Not_Invokable` panic.
 
 ### Example (e)
 

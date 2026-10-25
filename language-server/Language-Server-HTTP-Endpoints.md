@@ -1,7 +1,13 @@
 # Language Server HTTP Endpoints
 
-Language server exposes a number of HTTP endpoints on the same socket as the
-JSONRPC protocol.
+Language server exposes a number of HTTP endpoints on the port given by
+`--rpc-port`, and on `--secure-rpc-port` over HTTPS when that is set. The
+JSON-RPC protocol itself does not use this port: it travels through the ydoc
+server (see
+[Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture)).
+The [project manager](Project-Manager-Shim) polls `/_health` to know when a
+project's engine is up, and calls `/refactoring/renameProject` when a running
+project is renamed.
 
 ## `/_health`
 
@@ -9,8 +15,7 @@ HTTP endpoint that provides basic health checking capabilities.
 
 ### `GET | HEAD`
 
-Returns `200 OK` when the server is started and `500 Internal Server Error`
-otherwise.
+Returns `200 OK` as soon as the HTTP server is listening.
 
 #### Request
 
@@ -25,7 +30,6 @@ otherwise.
 
 ```text
 < HTTP/1.1 200 OK
-< Server: akka-http/10.2.0-RC1
 < Date: Fri, 09 Jul 2021 15:16:16 GMT
 < Content-Type: text/plain; charset=UTF-8
 < Content-Length: 2
@@ -55,7 +59,6 @@ otherwise.
 
 ```text
 < HTTP/1.1 200 OK
-< Server: akka-http/10.2.0-RC1
 < Date: Fri, 09 Jul 2021 15:30:53 GMT
 < Content-Type: text/plain; charset=UTF-8
 < Content-Length: 2
@@ -85,7 +88,6 @@ Checks if all the server subsystems are functioning and returns `200 OK` or
 
 ```text
 < HTTP/1.1 200 OK
-< Server: akka-http/10.2.0-RC1
 < Date: Fri, 09 Jul 2021 15:35:43 GMT
 < Content-Type: text/plain; charset=UTF-8
 < Content-Length: 2
@@ -114,7 +116,6 @@ Return the amount of time the language server is idle.
 
 ```text
 < HTTP/1.1 200 OK
-< Server: akka-http/10.2.0-RC1
 < Date: Fri, 09 Jul 2021 15:44:51 GMT
 < Content-Type: application/json
 < Content-Length: 21
@@ -143,10 +144,43 @@ Reset the idle time of the language server.
 
 ```text
 < HTTP/1.1 200 OK
-< Server: akka-http/10.2.0-RC1
 < Date: Mon, 09 Aug 2021 15:37:27 GMT
 < Content-Type: text/plain; charset=UTF-8
 < Content-Length: 2
 <
 OK
+```
+
+## `/refactoring/renameProject`
+
+Renames the project in the running engine. It runs the
+[`refactoring/renameProject`](Language-Server-Protocol-Language-Server#refactoringrenameproject)
+request with the project's namespace and its old and new normalized names. The
+project manager updates the project's metadata itself, and renames its directory
+once the engine has stopped.
+
+### `POST`
+
+The body is the request's parameters as JSON. Returns `200 OK` with
+`{"status":"success"}`, `400 Bad Request` with `{"error":"<message>"}` when the
+body cannot be parsed or the rename fails, and `500 Internal Server Error` with
+`{"error":"Not initialized"}` before the server is ready.
+
+#### Request
+
+```text
+> POST /refactoring/renameProject HTTP/1.1
+> Host: localhost:60339
+> Content-Type: application/json
+>
+{"namespace":"local","oldName":"Old_Name","newName":"New_Name"}
+```
+
+#### Response
+
+```text
+< HTTP/1.1 200 OK
+< Content-Type: text/plain; charset=UTF-8
+<
+{"status":"success"}
 ```

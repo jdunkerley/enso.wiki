@@ -12,13 +12,13 @@ the behavior of this system, as well as important notes regarding its use.
 ## Basic Usage
 
 A new managed resource is created by calling the
-`Managed_Resource.register resource finalizer` method. The `resource` is the
-object being finalized and `finalizer` is a one-argument function that will be
-passed the `resource` upon finalization. this call returns an object wrapping
-the original resource. The underlying resource will be finalized as soon as the
-_returned wrapper_ is garbage collected. It is therefore crucial to stop using
-`resource` right after the call, as it may be finalized at any point after this
-call.
+`Managed_Resource.register resource finalizer system_finalization_allowed=False`
+method. The `resource` is the object being finalized and `finalizer` is a
+one-argument function that will be passed the `resource` upon finalization. This
+call returns an object wrapping the original resource. The underlying resource
+will be finalized as soon as the _returned wrapper_ is garbage collected. It is
+therefore crucial to stop using `resource` right after the call, as it may be
+finalized at any point after this call.
 
 > #### Important
 >
@@ -28,8 +28,9 @@ call.
 > `res = Managed_Resource.register object (o -> o.close)`, the `finalizer`
 > closes over the value of `res`, preventing it from being garbage collected.
 > The same limitation concerns the underscore-lambda syntax, as `_.close` is
-> equivalent to `o -> o.close`. The finalizer should be a (possibly curried)
-> call to a function defined outside of the lexical scope of the
+> equivalent to `o -> o.close`. (Here `close` is a method of the underlying
+> object, not of `Managed_Resource`.) The finalizer should be a (possibly
+> curried) call to a function defined outside of the lexical scope of the
 > `Managed_Resource.register` call.
 
 To perform operations on the underlying resource, use the
@@ -40,16 +41,29 @@ the object passed to `action` is not stored and is not used past the return of
 `action`. This means in particular that it is unsafe to give another thread a
 reference to that object, if the thread remains alive past the return of
 `action`. If such an operation is necessary, the other thread should call `with`
-itself, using a reference to the original manged resource.
+itself, using a reference to the original managed resource. If the resource has
+already been finalized, `action` receives a dataflow error with an
+`Uninitialized_State` payload instead of the object;
+`<managed-resource>.has_been_finalized` tells the two cases apart.
 
-A managed resource can be closed manually, using `<managed-resource>.close`. The
-underlying object is then finalized immediately.
+A managed resource can be finalized manually, using
+`<managed-resource>.finalize`. The underlying object is then finalized
+immediately, even if it is still reachable.
 
-The finalization of a resource can be aborted using
-`Managed_Resource.take resource`. This call will abort any automatic
-finalization actions and return the original underlying object. The return value
-is no longer managed by the runtime and must either be finalized manually or
-wrapped in a new managed resource using a call to `Managed_Resource.register`.
+The third argument of `register`, `system_finalization_allowed`, lets the system
+call `finalize` itself when it decides to. Today the IDE does so when the user
+requests a reload, so passing `True` suits caches that a reload should clear.
+
+The finalization of a resource can be aborted using `<managed-resource>.take`.
+This call will abort any automatic finalization actions and return the original
+underlying object. The return value is no longer managed by the runtime and
+must either be finalized manually or wrapped in a new managed resource using a
+call to `Managed_Resource.register`.
+
+For a resource that should live only for the duration of one computation, use
+`Managed_Resource.bracket constructor destructor action`. It acquires the
+resource, runs `action` on it, and runs `destructor` afterwards, even if
+`action` panics.
 
 ## Semantics and Guarantees
 

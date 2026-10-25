@@ -227,8 +227,7 @@ There is one local user and session (`makeLocalSession` in
   for every route.
 - [Infrastructure-Ydoc](Infrastructure-Ydoc): the ydoc server inside the engine.
 - [Language-Server](Language-Server): the language server and its protocol
-  pages. Note that
-  [Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture)
-  is marked out of date and still describes the old design.
+  pages; start with
+  [Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture).
 - [Project-Manager-Shim](Project-Manager-Shim) and
   [Local-Secrets](Local-Secrets).

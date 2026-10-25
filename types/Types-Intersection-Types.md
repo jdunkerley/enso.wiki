@@ -1,14 +1,14 @@
 # Intersection Types
 
-Intersection types play an important role in Enso
-[type hierarchy](Types-Hierarchy) and its visual representation. Having a value
-that can play _multiple roles_ at once is essential for smooth _live
-programming_ manipulation of such a value.
+Intersection types play an important role in Enso's type system and its visual
+representation. [Types-in-Practice](Types-in-Practice#intersection-types) has a
+short summary. Having a value that can play _multiple roles_ at once is
+essential for smooth _live programming_ manipulation of such a value.
 
-Intersections types are created with the use of
-[`&` operator](Types-Hierarchy#typeset-operators). In an attempt to represent
-`Complex` numbers (with real and imaginary component) one may decide to create a
-type that is both `Complex` and `Float` when the imaginary part is `0`:
+Intersection types are created with the use of the `&` operator in a type
+ascription. In an attempt to represent `Complex` numbers (with real and
+imaginary component) one may decide to create a type that is both `Complex` and
+`Float` when the imaginary part is `0`:
 
 ```ruby
 type Complex
@@ -55,11 +55,6 @@ and uses them to create all the values the _intersection type_ represents.
 > Thus it cannot be defined in the same module as `Complex` or `Float` types,
 > but instead it should be defined in a separate module that is only imported in
 > the place that will be constructing the multi-values.
-
-<!--
-Just as demonstrated at
-https://github.com/jdunkerley/enso/commit/3d8a0e1b90b20cfdfe5da8d2d3950f644a4b45b8#diff-c6ef852899778b52ce6a11ebf9564d102c273021b212a4848b7678e120776287R23
--->
 
 ### Narrowing Type Check
 
@@ -194,7 +189,7 @@ represent, any of its component types can be used for
 conversion:
 
 ```ruby
-Text.from (that:Float) = Float.to_text
+Text.from (that:Float) = that.to_text
 ```
 
 then `Complex&Float` value `cf` can be typed as `cf:Text`. The value can also be

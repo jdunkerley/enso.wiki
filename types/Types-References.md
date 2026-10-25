@@ -1,10 +1,9 @@
 # References
 
-<!-- Well, these references seem quite useful. Thanks! -->
-
-This file contains a variety of useful references for those wanting to
-understand the concepts and research that underlie Enso's type system and type
-theory.
+Background reading: a variety of references for those wanting to understand the
+concepts and research behind the original design of Enso's type system. Much of
+that design was never implemented; [Types-in-Practice](Types-in-Practice)
+describes what the engine does today.
 
 ## Intersection Types
 

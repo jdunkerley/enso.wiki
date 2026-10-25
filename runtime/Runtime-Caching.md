@@ -58,7 +58,7 @@ expressions. This is for two main reasons:
 
 - Firstly, this allows us to ensure that the cache does not cause the JVM to go
   out of memory between executions, allowing us to avoid the implementation of a
-  [memory-bounded cache](#memory-management) for now.
+  memory-bounded cache for now.
 - It also simplifies the initial implementation of weighting program components.
 
 ### Further Development of Cache Candidates
@@ -103,7 +103,7 @@ really exist.
 
 - All intermediate values will be cached.
 - Cached values will be recomputed as necessary as described in the section on
-  [initial eviction strategies](#initial-eviction-strategies).
+  initial eviction strategies.
 
 This can and _will_ recompute side-effecting computations indiscriminately, but
 we cannot initially do much better.

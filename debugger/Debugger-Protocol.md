@@ -1,86 +1,78 @@
-# Enso Debugger Protocol Message Specification
+# Enso Debugger Protocol
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+The debugger protocol is a small binary protocol between the runtime and a REPL.
+It lets the REPL evaluate expressions and list bindings in the scope where the
+program stopped. It is built on [FlatBuffers](https://flatbuffers.dev) and
+carried over a GraalVM polyglot `MessageEndpoint`, not over a socket.
 
-Binary Protocol for the Debugger is used in communication between the runtime
-and tools exploiting the REPL/debugger functionalities. It can be used to
-implement a simple REPL or add debugging capabilities to the editor.
+It is not used by the IDE or the language server. For stepping through code,
+see [Debugger-Chrome-Devtools](Debugger-Chrome-Devtools),
+[Debugger-DAP](Debugger-DAP) and
+[Debugger-Runtime-Debugging](Debugger-Runtime-Debugging).
 
-## Types
+## Where it is used
 
-There are some helper types used within the debugger's protocol. These are
-specified here.
+| Side   | Code                                                                                                                                                                                                                                                                 |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema | [`engine/polyglot-api/src/main/schema/debugger/`](https://github.com/jdunkerley/enso/tree/develop/engine/polyglot-api/src/main/schema/debugger): `message.fbs` and the files it includes                                                                           |
+| Server | The `enso-debug-server` Truffle instrument, `ReplDebuggerInstrument` in `engine/runtime-instrument-repl-debugger`, with `DebuggerMessageHandler` in `engine/runtime-instrument-common`                                                                           |
+| Client | `DebuggerSessionManagerEndpoint` and the `Debugger` helpers in `engine/polyglot-api` (`org.enso.polyglot.debugger`), driven by the runner's terminal REPL (`engine/runner`, `Repl.java`)                                                                         |
 
-### `ObjectRepr`
+The instrument registers its server at the URI `enso://debug-server`
+(`DebugServerInfo` in `engine/common`). It is enabled only when the context is
+built with `enableDebugServer`, which the runner does for `--repl`:
 
-External representation of arbitrary values returned by the REPL (internally
-these are of type `Object`).
+- `enso --repl` starts a REPL straight away. The runner evaluates a module whose
+  entry point is `Debug.breakpoint`.
+- `enso --run <file> --repl` runs the program, and opens a REPL each time
+  execution reaches `Debug.breakpoint`. Without `--repl`, `Debug.breakpoint`
+  does nothing.
 
-As these values are only used for presentation, they are represented by String.
+The runner supplies the client end through a polyglot `MessageTransport`: when
+the instrument opens `enso://debug-server`, the transport returns a
+`DebuggerSessionManagerEndpoint` wrapping the terminal REPL.
 
-```typescript
-interface ObjectRepr {
-  representation: String;
-}
-```
+sbt generates the Java classes from the schema when it compiles `polyglot-api`
+(`GenerateFlatbuffers`, which needs `flatc` at the version `flatbuffersVersion`
+in `project/Dependencies.scala`).
 
-### `StackTraceElement`
+## Session flow
 
-Represents a line of the stack trace. Corresponds to
-`java.lang.StackTraceElement`.
+1.  Execution reaches a `Debug.breakpoint` node, and the instrument sends a
+    `SessionStartNotification` to the client.
+2.  The client sends any number of `EvaluationRequest` and `ListBindingsRequest`
+    messages and handles each reply.
+3.  The client sends `SessionExitRequest`. The program resumes, and
+    `Debug.breakpoint` returns the result of the last successful evaluation, or
+    `Nothing` if there was none.
 
-```typescript
-interface StackTraceElement {
-  declaringClass: String;
-  methodName: String;
-  fileName: String;
-  lineNumber: Int;
-}
-```
-
-### `Exception`
-
-Represents an exception that may have been raised during requested execution.
-
-```typescript
-interface Exception {
-  message: String;
-  stackTrace: [StackTraceElement];
-  cause: Exception;
-}
-```
-
-### `Binding`
-
-Represents a single binding in the current scope.
-
-```typescript
-interface Binding {
-  name: String;
-  value: ObjectRepr;
-}
-```
+The whole session runs inside the client's handler for the start notification:
+that handler must not return before it has sent the exit request. A thread that
+calls `sendBinary` with the exit request never returns, as control passes back
+to the interpreter. Sessions can nest: a breakpoint hit during an evaluation
+starts a new session inside the current one.
 
 ## Messages
 
-All endpoints accept messages of type `Request` and return a `Response`. These
-messages contain unions that contain the actual payload specified for each type
-of message.
+All messages to the debugger are a `Request`, and all messages from it are a
+`Response`. Each wraps a union of the actual payloads.
 
 ```idl
 namespace org.enso.polyglot.debugger.protocol;
 
+// A mapping between payload enum and payload types sent to the debugger.
 union RequestPayload {
     EVALUATE: EvaluationRequest,
     LIST_BINDINGS: ListBindingsRequest,
     SESSION_EXIT: SessionExitRequest
 }
 
+// An envelope for messages sent to the debugger.
 table Request {
     payload: RequestPayload (required);
 }
 
+// A mapping between payload enum and payload types sent from the debugger.
 union ResponsePayload {
     EVALUATION_SUCCESS: EvaluationSuccess,
     EVALUATION_FAILURE: EvaluationFailure,
@@ -88,6 +80,7 @@ union ResponsePayload {
     SESSION_START: SessionStartNotification
 }
 
+// An envelope for messages sent from the debugger.
 table Response {
     payload: ResponsePayload (required);
 }
@@ -95,92 +88,80 @@ table Response {
 
 ### Session Start
 
-When a breakpoint is reached, the debugger sends a notification to the client
-indicating that a REPL session should be started.
-
-The whole REPL session should live inside the endpoint's function handling this
-notification. This means that this function should not return before sending the
-session exit request.
-
-#### Notification
+Sent by the debugger when execution reaches a breakpoint. The client should
+start a REPL session (`session.fbs`).
 
 ```idl
-namespace org.enso.polyglot.protocol.debugger;
-
 table SessionStartNotification {}
 ```
 
 ### Evaluation
 
-Evaluates an arbitrary expression in the current execution context.
-
-Responds with either a message with the value of successfully evaluated
-expression or a message with an exception that has been raised during
-evaluation.
-
-#### Request
+Evaluates an arbitrary Enso expression in the scope of the breakpoint. The reply
+is either the value's representation or the exception the evaluation raised
+(`evaluation.fbs`).
 
 ```idl
-namespace org.enso.polyglot.protocol.debugger;
-
-table ReplEvaluationRequest {
-  expression: String (required);
-}
-```
-
-#### Response
-
-```idl
-namespace org.enso.polyglot.protocol.debugger;
-
-table ReplEvaluationSuccess {
-  result: ObjectRepr (required);
+table EvaluationRequest {
+  expression: string (required);
 }
 
-table ReplEvaluationFailure {
-  exception: Exception (required);
+table EvaluationSuccess {
+  result: ObjectRepresentation (required);
+}
+
+table EvaluationFailure {
+  exception: ExceptionRepresentation (required);
 }
 ```
 
 ### List Bindings
 
-Lists all the bindings available in the current execution scope and sends them
-back.
-
-#### Request
+Lists all the bindings in the scope of the breakpoint (`listbindings.fbs`).
 
 ```idl
-namespace org.enso.polyglot.protocol.debugger;
+table ListBindingsRequest {}
 
-table ReplListBindingsRequest {}
-```
-
-#### Response
-
-```idl
-namespace org.enso.polyglot.protocol.debugger;
-
-table ReplListBindingsResult {
+table ListBindingsResult {
   bindings: [Binding];
+}
+
+table Binding {
+  name: string (key);
+  value: ObjectRepresentation;
 }
 ```
 
 ### Session Exit
 
-Terminates this REPL session (and resumes normal program execution).
-
-The last result of Evaluation will be returned from the instrumented node or if
-no expressions have been evaluated, unit is returned.
-
-This request must always be sent at the end of REPL session, as otherwise the
-program will never resume. It does not return any response. It is important to
-note that a thread calling `sendBinary` with this message will never return, as
-control will be passed to the interpreter.
-
-#### Request
+Ends the session and resumes the program (`session.fbs`). It has no reply.
 
 ```idl
-namespace org.enso.polyglot.protocol.debugger;
-
-table ReplExitRequest {}
+table SessionExitRequest {}
 ```
+
+## Value representations
+
+Values cross the protocol only as text, for display (`common.fbs`,
+`exception.fbs`). `StackTraceElement` mirrors `java.lang.StackTraceElement`.
+
+```idl
+table ObjectRepresentation {
+  representation: string;
+}
+
+table ExceptionRepresentation {
+  message: string;
+  stack_trace: [StackTraceElement];
+  cause: ExceptionRepresentation;
+}
+
+table StackTraceElement {
+  declaring_class: string;
+  method_name: string;
+  file_name: string;
+  line_number: int;
+}
+```
+
+All the tables are in the `org.enso.polyglot.debugger.protocol` namespace.

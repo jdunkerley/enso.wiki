@@ -27,7 +27,9 @@ sources are known to be understandable by:
 There are two ways to start JVM in a debug mode. The first one is fully
 integrated into the `sbt` build system. It builds the engine (in case there were
 any changes) and then starts the JVM in debug mode trying to attach to port
-`5005`:
+`5005`. It replaces `--debug` with `--jvm`, so the engine runs on the JVM even
+when the runner is a native image, and the JVM waits until a debugger is
+attached:
 
 ```sh
 sbt:enso> runEngineDistribution --debug --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
@@ -42,23 +44,28 @@ engine distribution:
 enso$ JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=n,address=5005 ./built-distribution/enso-engine-*/enso-*/bin/enso --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
 ```
 
-Both of the approaches launch the JVM in a _debug mode_. Once the JVM is
-started, simply attach the debugger to the JVM process at the specified port
-(usually `5005` is used).
+Both of the approaches launch the JVM in a _debug mode_ with `server=n`: the
+JVM connects to a debugger that is already listening at the specified port
+(usually `5005` is used). Start your IDE's debugger in listening mode first,
+then launch the engine.
 
 ### Attaching from VSCode
 
 First of all make sure your VSCode contains the
 [Enso supporting extension](https://marketplace.visualstudio.com/items?itemName=Enso.enso4vscode).
-Follow the [instructions provided herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md) to
-install everything that's needed.
+It is built from
+[`tools/enso4igv`](https://github.com/jdunkerley/enso/tree/develop/tools/enso4igv);
+the marketplace copy is published upstream, and this repository's
+`enso4igv.yml` workflow uploads a freshly built `.vsix` as its _VSCode
+Extension_ artifact. Follow the
+[instructions provided herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)
+to install everything that's needed.
 
 Once the
 [Enso extension](https://marketplace.visualstudio.com/items?itemName=Enso.enso4vscode)
 is installed, open the root of Enso repository as workspace and select _"Listen
-to 5005"_ debug configuration:
-
-![Listen to 5005](https://github.com/enso-org/enso/assets/26887752/1874bcb1-cf8b-4df4-92d8-e7fb57e1b17a)
+to 5005"_ debug configuration (defined in
+[`.vscode/launch.json`](https://github.com/jdunkerley/enso/blob/develop/.vscode/launch.json)).
 
 Once the connection with the Enso JVM is made, debug the Java code as usual.
 
@@ -67,24 +74,19 @@ Once the connection with the Enso JVM is made, debug the Java code as usual.
 The _Enso interpreter_ maintains a mapping between its Java code and appropriate
 _Enso Code_ internally. It shall be no problem to use that information in the
 debugger. All the mentioned IDEs (alas except IntelliJ) support such _mixed
-debugging_ of Java and Enso code.
+debugging_ of Java and Enso code at once. To do the same with the native image
+runner, see [Native Debugging](Debugger-Native-Debugging#mixed-debugging).
 
 Put a breakpoint into `.enso` file and after a while the breakpoint is hit and
 one can inspect variables, step over the _Enso statements_ and more...
 
-![Breakpoint in Enso](https://github.com/enso-org/enso/assets/26887752/54ae4126-f77a-4463-9647-4dd3a5f83526)
-
 ...as one can seamlessly switch to debugging on the Enso interpreter itself! One
 can place breakpoint into Java class like `PanicException.java` and continue
-debugging with `F5`:
-
-![Breakpoint in Java](https://github.com/enso-org/enso/assets/26887752/db3fbe4e-3bb3-4d4a-bb2a-b5039f716c85)
+debugging with `F5`.
 
 Should one ever want to jump back from Java to Enso one can use the _"Pause in
 GraalVM Script"_ action. Select it and continue with `F5` - as soon as the code
-reaches a statement in Enso, it stops:
-
-![Pause in GraalVM](https://github.com/enso-org/enso/assets/26887752/98eb0bb7-48c2-4208-9d9a-5b8bacc99de2)
+reaches a statement in Enso, it stops.
 
 Similar behavior to _VSCode_ is available in _IGV_ and _NetBeans_. Understanding
 both the _engine Java code_ as well as _Enso Code_ shall be pretty simple with
@@ -101,7 +103,7 @@ by default. Right-clicking on the thread allows one to switch to plain Java view
 (with a way more stack frames) and back. Analyzing low level details as well as
 Enso developer point of view shall be simple with such tool.
 
-### Tips and Tricks (for poor IntelliJ users)
+### Tips and Tricks for IntelliJ
 
 Finding the mapping of the Enso source code to the engine's Java code in
 _IntelliJ_ isn't easy. Trying to find out how to debug a specific expression is

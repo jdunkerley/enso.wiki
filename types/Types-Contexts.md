@@ -1,75 +1,58 @@
-# Monadic Contexts
+# Contexts
 
-> [!WARNING]
-> Reword for people without Haskell background who don't know what
-> _lifting_ is.
->
-> Coming from a Haskell background, we have found that Monads provide a great
-> abstraction with which to reason about program behaviour, but they have some
-> severe usability issues. The main one of these is the lack of automatic
-> lifting, requiring users to explicitly lift computations through their monad
-> transformer stack.
-
-For a language as focused on usability as Enso is importing all the _complexity
-of Haskell monads_ really isn't feasible. To that end, we have created the
-notion of a 'Monadic Context', which is a monad transformer based on Supermonads
-(see [references](Types-References#monadic-contexts)). These have special support
-in the compiler, and hence can be automatically lifted to aid usability.
+Some operations, such as writing a file, should run only when the user allows
+them. Enso controls this with _execution contexts_: switches that are on or off
+while a piece of code runs. They are a standard library and runtime feature, not
+part of the type system.
 
 ## Context Syntax
 
-> [!WARNING]
-> There used to be three main notes about the syntax of contexts:
->
-> 1. Monadic contexts are defined using the `in` keyword (e.g. `Int in IO`).
-> 2. We have a symbol `!`, which is short-hand for putting something into the
->    `Exception` monadic context. This is related to broken values.
-> 3. Contexts can be combined by using the standard typeset operators, or nested
->    through repeated uses of `in`.
-
-There is no special syntax for contexts anymore. Since
-[upstream #3828](https://github.com/enso-org/enso/pull/3828) Enso is no longer relaying
-on a haskelly solution. Rather than that _contexts_ are being manupulated by
-_standard library_ functions grouped around `Standard.Base.Runtime.Context` &
-co.
+There is no special syntax for contexts. Older designs used monadic contexts
+with an `in` keyword (`Int in IO`), automatically lifted by the compiler. Since
+upstream PR #3828 Enso no longer relies on such a solution. Rather than that,
+_contexts_ are manipulated by _standard library_ functions grouped around
+`Standard.Base.Runtime.Context`:
 
 ```ruby
 Runtime.Context.Output.with_enabled <|
-    File.new "c:\trash.txt" . delete
+    File.new "c:/trash.txt" . delete
 ```
 
-There is still the `!` symbol signaling [presence of errors](Types-Errors)
+`T in Ctx` still parses in a type, but the runtime check ignores `Ctx`; see
+[Types-in-Practice](Types-in-Practice#what-does-not-exist).
 
-- e.g. _broken values_. However the runtime can handle _broken values_ even
-  without presence of these _exception type signatures_. Thus the compiler only
-  verifies the referenced types are valid.
+There is still the `!` symbol signalling the [presence of errors](Types-Errors),
+e.g. _broken values_: `Text ! File_Error`. However the runtime can handle
+_broken values_ even without these _exception type signatures_. Thus the
+compiler only verifies that the referenced types are valid.
 
 ## Monadic Bind
 
-> [!WARNING] 
-> Who knows what `<-` means in Haskell?
->
-> It is also important to note that Enso has no equivalent to `<-` in Haskell.
-> Instead, pure computations are implicitly placed in the `Pure` monadic
-> context, and `=` acts to 'peel off' the outermost layer of contexts. As such,
-> this means that `=` _always_ acts as `bind`, greatly simplifying how the
-> type-checker has to work.
+Enso has no monadic bind. `=` simply binds a value to a name.
 
 ## Inbuilt Contexts
 
-Enso standard library defines `Input`, `Output` and `Dataflow_Stack_Trace`
-contects as of Enso 2024.5.1 version. Users cannot define their own.
+The `Runtime.Context` type defines three contexts: `Input`, `Output` and
+`Dataflow_Stack_Trace`. Users cannot define their own.
+
+- `with_enabled` and `with_disabled` run an action with the context switched on
+  or off.
+- `is_enabled` reports the current state, and `check_enabled` and `if_enabled`
+  fail with `Forbidden_Operation` when it is off. Standard library operations
+  with side effects, such as writing a file, use these.
+- The runner's `--execution-environment` option picks the starting state.
+  `live` (the default) enables `Input` and `Output`, and `design` disables both.
+  `Dataflow_Stack_Trace` starts off in both; see
+  [Semantics-Errors](Semantics-Errors#dataflow-errors).
 
 ### State
 
-The _state_ concept is implement by standard libraries with _no support in the
-type system_.
+The _state_ concept is implemented by standard libraries with _no support in
+the type system_.
 
 State acts as a
 [thread local](https://en.wikipedia.org/wiki/Thread-local_storage) variable of
 operating system:
-
-<!-- (well, it will when #7117 gets fixed)  -->
 
 - an _initializing code_ can set `State` up
 - execute some code
@@ -80,15 +63,8 @@ operating system:
 - the state is gone
 
 It is an example of _tunnelling a value_ from one side (e.g. code) of the
-"tunnel" to another, without the "tunnel" (e.g. thee code in between) knowing
+"tunnel" to another, without the "tunnel" (e.g. the code in between) knowing
 about it.
 
-<!--
-> There has to be some Haskell monad concept for it all... but we don't need it
-> as Enso is dynamicly typed language.
->
-> - Describe how dependently-typed maps allow us to provide more flexible
->   interfaces in future.
--->
-
-See `Standard.Base.Runtime.State` for more details.
+See `Standard.Base.Runtime.State` for more details. `State.run` sets the state
+up for a computation, and `State.get` and `State.put` read and change it.

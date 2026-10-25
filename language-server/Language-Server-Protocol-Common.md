@@ -4,7 +4,8 @@ This document contains the specification of the Enso protocol messages that are
 common to multiple sub-components of the protocol.
 
 For information on the design and architecture of the protocol, as well as its
-transport formats, please look [here](Language-Server-Protocol-Architecture).
+transport formats, see
+[Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture).
 
 ## Protocol Message Specification
 
@@ -59,7 +60,7 @@ namespace org.enso.languageserver.protocol.binary;
 table Path {
 
   //a content root id that the path is relative to
-  rootId: EnsoUUID;
+  root_id: EnsoUUID;
 
   //path segments
   segments: [string];
@@ -69,7 +70,10 @@ table Path {
 
 ### `IPWithSocket`
 
-A IPWithSocket is an endpoint for communication between machines.
+A IPWithSocket is an endpoint for communication between machines. The project
+manager's `project/open` result uses it for the language server's addresses
+(`languageServerJsonAddress` and `languageServerYdocAddress`); see
+[Project-Manager-Shim](Project-Manager-Shim).
 
 #### Format
 
@@ -92,11 +96,11 @@ namespace org.enso.languageserver.protocol.binary;
 //A binary representation of universally unique identifiers.
 struct EnsoUUID {
 
-  //The most significant bits of the UUID.
-  leastSigBits:uint64;
+  //The least significant bits of the UUID.
+  least_sig_bits:uint64;
 
   //The most significant bits of the UUID.
-  mostSigBits:uint64;
+  most_sig_bits:uint64;
 
 }
 ```

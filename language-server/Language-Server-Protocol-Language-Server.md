@@ -6,7 +6,8 @@ pertain to the language server component. Please familiarise yourself with the
 document.
 
 For information on the design and architecture of the protocol, as well as its
-transport formats, please look [here](Language-Server-Protocol-Architecture).
+transport formats, see
+[Language-Server-Protocol-Architecture](Language-Server-Protocol-Architecture).
 
 ## Types
 
@@ -440,7 +441,7 @@ The suggestion entry type that is used as a filter in search requests.
 ```typescript
 // The kind of a suggestion.
 type SuggestionEntryType =
-  Module | Type | Constructor | Method | Function | Local;
+  Module | Type | Constructor | Method | Conversion | Function | Local;
 ```
 
 ### `SuggestionId`
@@ -575,38 +576,6 @@ interface SuggestionsDatabaseUpdateModify {
   scope?: FieldUpdate<SuggestionEntryScope>;
   /** The new reexport field. */
   reexport?: FieldUpdate<string>;
-}
-```
-
-### `SuggestionsOrderDatabaseUpdate`
-
-The update of the suggestions order database.
-
-#### Format
-
-```typescript
-/** The kind of the suggestions order database update. */
-type SuggestionsOrderDatabaseUpdate =
-  | SuggestionsOrderDatabaseUpdateAdd
-  | SuggestionsOrderDatabaseUpdateRemove
-  | SuggestionsOrderDatabaseUpdateModify;
-
-interface SuggestionsOrderDatabaseUpdateAdd {
-  entry: SuggestionOrderDatabaseEntry;
-}
-
-interface SuggestionsOrderDatabaseUpdateRemove {
-  /** The unique identifier of a suggestion. */
-  suggestionId: SuggestionId;
-}
-
-interface SuggestionsOrderDatabaseUpdateModify {
-  /** The unique identifier of a suggestion. */
-  suggestionId: SuggestionId;
-  /** The previous suggestion id to update. */
-  prevId?: FieldUpdate<SuggestionId>;
-  /** The next suggestion id to update. */
-  nextId?: FieldUpdate<SuggestionId>;
 }
 ```
 
@@ -1224,7 +1193,9 @@ messages. This initialization is important such that the client identifier can
 be correlated between the textual and data connections.
 
 The subsequent `session/initProtocolConnection` calls with same clientId will
-immediately return success message.
+immediately return success message. Until the session is initialised, every
+other request except `heartbeat/ping` and `refactoring/renameProject` fails with
+[`SessionNotInitialisedError`](#sessionnotinitialisederror).
 
 - **Type:** Request
 - **Direction:** Client -> Server
@@ -1243,13 +1214,17 @@ interface SessionInitProtocolConnectionParameters {
 
 ```typescript
 interface SessionInitProtocolConnectionResult {
+  /** The version of the engine. */
+  ensoVersion: string;
+  /** The edition the engine was built with. */
+  currentEdition: string;
   contentRoots: ContentRoot[];
 }
 ```
 
 #### Errors
 
-- [`SessionAlreadyInitialisedError`](#sessionalreadyinitializederror) to signal
+- [`SessionAlreadyInitialisedError`](#sessionalreadyinitialisederror) to signal
   that the session is already initialized with different clientId.
 - [`ResourcesInitializationError`](#resourcesinitializationerror) to signal
   about the error during the initialization of Language Server resources.
@@ -1259,6 +1234,10 @@ interface SessionInitProtocolConnectionResult {
 This message initializes the data connection used for transferring binary data
 between engine and clients. This initialization is important such that the
 client identifier can be correlated between the data and textual connections.
+
+This is not a JSON-RPC method: the heading names the binary-protocol
+`InitSessionCommand`. The server ignores every other binary command until it has
+received this one.
 
 - **Type:** Request
 - **Direction:** Client -> Server
@@ -1467,7 +1446,7 @@ destroying the context.
 
 (Visualization attach/detach/modify and update/failed notifications and the
 one-shot `executeExpression` request were all moved off JSON-RPC to the vis
-subdoc; see [`docs/infrastructure/ydoc.md`](Infrastructure-Ydoc).)
+subdoc; see [Infrastructure-Ydoc](Infrastructure-Ydoc).)
 
 #### Disables
 
@@ -1501,8 +1480,7 @@ a given execution context.
 
 #### Enables
 
-- [`search/suggestionsDatabaseUpdate`](#suggestionsdatabaseupdate)
-- [`search/suggestionsOrderDatabaseUpdate`](#suggestionsorderdatabaseupdate)
+- [`search/suggestionsDatabaseUpdates`](#searchsuggestionsdatabaseupdates)
 
 #### Disables
 
@@ -1511,6 +1489,13 @@ None
 ## File Management Operations
 
 The language server also provides file operations to the IDE.
+
+The headings `file/writeBinary`, `file/readBinary`, `file/writeBytes`,
+`file/readBytes` and `file/checksumBytes` are not JSON-RPC methods. They name
+binary-protocol commands (`WriteFileCommand`, `ReadFileCommand`,
+`WriteBytesCommand`, `ReadBytesCommand` and `ChecksumBytesCommand`), sent on the
+binary connection inside an `InboundMessage`. The schema is
+[`binary_protocol.fbs`](https://github.com/jdunkerley/enso/blob/develop/engine/language-server/src/main/schema/binary_protocol.fbs).
 
 ### `file/write`
 
@@ -1714,9 +1699,9 @@ table WriteBytesCommand {
   // The file to write to.
   path: Path (required);
   // The byte offset in the file to write from.
-  byteOffset: ulong;
+  byte_offset: ulong;
   // Whether existing content should be overwritten.
-  overwriteExisting: bool;
+  overwrite_existing: bool;
   // The file contents.
   bytes: [ubyte] (required);
 }
@@ -1737,7 +1722,7 @@ Notes:
 
 - The `checksum` is only of the `bytes` in the request as they were written to
   disk. This does _not_ include checksumming the entire file. For that, please
-  see [`file/checksumBytes`](#file-checksumbytes).
+  see [`file/checksumBytes`](#filechecksumbytes).
 
 #### Errors
 
@@ -2127,8 +2112,8 @@ table ChecksumBytesCommand {
 namespace org.enso.languageserver.protocol.binary;
 
 table ChecksumBytesReply {
-  // The segment in a file to checksum.
-  checksum : EnsoDigest;
+  // The checksum of the requested bytes.
+  checksum : EnsoDigest (required);
 }
 ```
 
@@ -2578,7 +2563,9 @@ interface WorkspaceProjectInfoResult {
 ## Monitoring
 
 The language server also has a heartbeat operation to monitor the Language
-server. This API is private and should be used only by the Project Manager.
+server. This API is private. The project manager does not send it: it checks the
+server through the [HTTP endpoints](Language-Server-HTTP-Endpoints), and
+`/_health/liveness` runs the same check as `heartbeat/ping`.
 
 ### `heartbeat/ping`
 
@@ -2608,7 +2595,7 @@ None
 
 ### `heartbeat/init`
 
-This request is sent from the bootloader to check if the started language server
+This request is sent from a supervisor to check if the started language server
 instance has finished initialization. A reply should only be sent when the main
 module has been fully initialized.
 
@@ -2643,6 +2630,11 @@ internal body of code.
 This request is sent from the project manager to the server to refactor project
 name in an interpreter runtime.
 
+The project manager sends it as an HTTP request,
+[`POST /refactoring/renameProject`](Language-Server-HTTP-Endpoints#refactoringrenameproject),
+whose body holds these parameters. Over JSON-RPC it is accepted even before the
+session is initialised.
+
 - **Type:** Request
 - **Direction:** Project Manager -> Server
 - **Connection:** Protocol
@@ -2676,13 +2668,13 @@ edits required to perform the refactoring will be returned as a
 [`text/didChange`](#textdidchange) notification.
 
 - **Type:** Request
-- **Direction:** Project Manager -> Server
+- **Direction:** Client -> Server
 - **Connection:** Protocol
-- **Visibility:** Private
+- **Visibility:** Public
 
 #### Supported refactorings
 
-Refactorins supports only limited cases listed below.
+Refactoring supports only limited cases listed below.
 
 ##### Local definition
 
@@ -2778,7 +2770,7 @@ interface RefactoringProjectRenamedNotification {
 The execution management portion of the language server API deals with exposing
 fine-grained control over program and expression execution to the clients of the
 language server. This is incredibly important for enabling the high levels of
-interactivity required by Enso Studio.
+interactivity required by the IDE.
 
 > **Visualization transport note.** The historically JSON-RPC-based
 > visualization endpoints `executionContext/attachVisualization`,
@@ -2787,9 +2779,9 @@ interactivity required by Enso Studio.
 > replaced by a dedicated Yjs subdoc synchronized through the ydoc-server.
 > Clients write request slots into the subdoc and receive response bytes via
 > CRDT sync; no JSON-RPC or FlatBuffers call is involved. See
-> [`docs/infrastructure/ydoc.md`](Infrastructure-Ydoc) for the new
-> transport. The backing JSON-RPC handlers and the FlatBuffers
-> `VisualizationUpdate` table have been deleted.
+> [Infrastructure-Ydoc](Infrastructure-Ydoc) for the new transport. The backing
+> JSON-RPC handlers and the FlatBuffers `VisualizationUpdate` table have been
+> deleted.
 
 ### Execution Management Example
 
@@ -2811,7 +2803,7 @@ main =
     z
 
 Number.foo = x ->
-    y = this + 3
+    y = self + 3
     z = y * x
     z
 
@@ -3056,40 +3048,6 @@ type ExecutionContextDestroyResult = null;
 - [`ContextNotFoundError`](#contextnotfounderror) when context can not be found
   by provided id.
 
-### `executionContext/fork`
-
-Sent from the client to the server to duplicate an execution context, creating
-an independent copy, containing all the data precomputed in the first one.
-Return capabilities [`executionContext/canModify`](#executioncontextcanmodify)
-and [`executionContext/receivesUpdates`](#executioncontextreceivesupdates).
-
-- **Type:** Request
-- **Direction:** Client -> Server
-- **Connection:** Protocol
-- **Visibility:** Public
-
-#### Parameters
-
-```typescript
-interface ExecutionContextForkParameters {
-  contextId: ContextId;
-}
-```
-
-#### Result
-
-```typescript
-interface ExecutionContextForkResult {
-  contextId: ContextId;
-  canModify: CapabilityRegistration;
-  receivesUpdates: CapabilityRegistration;
-}
-```
-
-#### Errors
-
-No known errors.
-
 ### `executionContext/push`
 
 Sent from the client to the server execute item and move the execution context
@@ -3108,6 +3066,8 @@ executing. If the function reappears, execution should resume as normal.
 interface ExecutionContextPushParameters {
   contextId: ContextId;
   stackItem: StackItem;
+  /** Whether to execute the context after the push. Defaults to `false`. */
+  execute?: boolean;
 }
 ```
 
@@ -3305,9 +3265,7 @@ interface ExecutionContextGetComponentGroupsResult {
 ### `executionContext/expressionUpdates`
 
 Sent from the server to the client to inform about new information for certain
-expressions becoming available. Supersedes the
-`executionContext/expressionValuesComputed` notification, that will be removed
-in future versions.
+expressions becoming available.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -3419,15 +3377,15 @@ type Maybe
     Nothing
     Just a
 
-    is_just = case this of
-        Just _  -> true
-        Nothing -> false
+    is_just = case self of
+        Just _  -> True
+        Nothing -> False
 
 foo x =
     10 - x
 
 Number.baz x =
-    this + x * 10
+    self + x * 10
 
 main =
     x = foo 42
@@ -3545,7 +3503,7 @@ Sent from client to the server to receive the full suggestions database.
 The request always returns empty `entries` field with the correct
 `currentVersion`. The suggestions are sent during the initial project
 compilation as a part of
-[`search/suggestionsDatabaseUpdate`](#searchsuggestionsdatabaseupdate)
+[`search/suggestionsDatabaseUpdates`](#searchsuggestionsdatabaseupdates)
 notification.
 
 - **Type:** Request
@@ -3636,7 +3594,7 @@ interface SearchGetSuggestionsDatabaseVersionResult {
 - [`ProjectNotFoundError`](#projectnotfounderror) project is not found in the
   root directory
 
-### `search/suggestionsDatabaseUpdate`
+### `search/suggestionsDatabaseUpdates`
 
 Sent from server to the client to inform about the change in the suggestions
 database.
@@ -3649,27 +3607,9 @@ database.
 #### Notification
 
 ```typescript
-interface SearchSuggestionsDatabaseUpdateNotification {
+interface SearchSuggestionsDatabaseUpdatesNotification {
   updates: SuggestionsDatabaseUpdate[];
   currentVersion: number;
-}
-```
-
-### `search/suggestionsOrderDatabaseUpdate`
-
-Sent from server to the client to inform about the change in the suggestions
-order database.
-
-- **Type:** Notification
-- **Direction:** Server -> Client
-- **Connection:** Protocol
-- **Visibility:** Public
-
-#### Notification
-
-```typescript
-interface SearchSuggestionsOrderDatabaseUpdateNotification {
-  updates: SuggestionsOrderDatabaseUpdate[];
 }
 ```
 
@@ -4006,16 +3946,16 @@ interface EditionsGetProjectSettingsResult {
 ```
 
 The `parentEdition` may be missing if it is not set. It is possible to manually
-edit the `pacakge.yaml` and generate a valid edition config that does not
+edit the `package.yaml` and generate a valid edition config that does not
 specify a parent edition.
 
-### `editions/setProjectParentEdition`
+### `editions/setParentEdition`
 
 Sets the parent edition of the project to a specific edition.
 
 This change may even change the version of the engine associated with the
 project, so for the changes to take effect, the language server may need to be
-restarted. The endpoint only modifies the `pacakge.yaml` file, which is
+restarted. The endpoint only modifies the `package.yaml` file, which is
 preloaded in the Language Server, so it is IDE's responsibility to re-open the
 project.
 
@@ -4027,7 +3967,7 @@ always set to `true`.
 #### Parameters
 
 ```typescript
-interface EditionsSetProjectParentEditionParameters {
+interface EditionsSetParentEditionParameters {
   newEditionName: string;
 }
 ```
@@ -4035,7 +3975,7 @@ interface EditionsSetProjectParentEditionParameters {
 #### Result
 
 ```typescript
-interface EditionsSetProjectParentEditionResult {
+interface EditionsSetParentEditionResult {
   needsRestart?: boolean;
 }
 ```
@@ -4056,7 +3996,7 @@ defined in the edition.
 > This may change which libraries should be loaded in the project. In the future
 > it may be possible that this reload could happen dynamically, however
 > currently, the language server needs to be restarted (in the same way as for
-> `editions/setProjectParentEdition`) for the changes to take effect.
+> `editions/setParentEdition`) for the changes to take effect.
 
 It returns an optional field `needsRestart` which specifies whether the Language
 Server needs to be restarted for the change to take effect. If the field is
@@ -4389,9 +4329,9 @@ This can be used by the IDE to predownload the library that is about to be added
 to a project, to avoid freezing the compiler for the time the dependencies are
 being downloaded.
 
-While this operation is in progress, multiple series of `task/*` notifications
-may be sent, indicating progress of particular components being downloaded and
-installed.
+While this operation is in progress, multiple series of
+[`task/*` notifications](#task-progress-notifications) may be sent, indicating
+progress of particular components being downloaded and installed.
 
 #### Parameters
 
@@ -4520,7 +4460,77 @@ interface ProfilingStopResult {}
 
 None
 
+### `profiling/snapshot`
+
+Sent from the client to the server to take a memory snapshot (a heap dump) of
+the language server's JVM. The snapshot is stored as an `.hprof` file in the
+`ENSO_DATA_DIRECTORY/profiling` directory. It does not need a running
+[`profiling/start`](#profilingstart) session.
+
+- **Type:** Request
+- **Direction:** Client -> Server
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Parameters
+
+```typescript
+interface ProfilingSnapshotParameters {}
+```
+
+#### Result
+
+```typescript
+interface ProfilingSnapshotResult {}
+```
+
+#### Errors
+
+None
+
 ## AI Operations
+
+Both AI requests call the OpenAI API with the key in the engine's
+`OPENAI_API_KEY` environment variable. Without it, they fail with
+[`MethodNotFound`](Language-Server-Protocol-Common#methodnotfound).
+
+### `ai/completion`
+
+Sent from the client to the server to ask the AI model to complete a prompt.
+The server sends one request to the OpenAI completions API and returns the text
+of the first choice.
+
+- **Type:** Request
+- **Direction:** Client -> Server
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Parameters
+
+```typescript
+interface AiCompletionParameters {
+  /** The prompt to complete. */
+  prompt: string;
+  /** The sequence at which the model stops generating. */
+  stopSequence: string;
+}
+```
+
+#### Result
+
+```typescript
+interface AiCompletionResult {
+  /** The completion returned by the model. */
+  code: string;
+}
+```
+
+#### Errors
+
+- [`ServiceError`](Language-Server-Protocol-Common#serviceerror) if the
+  response cannot be parsed. A response with an HTTP status other than 200 is
+  returned as an error whose code is that status and whose message is the
+  response body.
 
 ### `ai/completion_v2`
 
@@ -4534,7 +4544,7 @@ Sent from the client to the server to ask the AI model the code suggestion.
 #### Parameters
 
 ```typescript
-interface AiCompletionParameters {
+interface AiCompletionV2Parameters {
   /** The execution context id to use for executing expressions. */
   contextId: UUID;
   /**
@@ -4584,7 +4594,7 @@ interface AiCompletionResultFailure {
 ### `ai/completionProgress`
 
 Sent from server to the client to inform about the progress of the
-[`ai/completion`](#aicompletion) request.
+[`ai/completion_v2`](#aicompletion_v2) request.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -4604,6 +4614,77 @@ interface AiCompletionProgressNotification {
    * visualization update will contain the result of the executed expression.
    */
   visualizationId: UUID;
+}
+```
+
+## Task Progress Notifications
+
+The server reports the progress of long-running operations in the runtime, such
+as downloading and installing libraries during
+[`library/preinstall`](#librarypreinstall), with these notifications. Each task
+sends one `task/started`, any number of `task/progress-update`, and one
+`task/finished`, all with the same `taskId`. They are defined in
+`lib/scala/task-progress-notifications`.
+
+### `task/started`
+
+Sent from the server to the client when a task starts.
+
+- **Type:** Notification
+- **Direction:** Server -> Client
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Notification
+
+```typescript
+interface TaskStartedNotification {
+  taskId: UUID;
+  /** The operation the task belongs to. */
+  relatedOperation: string;
+  /** The unit of `total` and `done`. */
+  unit: "Bytes" | "Other";
+  /** The total amount of work, if known. */
+  total?: number;
+}
+```
+
+### `task/progress-update`
+
+Sent from the server to the client when a task makes progress.
+
+- **Type:** Notification
+- **Direction:** Server -> Client
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Notification
+
+```typescript
+interface TaskProgressUpdateNotification {
+  taskId: UUID;
+  message?: string;
+  /** The amount of work done so far, in the unit given at the start. */
+  done: number;
+}
+```
+
+### `task/finished`
+
+Sent from the server to the client when a task finishes.
+
+- **Type:** Notification
+- **Direction:** Server -> Client
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Notification
+
+```typescript
+interface TaskFinishedNotification {
+  taskId: UUID;
+  message?: string;
+  success: boolean;
 }
 ```
 

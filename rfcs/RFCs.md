@@ -32,7 +32,7 @@ process:
   listed above).
 
 Before contributing an RFC, please ensure that you have read and agree with the
-[licensing terms](#../../LICENSE) under which this repository operates, and that
+[licensing terms](https://github.com/jdunkerley/enso/blob/develop/LICENSE) under which this repository operates, and that
 you have signed the [CLA](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#the-contributor-license-agreement).
 
 ## Creating an RFC

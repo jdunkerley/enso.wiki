@@ -3,24 +3,33 @@
 Enso supports two notions of errors. One is the standard exceptions model (built
 around `Panic.throw` and related methods), while the other is a theory of
 _broken values_ that propagate through computations (represented by `Error` and
-created by `Error.throw` method).
+created by `Error.throw` method). [Semantics-Errors](Semantics-Errors) gives
+the overview, including warnings.
 
 ## Exceptions/Panics
+
+`Panic.throw payload` unwinds the stack like an exception.
+`Panic.catch Type action handler` handles panics whose payload is of that type,
+and `Panic.recover` turns them into broken values. The runtime raises panics for
+programming errors such as `Type_Error`, `No_Such_Method` and `Not_Invokable`.
+The API is documented in
+[`Panic.enso`](https://github.com/jdunkerley/enso/blob/develop/distribution/lib/Standard/Base/0.0.0-dev/src/Panic.enso).
 
 ## Broken Values
 
 In Enso we have the notion of a _broken value_: one which is in an invalid
 state. Such values are very useful for displaying errors in the GUI.
 
-Broken values are fast to allocate and pass around the program. They record line
-of their own creation - e.g. where `Error.throw` has happened. Shall that not be
-enough, one can run with `-ea` flag, like:
+Broken values are fast to allocate and pass around the program. They record the
+line of their own creation - e.g. where `Error.throw` has happened. Should that
+not be enough, enable the `Dataflow_Stack_Trace` context around the code:
 
-```bash
-enso$ JAVA_TOOL_OPTIONS=-ea ./built-distribution/enso-engine-*/enso-*/bin/enso --run x.enso
+```ruby
+Runtime.Context.Dataflow_Stack_Trace.with_enabled <|
+    x
 ```
 
-to get full stack where the _broken value_ has been created. Collecting such
+to get the full stack where the _broken value_ has been created. Collecting such
 full stack trace however prevents the execution to run at _full speed_.
 
 ### Promotion of Broken Values
@@ -49,7 +58,8 @@ Execution of such function will:
 - finish with `File_Error` _broken value_
 - **not print** `Gates were opened!`
 
-E.g. the execution of a function body ends after first _uhandled broken value_.
+E.g. the execution of a function body ends after the first _unhandled broken
+value_.
 
 ### Propagation of Broken Values
 
@@ -89,7 +99,7 @@ test.enso:3:3: warning: Unused variable content.
 
 The combination of _detection_, _propagation_ and _promotion_ of _broken values_
 ensures `File_Error` and other _broken values_ are **never lost**
-(unintentionally). Should _loosing a broken value_ be a goal, one can change the
+(unintentionally). Should _losing a broken value_ be a goal, one can change the
 line in question to:
 
 ```ruby
@@ -100,5 +110,6 @@ e.g. assign it to anonymous variable. That signals to the system one doesn't
 care about the result of the `open` function call. No _compiler warning_ is thus
 reported and the _broken value_ gets lost during execution.
 
-To handle _broken values_ properly and recover from such an errorneous state,
-use methods offered by `Standard.Base.Error` type like `catch`.
+To handle _broken values_ properly and recover from such an erroneous state,
+use methods offered by the `Standard.Base.Error` type like `catch`; see
+[`Error.enso`](https://github.com/jdunkerley/enso/blob/develop/distribution/lib/Standard/Base/0.0.0-dev/src/Error.enso).

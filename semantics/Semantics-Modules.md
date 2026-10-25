@@ -7,14 +7,14 @@ parts. The following is the description of the semantics of Enso modules.
 
 There's a one-to-one correspondence between source files and modules. Moreover,
 a module's name is the same as that of the corresponding source file. That also
-implies, that an Enso source file name must be a valid referent name. Modules
-are first-class objects, meaning they can be assigned to variables and passed as
-function parameters.
+implies that an Enso source file name must be a valid
+[referent name](Syntax-Naming). Modules are first-class objects, meaning they
+can be assigned to variables and passed as function parameters.
 
 ## Referring to Modules
 
 Modules can be imported into the current scope by using the `import` statement.
-To import a module, one must provide it's full qualified path. A qualified path
+To import a module, one must provide its fully qualified path. A qualified path
 of a module is a number of `.`-separated segments, where:
 
 1. The first segment is the name of the project in which the module is located.
@@ -49,7 +49,7 @@ importing modules.
 ## Referent Name Resolution
 
 Referent names are resolved in a special way, by finding the relevant name among
-imported modules and items explicitely imported from them. Imported items may be
+imported modules and items explicitly imported from them. Imported items may be
 one of the following: modules, types, module-level methods and polyglot symbols.
 
 The order of resolving names is as follows:
@@ -69,11 +69,12 @@ referent in this position.
 
 ## Importing & Exporting Methods
 
-Methods defined both on the module and on other types are always imported and
-exported automatically whenever the module is imported or exported. There is
-currently no plan to allow hiding methods from imported / re-exported modules,
-but this decision will be revised after a sufficiently large corpus of Enso code
-exists.
+Methods defined in a module, both on the module and on other types, come into
+scope whenever the module is imported, and are re-exported whenever it is
+exported. An unqualified import that lists names (`from M import a, B`) brings
+in only the methods with those names and the methods of the listed types that
+`M` defines. `hiding` leaves out the methods with the hidden names. An export
+always re-exports all of them (`ImportExportScope` in the runtime).
 
 ## Export Statement Semantics
 
@@ -94,3 +95,10 @@ to the library. Therefore, using the bare project name in an import statement
 (e.g. `import My_Project`) is equivalent to importing the `Main` module with the
 proper rename (e.g. `import My_Project.Main as My_Project`). This syntax sugar
 works with any kind of import or export statement.
+
+## Private Modules and Polyglot Imports
+
+A module that starts with `private` can be imported only from its own project;
+see [Semantics-Encapsulation](Semantics-Encapsulation). Java classes are brought
+into scope with `polyglot java import`; see [Syntax-Imports](Syntax-Imports) and
+[Polyglot-Java](Polyglot-Java).

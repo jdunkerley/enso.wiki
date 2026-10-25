@@ -1,38 +1,38 @@
 # Language Server
 
-The Enso Language Server is responsible for providing language services to the
-Enso IDE (and other clients). This mainly involves speaking the Enso protocol
-and orchestrating the runtime in response to this. It is responsible for:
+The Enso Language Server runs inside each engine process and provides language
+services to the Enso IDE. It speaks the Enso protocol and drives the runtime in
+response. It is responsible for:
 
-- **Introspection Services:** Giving clients the ability to observe information
-  about their running code including values, types, profiling information, and
-  debugging.
-- **Code Execution:** The ability for clients to execute arbitrary Enso code in
-  arbitrary scopes. This can be used in conjunction with the above to provide a
-  REPL with an integrated debugger.
-- **Code Completion:** Sophisticated completion functionality that refines
-  suggestions intelligently based on context.
-- **Node Management:** Tracking and providing the language server's internal
-  node representation of the Enso program.
-- **Code Analysis:** Analysis functionality for Enso code (e.g. find usages,
-  jump-to-definition, and so on).
-- **Refactoring:** Refactoring functionality for Enso code (e.g. rename, move,
-  extract, and so on).
-- **Type Interactions:** Features for type-driven-development that allow users
-  to interact with the types of their programs.
+- **File Management:** Reading, writing, listing and watching the project's
+  files, including chunked binary transfers.
+- **Text Editing:** Opening modules, applying edits and saving them. The IDE's
+  edits arrive from the ydoc server, which keeps the module in a Yjs document.
+- **Code Execution:** Execution contexts and their call stacks, expression
+  updates, and recomputation in the `Live` or `Design` execution environment.
+- **Code Completion:** The suggestions database and the `search/completion`
+  request, which ranks suggestions for a position in a module.
+- **Libraries and Editions:** Listing, creating, publishing and preinstalling
+  libraries, and the project's edition settings.
+- **Refactoring:** Renaming a symbol, and renaming the project.
+- **Input and Output:** Redirecting the program's standard output, error and
+  input.
+- **Profiling and AI:** Starting and stopping the profiler, and AI code
+  completion.
 
-This folder contains all documentation pertaining to the Language Server, which
-is broken up as follows:
+This section contains all documentation pertaining to the Language Server,
+which is broken up as follows:
 
-- [**The Enso Protocol Architecture:**](Language-Server-Protocol-Architecture) The
-  architecture of the Enso protocol.
-- [**Streaming File Transfer:**](Language-Server-Streaming-File-Transfer) Documentation on
-  how the streaming file transfer mechanism works.
+- [**The Enso Protocol Architecture:**](Language-Server-Protocol-Architecture)
+  How the protocol works: its JSON-RPC and binary halves, how a client connects,
+  and where the methods are defined.
+- [**Streaming File Transfer:**](Language-Server-Streaming-File-Transfer)
+  Documentation on how the streaming file transfer mechanism works.
 
 The protocol messages are broken up into documents as follows:
 
-- [**Common Message Specification:**](Language-Server-Protocol-Common) The common messages
-  and types
+- [**Common Message Specification:**](Language-Server-Protocol-Common) The
+  common messages and types
 - [**Project Manager Shim:**](Project-Manager-Shim) The IDE's project manager:
   its HTTP routes, and how it starts the language server.
 - [**Language Server Message Specification:**](Language-Server-Protocol-Language-Server)

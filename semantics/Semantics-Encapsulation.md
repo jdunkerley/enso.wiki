@@ -2,15 +2,15 @@
 
 _Encapsulation_ is the system of hiding certain internal **entities** (modules,
 types, methods, constructors, fields) in one project/library from other
-projects/libraries. This document is an excerpt from the discussion held at
-https://github.com/orgs/enso-org/discussions/7088.
+projects/libraries. It is implemented with the `private` keyword. This page
+began as an excerpt from upstream discussion #7088.
 
 ## Requirements
 
 - Be able to hide an entity on demand. By hiding, we mean that the entity cannot
   be directly imported, and that it cannot be used via FQN.
-  - i.e. an entity shall be hidden both during compile time (project
-    compilation), and during runtime.
+  - i.e. an entity is hidden both during compile time (project compilation),
+    and during runtime.
   - Entity being hidden at runtime implies that it does not have any entry in
     the Suggestion database, therefore, no entry in the Component browser.
 - Be able to import all public symbols from a library with
@@ -23,25 +23,26 @@ https://github.com/orgs/enso-org/discussions/7088.
 
 ## Implementation
 
-Let's introduce a `private` keyword. By prepending (syntax rules discussed
-below) `private` keyword` to an entity, we declare it as **project private**. A
+Enso has a `private` keyword. By prepending (syntax rules discussed below) the
+`private` keyword to an entity, we declare it as **project private**. A
 project-private entity is an entity that can be imported and used in the same
 project, but cannot be imported nor used in different projects. Note that it is
 not desirable to declare the entities as _module private_, as that would be too
 restrictive, and would prevent library authors using the entity within the
 project.
 
-From now on, let's consider _project-private_ and _private_ synonymous, and
-**public** as an entity that is not private.
+On this page, _project-private_ and _private_ are synonymous, and **public**
+means an entity that is not private.
 
 ## Syntax
 
-All the entities, except modules, shall be declared private by prepending them
-with `private` keyword. Declaring a module as private shall be done be writing
-the `private` keyword at the very beginning of the module, before all the import
-statements, ignoring all the comments before. Fields cannot have `private`
-keyword, only constructors. Types cannot have `private` keyword as well - only
-methods and constructors.
+All the entities, except modules, are declared private by prepending them with
+the `private` keyword. A module is declared private by writing the `private`
+keyword at the very beginning of the module, before all the import statements,
+ignoring all the comments before. Fields cannot have the `private` keyword, only
+constructors. Types cannot have the `private` keyword either - only methods and
+constructors. The parser rejects `private` anywhere else; see
+[Syntax-Reference](Syntax-Reference).
 
 ## Semantics
 
@@ -50,11 +51,9 @@ methods and constructors.
 Modules can be specified as private. Private modules cannot be imported from
 other projects. Private modules can be imported from the same project.
 
-A hierarchy of submodules can mix public and private modules. By _hierarchy_, we
-mean a parent-child relationship between modules. It does not make sense to
-create a public submodule of a private module and export it, but it is allowed.
-Note that this is because of current limitations of the implementation, this
-might be more strict in the future.
+A private module cannot export anything, and no module can export a private
+module. A hierarchy of submodules can mix public and private modules. By
+_hierarchy_, we mean a parent-child relationship between modules.
 
 ### Types
 
@@ -71,16 +70,20 @@ like anything else in the module.
 
 ### Methods
 
-Methods on types (or on modules) can be specified private. To check whether a
-private method is accessed only from within the same project, a runtime check
-must be performed, as this cannot be checked during the compilation.
+Methods on types (or on modules), including extension methods, can be specified
+private. Most calls are dispatched at runtime, so whether a private method is
+accessed only from within the same project is checked when the method is
+resolved, and a violation panics with `Private_Access`. References the compiler
+can resolve statically are also checked at compile time.
 
 Conversion and foreign methods cannot be specified as private.
 
 ### Polyglot access
 
-No polyglot foreign code can access private entities. For all the foreign code,
-private entities are not visible.
+Private checks apply to Enso code only. Foreign code is not checked: a
+`foreign js` function can read a private field of an Enso object
+(`can get private field from JS` in
+[`Private_Spec.enso`](https://github.com/jdunkerley/enso/blob/develop/test/Base_Tests/src/Semantic/Private_Spec.enso)).
 
 ## Example
 
@@ -122,7 +125,9 @@ Lib/src/Main.enso:
 
 ```ruby
 import project.Open_Type.Open_Type
+import project.Closed_Type.Closed_Type
 export project.Open_Type.Open_Type
+export project.Closed_Type.Closed_Type
 ```
 
 tmp.enso:
@@ -136,52 +141,46 @@ main =
   # This constructor is not private, we can use it here.
   obj = Open_Type.Constructor field=42
   obj.field # OK - Constructor is public, therefore, field is public
-  obj.priv_method # Runtime failure - priv_method is private
+  obj.priv_method # Runtime failure (Private_Access) - priv_method is private
   Open_Type.priv_method self=obj # Runtime failure
   obj.pub_method # OK
 
   # This constructor is private, we have to use factory method.
   # Note that directly calling `Closed_Type.Constructor` would fail.
   opaque = Closed_Type.factory field=42
-  opaque.field # Runtime failure - Constructor is private, therefore, no getter is generated
+  opaque.field # Runtime failure - Constructor is private, so its getters are too
   opaque.priv_method # Runtime failure - priv_method is private
   Closed_Type.priv_method self=opaque # Runtime failure
   opaque.pub_method # OK
 
   Methods.pub_stat_method 1 2 # OK
-  Methods.priv_stat_method # Fails at runtime
+  Methods.priv_stat_method 1 2 # Fails - priv_stat_method is private
 ```
 
-## Checks
+## Implementation notes
 
-There shall be two checks. One check during **compilation**, that can be
-implemented as a separate compiler pass, and that will ensure that no private
-entity is _re-exported_ (exported from a module that is different from the
-module inside which the entity is defined) and that for every type it holds that
-either all the constructors are public or all the constructors are private
+There are two kinds of check:
 
-The second check shall be done during the **method/name resolution** step. This
-step happens at runtime, before a method is called. After the method is
-resolved, there shall be no further checks, so that the peak performance is not
-affected.
-
-## Performance impact
-
-The performance hit on compilation time is minimal, as there are already dozens
-of different compiler passes. Moreover, in the new compiler pass we shall check
-only imports and exports statements, no other IR.
-
-The performance hit on runtime, during method resolution, is minimal as well,
-because it can be as easy as additional lookup in a hash map. Peak performance
-will not be affected at all, as there are no further checks after method
-resolution.
+- **Compilation.** Three passes in
+  [`pass/analyse/`](https://github.com/jdunkerley/enso/tree/develop/engine/runtime-compiler/src/main/java/org/enso/compiler/pass/analyse).
+  `PrivateModuleAnalysis` rejects importing another project's private module,
+  exporting a private module, and exports from a private module.
+  `PrivateConstructorAnalysis` requires a type's constructors to be all public
+  or all private. `PrivateSymbolsAnalysis` reports references to another
+  project's private entities that the compiler can resolve statically,
+  including pattern matches on private constructors.
+- **Method resolution** at runtime (`UnresolvedSymbol.ensureIsAccessible`),
+  before a method is called. After the method is resolved there are no further
+  checks, so peak performance is not affected.
 
 ## Overcoming encapsulation
 
 Sometimes it is useful to be able to access internal entities. Testing is the
-most obvious example. The engine runner (`enso`) has a CLI flag
-called `--disable-private-check`, which will disable all the private checks
-during compilation and method resolution.
+most obvious example. The engine runner (`enso`) has a CLI flag called
+`--disable-private-check`, which disables all the private checks during
+compilation and method resolution. It needs IR caches off: the runner turns them
+off and refuses `--ir-caches` with it. The sbt test and lint tasks pass it for
+projects named `*_Internal_*_Tests` under `test/`.
 
 ## Other notes
 

@@ -34,22 +34,24 @@ Enso can detect tail call locations automatically while executing the code. A
 deeply recursive function at _tail call position_ is profiled by Enso runtime
 and _tail call optimizations_ get automatically enabled after few nested
 invocations of the function. Should there be a need to enable such _tail call
-optimizations_ immediatelly users (especially library providers) can explicitly
+optimizations_ immediately users (especially library providers) can explicitly
 mark a function invocation as a tail call by adding the `@Tail_Call` annotation.
-Then the _tail call optimization_ is enabled immediatelly without speculative
+Then the _tail call optimization_ is enabled immediately without speculative
 profiling. Should the `@Tail_Call` annotation be placed incorrectly, it may
-either be reported as a warning by the compiler, or silently ignored.
+either be reported as a warning by the compiler
+(`A @Tail_Call annotation was placed in a non-tail-call position.`), or silently
+ignored.
 Incorrectly placed `@Tail_Call` annotation however never leads to incorrect
 runtime behavior.
 
 For example, the following code reverses a list in a tail recursive fashion:
 
-```
+```ruby
 reverse list =
     go list result = case list of
-        Nil -> result
-        Cons head tail -> @Tail_Call go tail (Cons head result)
-    result = go list Nil
+        List.Nil -> result
+        List.Cons head tail -> @Tail_Call go tail (List.Cons head result)
+    result = go list List.Nil
     result
 ```
 

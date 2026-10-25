@@ -1,6 +1,6 @@
 # Bindings
 
-A "binding" is a portion of and Enso program that creates a new name and binds a
+A "binding" is a portion of an Enso program that creates a new name and binds a
 value to that name.
 
 ## Binding Return Value
@@ -10,12 +10,13 @@ value assigned to the binding, we feel that this is far too error prone.
 Consider the following code as a demonstration:
 
 ```ruby
-if x = someExprEvaluatingToBool then foo else bar
+if x = some_expr_evaluating_to_bool then foo else bar
 ```
 
 This is the perennially-discussed C++ bug where you fail to type `==` in an
 if-statement.
 
 Enso, instead, takes the approach where a binding expression returns the
-singleton value of the type `Nothing`, making the above-written code a type
-error.
+singleton value of the type `Nothing` (`AssignmentNode` in the runtime). A
+binding therefore never stands in for the value it binds: a block whose last
+line is a binding returns `Nothing`. Compare values with `==`.

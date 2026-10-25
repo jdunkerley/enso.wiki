@@ -47,7 +47,7 @@ fact is stressed by the shape of its root type `Any`. It exposes just `.to`,
 > - The type `Void` is the empty typeset.
 > - All atoms are typesets, but not all typesets are atoms.
 > - This lattice is ordered using the `<:` subsumption judgement. For more
->   information please see [typeset subsumption](#typeset-subsumption).
+>   information please see typeset subsumption.
 
 A value in Enso can have multiple different types attributed to it thanks to so
 called [intersection types](Types-Intersection-Types). It is possible to
@@ -149,7 +149,7 @@ They are as follows:
 - **Error Ascription - `!`:** This operator combines the type of its left
   operand with the error type of its right. This is _effectively_ an `Either`,
   but with `Left` and `Right` reversed, and integrates with the inbuilt
-  mechanism for [broken values](Semantics-Errors#broken-values).
+  mechanism for broken values.
 - **Context Ascription - `in`:** This operator ascribes the monadic context
   given by its right operand to the expression of its left operand.
 - **Function - `->`:** This operator defines a mapping from one expression to
@@ -165,14 +165,14 @@ They are as follows:
 >
 > - **Subsumption - `<:`:** This operator asserts that the left hand operand is
 >   _structurally subsumed_ by the right-hand operand. For more details on this
->   relationship, see [typeset subsumption](#typeset-subsumption) below.
+>   relationship, see typeset subsumption below.
 > - **Equality - `~`:** This operator asserts that the left and right operands
 >   are structurally equal.
 > - **Concatenation - `;`:** This operator combines multiple typesets,
 >   expressing product types.
 
 For information on the syntactic usage of these operators, please see the
-section on [type operators](#../syntax/types.md#type-operators) in the syntax
+section on type operators in the syntax
 design documentation.
 
 > [!WARNING]
@@ -238,7 +238,7 @@ used interchangingly.
 >
 > Because typesets can be matched _structurally_, all typesets implicitly define
 > interfaces. A type `t` conforming to an interface `i` in Enso is as simple as
-> the relation `i <: t` (as in [typeset subsumption](#typeset-subsumption))
+> the relation `i <: t` (as in typeset subsumption)
 > holding.
 >
 > This means that types need not _explicitly_ implement interfaces, which can be

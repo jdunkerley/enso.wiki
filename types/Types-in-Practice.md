@@ -177,8 +177,8 @@ or a method. It is **project-private**: code in the same project can use the
 symbol, and code in other projects cannot.
 
 - At compile time, `PrivateModuleAnalysis` rejects exporting a private module,
-  importing another project's private module, and mixing private and public
-  modules in one hierarchy. `PrivateConstructorAnalysis` requires a type's
+  exporting anything from a private module, and importing another project's
+  private module. `PrivateConstructorAnalysis` requires a type's
   constructors to be either all private or all public. `PrivateSymbolsAnalysis`
   reports references to another project's private symbols that the compiler can
   resolve statically. All three are in
@@ -202,9 +202,9 @@ private code. See `Private_Spec.enso` in `test/Base_Tests/src/Semantic/`.
   `Panic.recover`. Type mismatches and `No_Such_Method` are panics.
 - `Warning.attach` attaches a warning to a value without changing it.
 
-Details: [Types-Errors](Types-Errors),
-[Semantics-Wrapped-Errors](Semantics-Wrapped-Errors), and
-[Semantics-Errors](Semantics-Errors) (stale).
+[Semantics-Errors](Semantics-Errors) is the main page on errors and warnings;
+see also [Types-Errors](Types-Errors) and
+[Semantics-Wrapped-Errors](Semantics-Wrapped-Errors).
 
 ## The static analysis
 

@@ -1,7 +1,8 @@
 # Wrapped Errors
 
 A wrapped error is an error wrapped in an additional 'error wrapper' value
-providing additional information about the error.
+providing additional information about the error. For errors, panics and
+warnings in general, see [Semantics-Errors](Semantics-Errors).
 
 For example, an error attached to a value within a `Vector` can be wrapped in a
 `Map_Error` wrapper which indicates the position of the value within the

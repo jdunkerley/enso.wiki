@@ -1,9 +1,10 @@
 # Inference and Checking
 
-In spite of being dynamically-typed language, Enso is built with a sophisticated
-type checker capable of reasoning about Enso typed system. However, a type
-checker on its own is quite useless. For Enso to truly be usable, it must also
-have a powerful type inference engine.
+Enso is dynamically typed: type ascriptions are checked at runtime (see
+[Types-in-Practice](Types-in-Practice)). On top of that, the compiler has an
+opt-in, best-effort static type checker. It infers types where it can and
+reports problems it can prove as warnings. It is off by default and never
+changes how a program runs.
 
 ## Type Checker Implementation
 
@@ -12,13 +13,24 @@ the design goals written below, but tries to perform best effort type checking
 to provide lints and warnings to developers to aid in development.
 
 As static type checking isn't needed for Enso execution, the type checker is
-only enabled if an `--enable-static-analysis` flag has been passed to the
-compiler.
+only enabled if the `--enable-static-analysis` flag has been passed to the
+runner. The flag also enables the `UnusedImports` lint, and it turns IR caches
+off (the runner refuses `--ir-caches` alongside it).
 
-To try out the type checker you may run
+To try out the type checker on a built engine distribution
+([Building-and-Running](Building-and-Running)), run:
 
 ```bash
-./built-distribution/enso-engine-0.0.0-dev-windows-amd64/enso-0.0.0-dev/bin/enso --compile /path/to/Project --enable-static-analysis
+built-distribution/enso-engine-*/enso-*/bin/enso --compile path/to/Project --enable-static-analysis
+```
+
+CI runs it too. The `Enso Code Lint` job runs `sbt "all lintEnso"`, which
+compiles every standard library and test project with
+`--enable-static-analysis -Werror` (`project/EnsoLint.scala`), so in CI these
+warnings fail the build. To run the same check on one project:
+
+```bash
+sbt "lintEnso Base_Tests"
 ```
 
 ### Overall Design
@@ -213,9 +225,11 @@ The implementation consists of three phases:
    holds method definitions available in scopes of each module. The static
    module scope is then used to resolve methods on types during the static
    analysis, in the same way as `ModuleScope` is used at runtime for method
-   dispatch. i. The `BuildScopeFromModuleAlgorithm` and
-   `MethodResolutionAlgorithm` encapsulate the core logic, so that the same
-   logic is guaranteed to be used both at runtime and compile-time.
+   dispatch. The `BuildScopeFromModuleAlgorithm` and
+   `MethodResolutionAlgorithm` classes (in
+   [`compiler/common/`](https://github.com/jdunkerley/enso/tree/develop/engine/runtime-compiler/src/main/java/org/enso/compiler/common))
+   encapsulate the core logic, so that the same logic is guaranteed to be used
+   both at runtime and compile-time.
 3. `TypeInferencePropagation` which analyzes each method, tries to infer types
    of each sub-expression and report any issues found. While a type is inferred
    for every sub-expression inside a method body, the types are stored in
@@ -225,105 +239,25 @@ The implementation consists of three phases:
 
 More information can be found in the documentation of the relevant classes.
 
-### Future work
+### Known limitations
 
-#### Improving the current prototype
+The algorithm has several places that are not finished:
 
-Currently, the algorithm has several places that simply were not yet finished:
+- the type matching algorithm (responsible for type mismatch warnings) does not
+  handle sum types and intersection types; it bails out
+  (`TypeCompatibility.java`),
+- method arguments that have default values, and calling method arguments by
+  name, are not handled. Supporting them requires extending
+  `TypeRepresentation.ArrowType` to hold the name of each argument and a flag
+  indicating if it has a default value, and porting the logic of `CurryNode`
+  and its relatives to the compiler (argument reordering, deciding when to use
+  default arguments, and the `...` operator that stops default application).
+- `Private_Access` violations are not checked by this analysis. The
+  `StaticModuleScopeAnalysis` pass does not record whether a method or
+  constructor (or the whole module) is `private`. Other compiler passes do
+  report some private access at compile time; see
+  [Types-Access-Modifiers](Types-Access-Modifiers).
 
-- improving the type matching algorithm (responsible for type mismatch warnings)
-  to work with sum types and intersection types (currently it bails out),
-- improving the handling of method arguments that have default values and
-  calling method arguments by name:
-  - This requires extending the `TypeRepresentation.ArrowType` to hold the name
-    of each argument and a flag indicating if it has a default value; then the
-    logic of `CurryNode` and its relatives needs to be ported to the compiler to
-    support the argument reordering, deciding when to use default arguments
-    during the method call and when not to do it (e.g. not all arguments are
-    provided, or the `...` operator is used to explicitly stop the default
-    application).
-- checking for `Private_Access` violations statically.
-  - Currently, the `StaticModuleScopeAnalysis` pass does not record if a given
-    method or constructor (or the whole module) is marked as `private`. This
-    property should be recorded, and if a private method is called from an
-    outside module, a warning about the private access could be reported also
-    statically.
-
-#### Integration with the VS Code extension
-
-Integrating the type checker with the VS Code extension for Enso can lead to
-vastly improved developer experience. The inferred types of bindings can be used
-to offer some form of method autocomplete and warnings could be displayed inline
-inside the code editor.
-
-#### Polymorphic types, or a single type: `Vector a`
-
-Enso's type system is designed to allow for polymorphic types. While a full
-implementation may be quite complicated to implement efficiently, doing that for
-a specific case of `Vector` can be a good first step as it allows to use some
-'tricks' to 'cheat' and get the desired result for relatively cheap.
-
-It has been suggested that, upon construction, a `Vector` could compute the most
-general type of its elements and store it inside its metadata. Then in runtime,
-checking if a value `v` satisfies the type `Vector Integer` would merely require
-checking if `v` is a `Vector`, reading its metadata to see the type the elements
-satisfy and checking if that type is a subtype of `Integer`. This is much
-cheaper than having to iterate over all elements of the vector.
-
-There are still some challenges to overcome:
-
-- what to do with vectors that come from other languages (e.g. arrays coming
-  from Java),
-- ensuring that the additional step of computing the most general type upon
-  construction does not significantly impact the performance.
-
-#### More powerful inference
-
-The current approach for inference is very simple, but can already provide basic
-checking helpful during development. If types of method arguments are known and
-method definitions on types have checked signatures, then most expressions can
-be inferred and the type checker can provide warnings in case the inferred types
-do not match the expectations, allowing the developer to find bugs before
-running the program.
-
-However, the inference algorithm has been created with simplicity and checking
-for program correctness in mind, so the inference does not work with ambiguity.
-If function arguments do not have checked types, they are treated as `Any` and
-very little information can be derived from them. Currently, the algorithm does
-not try to do bidirectional inference that would try to guess what the types of
-the function 'should be' based on how they are used.
-
-In the future, one could try to implement more powerful inference that treats
-un-annotated function arguments as type-variables and tries to propagate them
-through the data flow, recording any constraints induced by method calls. Then
-trying to infer what the type of the argument 'should' be to satisfy the
-gathered constraints (the simplest form of these constraints stemming from
-checking argument types is unification of type variables, but calling methods on
-objects may give raise to other kinds of constraints (ones like 'type that has
-method `f` defined on it with arity N')). In such case, a distinction may need
-to be made between function arguments that are 'checked' and ones that have an
-inferred type, but it is not checked at runtime. It is also unclear how the
-unorthodox approaches like Enso's approach to intersection types would play with
-solving these kinds of constraints.
-
-Yet another big area for improvement is allowing for type polymorphism in
-methods - being able to change the signature of `map` from
-`Vector -> (Any -> Any) -> Vector` into `Vector a -> (a -> b) -> Vector b` would
-allow for much more powerful type inference.
-
-Such improvements in type inference may require rather fundamental changes from
-the current relatively simple 'propagation' algorithm.
-
-## Design Goals
-
-### Maximal Inference Power
-
-In order to make Enso's type inference as helpful and friendly as possible to
-our users, we want the ability to infer the _maximal subset_ of the types that
-Enso can express.
-
-### Type Inference Algorithm
-
-#### Inferring Dependency
-
-### Type Checking Algorithm
+The inference does not use type parameters (`Vector a` checks only `Vector`),
+and it does not infer the types of un-annotated arguments from how they are
+used: such arguments are treated as `Any`.
