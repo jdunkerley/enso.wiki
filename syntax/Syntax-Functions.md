@@ -1,261 +1,173 @@
 # Defining Functions
 
-> **Status:** out of date. Much of this page is stale, and it is being
-> rewritten.
+Enso is a functional language with first-class functions: you can pass functions
+as arguments, return them from functions, assign them to variables and store
+them in data structures. Functions are curried. Applying a function to fewer
+arguments than it takes returns a function that waits for the rest.
 
-Enso is a purely-functional programming language. As a result it has support for
-[first-class and higher-order functions](https://en.wikipedia.org/wiki/Functional_programming#First-class_and_higher-order_functions),
-meaning that you can pass functions as arguments to other functions, return
-functions from functions, assign them to variables, store them in data
-structures and so on.
-
-Functions in Enso are curried by default, meaning that all functions are
-actually functions in one argument, but may return functions accepting further
-arguments.
-
-## Lambdas
-
-A lambda is an anonymous function introduced by the `\` operator, followed by
-any arguments definitions, followed by the `->` operator and a body expression,
-e.g. `\a b -> a + b`.
-
-Argument definitions: Each argument may have any combination of:
-
-- a suspension operator `~`
-- a type declaration `: Type`
-- a default value `= value` (when used in conjunction with a type declaration,
-  the type declaration must come first)
-
-The full syntax is: `\((~a:Type) = value) -> a`. The parentheses can be omitted
-when they contain no spaces.
-
-Lambdas can close over variables in their surrounding scope.
-
-## Old Lambdas
-
-(The original lambda syntax, described below, will eventually be removed.)
-
-The most primitive non-atom construct in Enso is the lambda. This is an
-anonymous function in one argument. A lambda is defined using the `->` operator,
-where the left hand side is an argument, and the right hand side is the body of
-the function (containing arbitrary code).
-
-Some functional languages such as Haskell allow for the definition of a lambda
-with multiple arguments, but in Enso the type signature use of `->`and the
-lambda use of `->` are one and the same. We do not want to have to put the
-components of a type signature in parentheses, so we only allow one argument
-before each arrow.
-
-- Lambdas can close over variables in their surrounding scope.
-- If you want to define a multi-argument lambda, you can do it by having a
-  lambda return another lambda (e.g. `a -> b -> a + b`).
-
-Additionally, lambdas in Enso have the following properties:
-
-- The lambda introduces a new scope shared by the left and right operands.
-- The left operand introduces a pattern context.
-- If a lambda occurs in a pattern context, its left-hand-side identifiers are
-  introduced into the scope targeted by the outer pattern context. For example,
-  the following is valid `(a -> b) -> a.default + b`.
-- Lambdas cannot currently occur in a matching context.
-
-Please note that if a later lambda in a chain shadows an earlier lambda (e.g.
-`a -> a -> a`), the shadowed arguments by that name are inaccessible. If you
-want to unify later arguments with previous ones, you must employ the scope
-reference rule and write (in this case) `a -> A -> a`.
+This page covers functions in depth.
+[Syntax-Reference](Syntax-Reference#operators-and-precedence) has the operator
+table and the precise precedence rules, and
+[Syntax-Function-Parameters](Syntax-Function-Parameters) covers named, default
+and suspended parameters.
 
 ## Defining Functions
 
-A function definition is just syntactic sugar for the definition of a lambda,
-and hence has all the properties that a lambda does. Syntactically, functions
-are defined in a similar way to variables. The only difference is that the
-function name is followed by one or more parameters.
+A function is defined like a variable, with its parameters between the name and
+the `=`:
 
 ```ruby
 sum x y = x + y
 ```
 
-Under the hood, functions are desugared to a lambda assigned to a variable that
-binds the function name. This means that:
+A definition is sugar for a lambda bound to the name, so `sum` is the same as
+`sum = x -> y -> x + y`. A parameter can carry a type (`x:Integer` or
+`(x : Integer)`), a default (`x=0`), or both (`(x : Integer = 0)`), and the
+return type goes after the last parameter: `sum x y -> Integer = x + y`. A
+signature line above the definition (`sum : Integer -> Integer -> Integer`)
+documents the type; see [Syntax-Types](Syntax-Types#type-signatures).
 
-- Like any variable, you can use the `:` type ascription operator to provide a
-  user-defined type for the function.
-
-  ```ruby
-  sum : (a:Monoid) -> a -> a
-  sum : x -> y -> x + y
-  sum x y = x + y
-  ```
-
-- Functions have an _arity_. Unlike a single lambda which always has an arity of
-  one, function arity refers to the number of arguments in the function
-  definition, which may not always be deduced from the type signature, but may
-  still be inferred.
+A function defined inside a block is local to that block. One defined at the top
+level of a module is a method on the module (see below).
 
 ## Methods
 
-Enso makes a distinction between functions and methods. In Enso, a method is a
-function where the first argument (known as the `self` argument) is associated
-with a given atom. Methods are dispatched dynamically based on the type of the
-`self` argument, while functions are not.
-
-Methods can be defined in Enso in two ways:
+Enso makes a distinction between functions and methods. A method is a function
+associated with a type, and it is dispatched dynamically on the type of its
+`self` argument. Methods can be defined in three ways:
 
 1. **In the Body of a Type:** A function defined in the body of a `type`
-   definition is automatically converted to a method on all the atoms defined in
-   the body of that type definition. If the function has `self` parameter, it is
-   called an _instance method_. If the function does not have `self` parameter,
-   it is called a _static method_.
+   definition is a method on that type. If it has a `self` parameter, it is an
+   _instance method_. If it does not, it is a _static method_.
+
+   ```ruby
+   type Maybe
+       None
+       Some value
+
+       is_some self = case self of
+           Maybe.None -> False
+           Maybe.Some _ -> True
+   ```
+
+2. **As an Extension Method:** A function defined _explicitly_ on a type, with
+   `Type.name`, is an extension method on that type. It too is static or an
+   instance method, depending on whether the `self` argument is present.
+
+   ```ruby
+   Any.is_a self typ = ...    # Meta.enso in Standard.Base
+   ```
+
+3. **As a Module Method:** A function defined at the top level, outside the body
+   of a type and without an explicit type, is a method on the module.
+
+   ```ruby
+   module_method x y = x + y
+   ```
+
+The following methods, defined in the body of the type and as an extension
+method, are equivalent:
 
 ```ruby
-type Maybe a
-    Nothing
-    Just (value : a)
-
-    is_just self = case self of
-        Maybe.Nothing -> False
-        Maybe.Just _ -> True
-```
-
-2. **As an Extension Method:** A function defined _explicitly_ on a type counts
-   as an extension method on that type. An _extension_ method can be _static_ or
-   _instance_, depending on whether the `self` argument is present or not.
-
-```ruby
-Number.floor self = case self of
-    Integer -> ...
-    ...
-```
-
-3. **As a module method:** A function defined outside the body of a type and
-   without explicit `self` argument, is considered a _module method_.
-
-```ruby
-module_method x y = x + y
-```
-
-If the user does not explicitly specify the `self` argument by name when
-defining a method (e.g. they use the `Type.name` syntax), it is implicitly added
-to the start of the argument list.
-
-Note that the following methods defined in the body of type and as an extension
-method are equivalent:
-
-```
 type My_Type
     method self = 42
+
 My_Type.method self = 42
 ```
 
+An extension method is visible only where its module is imported.
+[Types-in-Practice](Types-in-Practice#method-dispatch) describes how a method
+call is resolved.
+
 ## Calling Functions and Methods
 
-Enso makes the distinction between functions and methods. Methods are entities
-that are dispatched _dynamically_ and looked up at runtime, while functions are
-defined locally and are looked up at compile time. In order to provide good
-diagnostics, we distinguish between how functions and methods are called.
+- To call a function `f` on arguments `a` and `b`, write `f a b`.
+- To call a method `f` on a value `a` with argument `b`, write `a.f b`.
+- An instance method can also be called through its type, with `self` named:
+  `A.f self=a b`. Without the name, `A.f a b` looks for a static method and
+  panics with `No_Such_Method`.
+- Arguments can be passed by name, `f x=1` or `f (x = 1)`, and a trailing `...`
+  stops the defaults of the remaining parameters from being applied. See
+  [Syntax-Function-Parameters](Syntax-Function-Parameters).
 
-- To call a function `f` on arguments `a` and `b`, we write `f a b`.
-- To call a method `f` defined on a type `A` (value `a`, here) on argument `b`,
-  we write `a.f b`. This instance method can also be called via a _static_
-  method with `A.f a b`, which is equivalent to `a.f b`.
+## Lambdas
+
+There are two lambda forms, and both are in current use.
+
+- **`\` lambdas** take any number of parameters: `\a b -> a + b`. Each parameter
+  may have a suspension marker `~`, a type, and a default, in that order. When a
+  parameter needs spaces, parenthesise it: `\a (b = f _ 1) -> f a`.
+- **Arrow lambdas** take one parameter: `x -> x + 1`. A function of several
+  arguments is a chain, `a -> b -> a + b`. Unspaced, `x->` captures only the
+  identifier before it, so `Vector.new n i-> i * 2` passes a lambda as the
+  second argument.
+
+Lambdas can close over variables in their surrounding scope. A lambda body can
+be an indented block:
+
+```ruby
+handler=\caught->
+    ...
+```
+
+If a later lambda in a chain shadows an earlier lambda's parameter (e.g.
+`a -> a -> a`), the shadowed parameter is inaccessible.
 
 ## Code Blocks
 
-Top-level blocks in the language are evaluated immediately. This means that the
-layout of the code has no impact on semantics of the code:
+A block is a sequence of lines, evaluated in order. Layout has no impact on the
+semantics of the code, so the following `a` and `b` are equivalent:
 
-- This means that the following `a` and `b` are equivalent.
+```ruby
+a = foo x y
 
-  ```ruby
-  a = foo x y
-
-  b =
+b =
     foo x y
-  ```
-
-- To suspend blocks, we provide a `suspend` function in the standard library.
-- This function takes any expression as an argument (including a block), and
-  suspends the execution of that expression such that it is not evaluated until
-  forced later.
-
-  ```ruby
-  susp = suspend
-    x = foo x y z
-    x.do_thing
-  ```
-
-  Alternatively, it is sufficient to type the binding for the block as
-  `Suspended a` where `a` is the type of the block.
-
-  ```ruby
-  susp : Suspended a =
-    x = foo x y z
-    x.do_thing
-  ```
-
-  It should be noted that this does not yet work.
+```
 
 The following rules apply to code blocks:
 
-- Code blocks are desugared into in-order applications of monadic bind (as in
-  keeping with the fact that all blocks are monadic contexts).
-- If an expression that returns a value is not assigned to an identifier, this
-  will issue a warning.
-- To suppress this warning you can assign it to a blank (`_`).
+- The value of a block is the value of its last line.
+- If the last line is an assignment, the block returns `Nothing`, as all
+  assignments do.
+- A binding that is never used produces a compiler warning. Binding the value to
+  `_` instead suppresses it:
 
-```ruby
-test =
-    _ = expr1
-    expr2
+  ```ruby
+  test =
+      _ = expr1
+      expr2
+  ```
 
-# Becomes
-test =
-    expr1 >>= (_ -> expr2)
+Blocks are evaluated eagerly. To delay a computation, take it as a suspended
+`~` parameter (see
+[Syntax-Function-Parameters](Syntax-Function-Parameters#suspended-parameters)).
+[Syntax-Layout](Syntax-Layout) describes how indentation forms blocks.
 
-# Equivalent to
-test =
-    expr1 >> expr2
-```
+## Control Flow
 
-- If the trailing line of the block (the return value) is an assignment, it will
-  return `Nothing` as all assignments do.
-
-```ruby
-foo =
-    pat1 = expr1
-
-# Becomes
-foo =
-    expr1 >>= (pat1 -> Nothing)
-```
+`if c then a else b` and `case x of` are built into the parser, not defined as
+functions. `if_then_else` on `Boolean` is an ordinary method that takes its
+branches as suspended parameters.
+[Syntax-Reference](Syntax-Reference#expressions) shows both forms.
 
 ## Operators
 
-In Enso, an operator is a function with a non-alphanumeric name (e.g. `+`). We
-only support binary operators, with left and right arguments.
+In Enso, an operator is a function with a non-alphanumeric name (e.g. `+`).
+User-defined operators are binary, with left and right arguments. The few prefix
+operators (unary `-`, `~`, `@`, `..` and `\`) are part of the syntax.
 
-Enso provides a significant amount of flexibility for developers who want to
-define custom operators. Formally, any sequence of the following characters
-forms an operators `.!$%&*+-/<>?^~\`. Operator definitions have three main
-parts:
-
-- **Definition:** This defines a function that is called on the arguments
-  provided to the operator.
-- **Precedence:** This is an optional block that defines the
-  [precedence relation](https://en.wikipedia.org/wiki/Order_of_operations) for
-  the operator. Precedence in Enso is specified _in relation_ to existing
-  operators. If you do not provide this information, no precedence relations
-  will be defined.
-- **Associativity:** This is an optional block that defines the
-  [operator associativity](https://en.wikipedia.org/wiki/Operator_associativity)
-  to be either `left`, `right`, or `none`. If you do not provide this, the
-  operator's associativity will default to `left`.
+An operator is defined as a method whose name is the operator, with `self` as
+the left operand and `that` (by convention) as the right. This is from
+`Data/Numbers.enso`:
 
 ```ruby
-@prec  [> *, < $]
-@assoc left
-^ a n = a * a ^ (n-1)
++ self that:Number -> Number = integer_plus self that
 ```
+
+An operator can also be used as a method name, `a.+ b`, which allows its
+arguments to be named: `a.+ (that = b)`. Which characters form an operator name
+is listed on [Syntax-Naming](Syntax-Naming#operator-naming).
 
 ### Type Ascriptions and Operator Resolution
 
@@ -291,31 +203,30 @@ representing `5` obtained from the conversion method. This is a regular behavior
 of every Enso function.
 
 However, in order to support extensibility of types, the operators also offer
-additional resolution _based on `that` argument_. Because (while it is possible
-to write `add_five` method as shown above) the following wouldn't be properly
-typed according to standard Enso function dispatch rules:
+additional resolution _based on `that` argument_. Consider:
 
 ```ruby
 five_add n:Num = 5+n
 ```
 
-this would fail as the `Integer.+` expects both arguments to be `Integer` and
-here we are trying to pass `Num` as the second argument. Should `+` be a regular
-function (and not an operator) we would get `Type_Error`. However the special
-**binary operator resolution based on `that` argument** kicks in and finds out
-the `that` argument type is `Num` and the type `Num` also defines `+` operator.
-Moreover there is a conversion from `Integer` (type of the `self` argument) to
-`Num`. Hence the Enso runtime system decides to convert `5` to `Num` and perform
-the addition by invoking `Num.+`. This behavior allows one to write libraries
-that extend existing number types with `Complex_Number`, `Rational_Number` and
-make them behave as first class citizen numbers.
+Here `Integer.+` expects its `that` argument to be a `Number`, and `n` is a
+`Num`, so the argument check fails. For a regular method this would be a
+`Type_Error` panic. For a binary operator the runtime instead looks at the type
+of `that`: `Num` also defines `+`, and there is a conversion from `Integer` (the
+type of `self`) to `Num`. So the runtime converts `5` to `Num` and performs the
+addition by invoking `Num.+`. This behavior allows one to write libraries that
+extend existing number types with `Complex_Number`, `Rational_Number` and make
+them behave as first class citizen numbers. It is implemented in
+[`BinaryOperatorNode.java`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime/src/main/java/org/enso/interpreter/node/BinaryOperatorNode.java).
 
 ### Custom Equality
 
 The `==` operator is special. A consistency with hash code is necessary to make
-any Enso object behave correctly and work effectively in `Set` and `Map`
-implementations. To guarantee such level of consistency there is a `Any.==`
-definition providing _universal equality_ that **shall not be overriden**.
+any Enso object behave correctly and work effectively in `Hashset` and
+`Dictionary` implementations. To guarantee such level of consistency there is a
+`Any.==` definition providing _universal equality_, and value types should not
+override it. (`Column.==` in `Standard.Table` does, because it compares
+element-wise and returns a column.)
 
 The `==` behavior is predefined for builtin types, atoms and other Enso objects.
 In addition to that it remains possible to define own _comparators_, including a
@@ -324,8 +235,9 @@ comparator define:
 
 - conversion between existing type and the new type (as described in
   [previous section](#type-ascriptions-and-operator-resolution))
-- comparator (see documentation of `Ordering` type)
-- define **two conversion method** that return the same comparator
+- a comparator type with `compare` and `hash` methods (see the documentation of
+  `Comparable` in `Data/Ordering.enso`)
+- **two conversion methods** `Comparable.from` that return the same comparator
 
 To extend the previous definition of `Num` also for equality one might do for
 example:
@@ -336,100 +248,64 @@ type Num_Comparator
     hash a:Num = # hash somehow
 
 Num.from (that:Integer) = # convert somehow
-Comparable.from (_:Num) = Num_Comparator
-Comparable.from (_:Integer) = Num_Comparator
+Comparable.from (that:Num) = Comparable.new that Num_Comparator
+Comparable.from (that:Integer) = Comparable.new that Num_Comparator
 ```
 
 with such a structure the internal implementation of `Any.==` performs necessary
 conversions of `Integer` argument in case the other argument is `Num` and
-invokes the `Num_Comparator.compare` to handle the comparision.
+invokes the `Num_Comparator.compare` to handle the comparison. `Decimal` uses
+this pattern for `Number` (`Data/Decimal.enso`).
 
 A care must be taken to keep consistency between `hash` values of original and
 converted types - e.g. hash of `n:Integer` and hash of `Num.from n` must be the
-same (otherwise consistency required for `Set` and `Map` would be compromised).
+same (otherwise consistency required for `Hashset` and `Dictionary` would be
+compromised).
 
 ### Precedence
 
-Operator precedence in Enso is a collection of rules that reflect conventions
-about which operations to perform first in order to evaluate a given expression
-that contains operators. However, operator precedence in Enso differs from many
-other programming languages.
+Precedence is fixed, not user-defined: there is no way to declare it for a new
+operator. Most operators have a fixed level, and any other operator ranks by
+its first character, so `<*>` ranks with `*`.
+[Syntax-Reference](Syntax-Reference#operators-and-precedence) has the table.
 
-- Precedence is not set at fixed levels, but is instead defined in relation to
-  the precedence of other operators.
-- Precedence of an operator in Enso depends on whether a particular operator is
-  surrounded by spaces or not. This means that the precedence of _any_ operator
-  not surrounded by spaces is always higher than the precedence of any operator
-  surrounded by spaces. The only exception to this rule is the `,` operator,
-  which retains the same precedence level regardless of whether it is surrounded
-  by spaces or not.
-
-This space-based precedence may seem strange coming from other languages, but it
-allows for writing _far_ cleaner code than other functional languages. This is
-best demonstrated by example. Consider the following code:
+Spacing matters for one group of operators. An operator with no space around it
+binds more tightly than application, `.` and the other functional operators
+(the pipes, the arrows, `=` and `:`). This lets method chains read left to
+right without parentheses. These lines are from `Data/Text/Extensions.enso` and
+`Data/Vector.enso` in `Standard.Base`:
 
 ```ruby
-list       = 1 .. 100
-randomList = list . each random
-headOfList = randomList . take 10
-result     = headOfList . sort
+delimiters.at i-1 . codeunit_end       # (delimiters.at (i-1)).codeunit_end
+self.map .to_text . join ", " "[" "]"  # (self.map .to_text).join ", " ...
 ```
 
-This could easily be refactored to the following one-liner:
-
-```ruby
-result = (((1 .. 100).each random).take 10).sort
-```
-
-This is still quite noisy, however, so using the whitespace-sensitive operator
-precedence rules, combined with the fact that the operator `.` is a regular
-operator, we get the following.
-
-```ruby
-result = 1..100 . each random . take 10 . sort
-```
+Between two value operators (arithmetic, comparison and logic) spacing changes
+nothing: `x+y * z` is `x + (y * z)`, and the parser attaches an
+inconsistent-spacing warning.
 
 ### Sections
 
 An operator section is a nice shorthand for partially applying an operator. It
 works as follows:
 
-- When a binary operator is referred to without providing parameters, its value
-  is a function with two parameters (left followed by right). This can be
-  written either by wrapping the operator in parentheses, or by using it in an
-  unspaced expression without any operand:
-  ```enso
+- When a binary operator is referred to without providing operands, its value is
+  a function with two parameters (left followed by right). Write it in
+  parentheses:
+
+  ```ruby
   [1, 2, 3].reduce (+) . should_equal 6
-  [1, 2, 3].reduce function=+ . should_equal 6
-  ```
-- When a binary operator is applied to a single parameter, the result is a
-  function accepting the parameter.
-  ```enso
-  [1, 2, 3].map (1 /) . should_equal [1.0, 0.5, 0.3333333333333333]
-  [1, 2, 3].map (/ 1) . should_equal [1.0, 2.0, 3.0]
-  [1, 2, 3].map function=1/ . should_equal [1.0, 0.5, 0.3333333333333333]
-  [1, 2, 3].map function=/1 . should_equal [1.0, 2.0, 3.0]
-  [1, 2, 3].map 1/ . should_equal [1.0, 0.5, 0.3333333333333333]
-  [1, 2, 3].map /1 . should_equal [1.0, 2.0, 3.0]
   ```
 
-## Mixfix Functions
+- When a binary operator is applied to a single operand, the result is a
+  function accepting the other one: `(1 /)` is `x -> 1 / x`, and `(/ 1)` is
+  `x -> x / 1`. Unspaced, a section needs no parentheses: `map *2`.
 
-A mixfix function is a function that is made up of multiple sections. They are
-defined using a special syntax, and operate as follows:
+  ```ruby
+  10.map_nothing *2 . should_equal 20
+  ```
 
-- They are defined using a 'split snake case'. The first section is written as
-  normal, but subsequent sections are prefixed by an underscore (`if c _then a`,
-  for example).
-- The layout rules applied to mixfix functions operate as if each section was a
-  separate operator, allowing you to write an indented block of code after each
-  section.
-
-Probably the best-known example of a mixfix function is `if-then-else`, which is
-indeed defined in the Enso standard library.
-
-```ruby
-if foo == bar then frob else
-    thing1
-    thing2
-```
+- A leading `.name` is a section for a method call: `map .to_text` passes
+  `x -> x.to_text`.
+- `_` in an expression turns the whole expression into a function of it:
+  `_ + 1`, `_.foo`.

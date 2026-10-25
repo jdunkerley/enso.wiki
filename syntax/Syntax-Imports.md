@@ -2,7 +2,7 @@
 
 In order to properly modularise and work with Enso code, the language provides a
 robust mechanism for importing code from modules, and also re-exporting that
-code from modules.
+code from modules. Import and export statements must start a line.
 
 ## Qualified Names
 
@@ -10,19 +10,17 @@ In the following text, **entity** shall denote a module, a method (instance,
 static, extension, conversion or foreign), type, or a type constructor.
 
 Both imports and exports require the use of qualified entity names. A qualified
-name consists of the library namespace (usually organization under which its
-published) and the library name, followed by module names mirroring the source
-tree of the library, followed by an entity name within that module. For example
-the file `src/Stuff/Things/Util.enso` inside the library `My_Lib` published by
-the user `wdanilo` would have the following qualified name:
-`wdanilo.My_Lib.Stuff.Things.Util` and the type `My_Type` within that module
-would have the qualified name `wdanilo.My_Lib.Stuff.Things.Util.My_Type`. To
-facilitate library renaming (or deciding on the publishing organization later in
-the development cycle, or working on a project that won't be published) it is
-possible to use the keyword `project` instead of namespace and project name, to
-import a file in the same project. Therefore, the file
-`src/Varia/Tools/Manager.enso` in `My_Lib` published (or not) by `wdanilo` may
-use `project.Stuff.Things.Util` to refer to the previously mentioned file.
+name consists of the library namespace and the library name, followed by module
+names mirroring the source tree of the library, followed by an entity name
+within that module. For example the file `src/Stuff/Things/Util.enso` inside the
+library `My_Lib` in the namespace `my_org` would have the following qualified
+name: `my_org.My_Lib.Stuff.Things.Util` and the type `My_Type` within that
+module would have the qualified name `my_org.My_Lib.Stuff.Things.Util.My_Type`.
+To facilitate library renaming (or working on a project that has no namespace
+yet) it is possible to use the keyword `project` instead of namespace and
+project name, to import a file in the same project. Therefore, the file
+`src/Varia/Tools/Manager.enso` in `My_Lib` may use `project.Stuff.Things.Util`
+to refer to the previously mentioned file.
 
 Currently, the `project` keyword works only in import and export statements.
 Note that it is possible to export a symbol from the current project with the
@@ -43,35 +41,55 @@ the name provided after the `as` keyword, if provided).
 
 ### Unqualified Imports
 
-Unqualified imports are broken up into three main categories:
+Unqualified imports are broken up into three main categories. None of them
+takes an `as`-rename: `from X as Y import ...` does not parse.
 
 1. **Unrestricted Imports:** These import all symbols (entities) from the module
    (or from a type) into the current scope. They consist of the keyword `from`,
-   followed by a qualified module name, followed by an optional rename part
-   (using the `as` keyword), then the keywords `import all`. For example:
+   followed by a qualified module name, then the keywords `import all`. For
+   example:
    ```
-   from Standard.Base.Data.List as Builtin_List import all
+   from Standard.Base.Data.List import all
    ```
 2. **Restricted Imports:** These import a specified set of names for use as
    automatically resolved referent names. They consist of the keyword `from`,
-   followed by a qualified module name (with optional `as`-rename), then the
-   word `import` followed by a coma-separated list of referent names to be
-   imported. For example:
+   followed by a qualified module name, then the word `import` followed by a
+   comma-separated list of referent names to be imported. For example:
    ```
    from Standard.Base.Data.List import Cons, Nil
    ```
 3. **Hiding Imports:** These are the inverse of restricted imports, and import
-   _all_ symbosl other than the named ones. They consist of the `from` keyword,
-   followed by a qualified module name (with optional `as`-rename), then the
-   words `import all hiding`, followed by a coma-separated list of referent
-   names to be excluded from the import. For example:
+   _all_ symbols other than the named ones. They consist of the `from` keyword,
+   followed by a qualified module name, then the words `import all hiding`,
+   followed by a comma-separated list of referent names to be excluded from the
+   import. For example:
    ```
    from Standard.Base.Data.List import all hiding Cons, Nil
    ```
 
-Imports in Enso _may_ introduce ambiguous symbols, which is treated as a
-compilation error. Ideally, the error should be delayed until one of the
-ambiguous symbols is _used_ in Enso code.
+Imports in Enso _may_ introduce ambiguous symbols. If two imports bring the same
+name into scope and it refers to different entities, the second import is a
+compilation error, even if the name is never used. Importing the same entity
+twice is only a warning.
+
+### Polyglot Imports
+
+A `polyglot java import` brings a Java class into scope, optionally renamed with
+`as`. `java` is the only language accepted. For example, from `Any.enso` and
+`Data/Decimal.enso` in `Standard.Base`:
+
+```
+polyglot java import org.enso.base.polyglot.EnsoMeta
+polyglot java import java.lang.Integer as Java_Integer
+```
+
+See [Polyglot-Java](Polyglot-Java) for how the imported class is used.
+
+### Private Modules
+
+A line containing only `private`, before a module's imports, makes the whole
+module private to its project. Other projects cannot import it, and it cannot be
+exported. See [Types-in-Practice](Types-in-Practice#private).
 
 ## Imports with multiple targets
 
@@ -114,15 +132,14 @@ the name provided after the `as` keyword, if provided).
 
 ### Unqualified Exports
 
-Unlike imports, exports cannot be used with the `all` and `hiding` keywords. So
-the only supported syntax is to export a list of names with _restricted
-exports_.
+Unlike imports, exports cannot be used with the `all` and `hiding` keywords: the
+parser rejects both (`"all" not allowed in export statement`). So the only
+supported syntax is to export a list of names with _restricted exports_.
 
 **Restricted Exports:** These export a specified set of names, behaving as
 though they were redefined in the current scope. They consist of the keyword
-`from`, followed by a qualified module or type name (with optional `as`-rename),
-then the word `export` followed by a coma-separated list of names to be
-exported. For example:
+`from`, followed by a qualified module or type name, then the word `export`
+followed by a comma-separated list of names to be exported. For example:
 
 ```
 from Standard.Base.Data.List export Cons, Nil, from_vector
@@ -192,7 +209,7 @@ of extension or conversion methods. Similarly to
 export in `A_Module.enso`:
 
 ```
-export project.A_Module.export
+export project.A_Module.method
 ```
 
 exports both `My_Type.method` and `Other_Type.method` methods.

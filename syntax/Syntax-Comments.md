@@ -1,8 +1,9 @@
 # Comments
 
-Enso supports a variety of types of comments:
+Enso supports two types of comments:
 
-- **Disable Comments:** TODO
+- **Disable Comments:** Disable comments are ordinary line comments. They
+  remove the rest of a line from the program.
 - **Documentation Comments:** Documentation comments allow users to attach
   documentation to language constructs. This documentation can later be rendered
   to produce user-accessible HTML documentation, similar to tools included with
@@ -25,19 +26,9 @@ Disable comments are _not_ allowed inside textual interpolations.
 
 ## Freeze Comments
 
-Freeze comments are a special type of comment used to enable the 'freezing' or
-caching of expensive computations in Enso. When used, they cache the result of
-an expression, reusing the value instead of recomputing it even if the
-underlying data changes.
-
-A portion of code that is frozen has the following properties:
-
-- It is still lexed as if it were code, and validated by the parser to check for
-  validity.
-- No identifier resolution takes place.
-
-These are very important as they still allow the frozen expression to be
-displayed properly in the visual syntax.
+There are no freeze comments. The parser instead has the `FREEZE` and `SKIP`
+expression macros, which are compiler hooks for nodes; `FREEZE e` currently
+compiles as `e`. See [Syntax-Reference](Syntax-Reference#expressions).
 
 ## Documentation Comments
 
@@ -45,12 +36,13 @@ Documentation comments allow users to attach documentation to Enso language
 constructs that can later be displayed in a rich format for users of the API.
 Such comments are automatically connected to the language construct, and can be
 used both for displaying static documentation as well as providing dynamic help
-to the user in Enso Studio itself.
+to the user in the IDE itself.
 
 A documentation comment in Enso is a _block_, and the block is started with a
-double `#` character. The block ends when the indentation returns to the
-baseline indentation for that block (see [blocks](Syntax-Functions#code-blocks)
-for more information). By way of example:
+double `#` character at the start of a line. The block continues through every
+following line indented deeper than the `##` (see
+[blocks](Syntax-Layout#indented-blocks) for more information). By way of
+example:
 
 ```
 ## My documentation comment
@@ -58,9 +50,10 @@ for more information). By way of example:
    until I unindent again.
 ```
 
-Documentation blocks are associated with the _next_ entity in the file, except
-for if they occur as the _very first_ entity in the file. In this case, they are
-treated as the module's documentation.
+Documentation blocks are associated with the _next_ entity in the file (a type,
+constructor, method, binding or case branch), except for if they occur as the
+_very first_ entity in the file. In this case, they are treated as the module's
+documentation.
 
 Documentation comments are _not_ allowed inside textual interpolations.
 
@@ -115,7 +108,8 @@ The following keys are supported:
 - `suggested` (number): Used to suggest a priority for the entry in the
   component browser. Lower the number, higher the priority.
 
-Each key in the metadata is optional.
+Each key in the metadata is optional. The IDE validates these keys in
+[`metadata.ts`](https://github.com/jdunkerley/enso/blob/develop/app/gui/src/project-view/components/ComponentHelp/metadata.ts).
 
 ### Tables
 

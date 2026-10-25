@@ -5,46 +5,34 @@ types in literal form in the source code.
 
 ## Numeric Literals
 
-Enso provides rich support for numeric literals, including literals that use
-different numeric bases. It does, of course, support floating point numerals as
-well.
+Enso supports decimal numeric literals, with or without a fractional part, and
+integer literals in binary, octal and hexadecimal.
 
-A numeric literal takes the form:
-
-```ebnf
-digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
-hex = "a" | "b" | "c" | "d" | "e" | "f";
-number-digit = digit | hex;
-decimal-point = ".";
-
-float-digit = number-digit | decimal-point;
-
-base-specifier = { digit };
-
-numeric-literal = [base-specifier, "_"], { number-digit };
-```
-
-If no base is specified, it is inferred to be a standard base-10 numeral.
+- A decimal literal is a run of digits. Single `_` characters may separate the
+  digits, so `1_000_000` is one million.
+- A fractional part follows an unspaced `.`, with digits on both sides:
+  `12345.39`.
+- The prefixes `0b`, `0o` and `0x` give binary, octal and hexadecimal
+  literals. Their digits take no `_` separators.
+- There is no exponent syntax.
 
 Some examples of numeric literals follow:
 
 ```ruby
-decimal          = 12345.39
-decimal_explicit = 10_1029301
-octal            = 8_122137
-hex              = 16_ae2f14
-binary           = 2_10011101010
+decimal           = 12345.39
+decimal_separated = 10_1029301    # the decimal number 101029301
+octal             = 0o122137
+hex               = 0xae2f14
+binary            = 0b10011101010
 ```
 
-> Actionables for this section are:
->
-> - Think about whether we want to support explicit fractional and complex
->   literals, or whether these should be relegated to type constructors.
+The older `16_ae2f14` form, with the base before an underscore, is a syntax
+error.
 
 ## Text Literals
 
 Enso provides rich support for textual literals in the language, supporting both
-raw and interpolated strings natively.
+raw and escaped strings natively.
 
 - **Raw Strings:** Raw strings are delimited using the standard double-quote
   character (`"`). Raw strings don't support any escape sequences.
@@ -53,15 +41,15 @@ raw and interpolated strings natively.
   raw_string = "Hello, world!"
   ```
 
-- **Interpolated Strings:** Interpolated strings support the splicing of
-  executable Enso expressions into the string. Such strings are delimited using
-  the single-quote (`'`) character, and splices are delimited using the backtick
-  (`` ` ``) character. Splices are run, and then the result is converted to a
-  string using `show`. These strings also have support for all kinds of
-  [escape sequences](#escape-sequences).
+- **Interpolated Strings:** Interpolated strings are delimited using the
+  single-quote (`'`) character. They support all kinds of
+  [escape sequences](#escape-sequences). The parser also accepts splices,
+  delimited using the backtick (`` ` ``) character, but the compiler does not
+  support them yet: a literal containing a splice is reported as unsupported
+  syntax.
 
   ```ruby
-  fmt_string = 'Hello, my age is `time.now.year - person.birthday.year`'
+  fmt_string = 'Name:\tValue'
   ```
 
 ### Inline Text Literals
@@ -72,22 +60,22 @@ broken across lines.
 
 ```ruby
 inline_raw = "Foo bar baz"
-inline_interpolated = 'Foo `bar` baz'
+inline_interpolated = 'Foo\tbar baz'
 ```
 
 ### Text Block Literals
 
 In Enso, text block literals rely on _layout_ to determine the end of the block,
 allowing users to only _open_ the literal. Block literals are opened with three
-of the relevant quote type, and the contents of the block are determined by the
-following layout rules:
+(or more) of the relevant quote type, and the contents of the block are
+determined by the following layout rules:
 
 - The first child line of the block sets the baseline left margin for the block.
   Any indentation up to this margin will be removed.
 - Any indentation further than this baseline will be retained as part of the
   text literal.
-- The literal is _closed_ by the first line with a _lower_ level of indentation
-  than the first child line and will not contain the final blank line.
+- The literal is _closed_ by the first non-blank line indented no deeper than
+  the line that opened it, and will not contain the final blank lines.
 
 ```
 block_raw = '''
@@ -101,11 +89,9 @@ not_string_expr = foo bar
 
 ### Inline Block Literals
 
-In order to easily transition between using text blocks and single-line
-literals, we allow for defining an inline block literal. This is a literal that
-uses the same start delimiter as a block literal (see above), but rather than
-ending the literal through de-indenting from the block's level of indentation,
-the literal is ended upon the line ending.
+The text of a block literal may also start on the same line as its opening
+quotes. The literal still follows the block rules above: it ends at the first
+line indented no deeper than the line that opened it.
 
 ```
 inline_block =
@@ -115,7 +101,7 @@ inline_block =
 
 ### Escape Sequences
 
-Format literals in Enso support many kinds of escape sequence. These are
+Interpolated literals in Enso support many kinds of escape sequence. These are
 described below.
 
 | Name         | Escape Sequence |  Unicode   | Notes                                                                                     |
@@ -127,6 +113,7 @@ described below.
 | Null         |      `\0`       |  `U+0000`  | The null character.                                                                       |
 | Alert        |      `\a`       |  `U+0007`  | The bell/alert character.                                                                 |
 | Backspace    |      `\b`       |  `U+0008`  | The backspace character.                                                                  |
+| Escape       |      `\e`       |  `U+001B`  | The escape character.                                                                     |
 | Form Feed    |      `\f`       |  `U+000C`  | The form-feed character.                                                                  |
 | LF           |      `\n`       |  `U+000A`  | The line-feed character (newline on unix systems).                                        |
 | CR           |      `\r`       |  `U+000D`  | The carriage return character (part of newline on windows systems).                       |
@@ -137,9 +124,9 @@ described below.
 | Single Quote |      `\'`       |  `U+0027`  | A literal single quote character.                                                         |
 | Backtick     |    `` \` ``     |  `U+0060`  | A literal backtick character.                                                             |
 
-The only one of the above escape sequences that is supported in a raw text
-literal is `\"`. All other occurrences of `\` in such literals are treated as a
-literal backslash.
+Any other escape is a compile error. None of these escape sequences is supported
+in a raw text literal, not even `\"`: a `\` is a literal backslash, and the next
+`"` closes the literal.
 
 ## Vector Literals
 
@@ -147,12 +134,15 @@ Enso also supports vector literals, which allow users to create literal vectors
 of elements.
 
 ```ruby
-literal = [elem_1, elem_2, elem_3, ...]
+literal = [elem_1, elem_2, elem_3]
+empty = []
 ```
 
 A vector literal works as follows:
 
 - It is begun by the `[` character.
 - It is ended by the `]` character.
-- Elements in vector literals are concatenated using the `,` operator, which
-  acts as `cons` on vectors.
+- Elements are separated by `,`. The brackets are a built-in macro, and `,` is
+  only a separator inside them, not an operator on vectors.
+
+`{a, b}` parses as a tuple, but the compiler rejects it as unsupported syntax.

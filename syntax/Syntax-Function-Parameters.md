@@ -38,84 +38,39 @@ to experiment and iterate quickly by only providing the parameters that they
 want to customise.
 
 - A parameter is defined with a default using the syntax `(name = default_val)`,
-  which, as above, accounts for precedence rules.
+  which, as above, accounts for precedence rules. With a type, it is
+  `(name : Type = default_val)` or, unspaced, `name:Type=default_val`.
 - Parameter defaults are applied to the function if no argument value is
   provided by position or name for that parameter.
 - Parameter defaults are evaluated lazily if the function is lazy in that
   parameter.
 - We provide a `...` operator which suspends application of the default
-  parameters for the purposes of currying.
+  parameters for the purposes of currying: `self.value ...`.
 
-## Optional Parameters
+A default is often an
+[autoscoped constructor](Syntax-Types#autoscoped-constructors), as in
+`case_sensitivity:Case_Sensitivity=..Default`.
 
-> [!WARNING]
-> Not implemented.
+## Suspended Parameters
 
-There are certain cases where the type information for an parameter may be able
-to be inferred by the compiler. This is best explained by example. Consider the
-implementation of a `read` function that reads text and outputs a value of a
-particular type.
-
-```ruby
-read : Text -> t -> t
-read text this = t.fromText text
-```
-
-You can use this function by explicitly providing the type information in either
-of the following ways:
+A parameter marked with `~` is suspended: the argument is passed unevaluated and
+is evaluated only where the parameter is used. This is how `Boolean` evaluates
+only the branch it takes (`Data/Boolean.enso` in `Standard.Base`):
 
 ```ruby
-val1 = read '5' Int
-val2 = Int.read '5'
+if_then_else self ~on_true ~on_false = ...
 ```
 
-This, however, is often tedious, especially in contexts where this information
-could be inferred by the compiler. We can re-write `read` as follows:
+`~` is valid only in parameter lists, a lambda's included (`\~x -> x`). A type
+on a suspended parameter (`~x : T`) is checked when the value is evaluated, not
+when the call is made.
 
-```ruby
-read : Text -> (t=t) -> t
-read text (this=this) = t.fromText text
-```
+## Ideas That Were Not Implemented
 
-This allows users both to provide the parameter explicitly or leave it out. In
-the case where it is not provided, the compiler will attempt to infer it from
-usage. If this is impossible, an error would be raised.
-
-Enso provides a syntactic sugar for the `t=t` syntax. The above code can be
-written instead using `?`.
-
-```ruby
-read : Text -> t? -> t
-read text this? = t.fromText text
-```
-
-## Splats parameters (Variadics)
-
-> [!WARNING]
-> Not implemented.
-
-Enso provides users with the ability to define variadic functions, or _splats_
-functions in our terminology. These are very useful for defining expressive APIs
-and flexible code.
-
-- These work for both positional and keyword parameters.
-- They are defined using the syntax `name...`, where `name` is an arbitrary
-  parameter name.
-
-## Type Applications
-
-> [!WARNING]
-> Not implemented.
-
-There are sometimes cases where the user wants to explicitly refine the type of
-an parameter at the _call_ site of a function. This can be useful for debugging,
-and for writing ad-hoc code. Much like the named-parameters in applications
-above, Enso also provides a syntax for refining types at the application site.
-
-- To refine an parameter type by name at the application site, use the `:=`
-  operator (e.g. `arg_name := T`).
-- This _will_ be type-checked by the compiler, and so `T` must be a valid
-  subtype for the type inferred for (or defined for) the function being called.
+Older designs described optional `t?` parameters, `name...` splats and `:=` type
+applications. None of them exists, and their syntax is already taken: `...`
+suspends defaults, `t?` is the name `t` followed by the operator `?`, and `:=`
+lexes as `:` then `=`.
 
 ## Underscore parameters
 

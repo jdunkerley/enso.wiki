@@ -6,19 +6,12 @@ an intuitive way to format code.
 
 This document describes the layout rules for Enso's white-space.
 
-## Maximum Line Length
+## Line Length
 
-The maximum length of a line in an Enso source file is restricted to 80
-characters outside of text blocks. If your code exceeds this limit, the compiler
-will emit a warning message.
-
-There is no option to change this limit in order to enforce visual consistency
-in user code. The reasoning behind this is as follows:
-
-- The default soft-wrapping of long lines in editors is highly disruptive to the
-  visual structure of code, making it harder to understand.
-- Code should still be understandable on smaller screens or with multiple-column
-  views.
+There is no maximum line length: neither the parser nor the compiler checks it.
+Long expressions are split across lines with the block rules below. A newline
+closes any open parenthesis, so a parenthesised group cannot span lines, and
+there is no line-continuation character.
 
 ## Indented Blocks
 
@@ -30,7 +23,7 @@ block, and blocks may contain blocks.
 
 ```ruby
 block =
-    x = 2 . replicate 7 . map show . intercalate ","
+    x = [1, 2, 3] . map .to_text . join ","
     IO.println x
 ```
 
@@ -40,34 +33,37 @@ are defined. These are described in the following subsections.
 ### Trailing Operator on the Parent Line
 
 If a line ends with an operator then all of its child lines form a
-[_code_ block](Syntax-Functions#code-blocks). The most common usage of this kind
-of indented block is a function definition body (following the `=` or `->`).
+[_code_ block](Syntax-Functions#code-blocks), which becomes the operator's right
+operand. The most common usage of this kind of indented block is a function
+definition body (following the `=` or `->`). The keywords `then`, `else` and
+`of` take a block in the same way.
 
 ```ruby
 test = a -> b ->
     sum = a + b
+    sum * 2
 ```
 
 ### Leading Operator on All Child Lines
 
-If all the child lines in a block begin with an operator, the lines in the block
-are considered to form a single expression.
+If all the child lines in a block begin with an operator followed by a space,
+the lines in the block are considered to form a single expression.
 
 This expression is built as follows:
 
 1. Every line in the block is built as a standard inline expression, ignoring
    the leading operator.
 2. The final expression is built top to bottom, treating the leading operators
-   as left-associative with the lowest possible precedence level.
+   as left-associative. They bind more loosely than any operator inside the
+   lines, but more tightly than `=`.
 
 Please note that the operator at the _beginning_ of each child line is used
-_after_ the line expression is formed.
+_after_ the line expression is formed. This example is from
+`Base/0.0.0-dev/src/Enso_Cloud/Data_Link_Helpers.enso`:
 
 ```ruby
-nums = 1..100
-    . each random
-    . sort
-    . take 100
+Writable_Data_Link.find data_link_instance . as_writable_file
+    . with_overridden_return file.underlying
 ```
 
 ### No Leading or Trailing Operators
@@ -75,31 +71,12 @@ nums = 1..100
 In the case where neither the parent line ends with a trailing operator, or the
 child lines begin with an operator, every child line is considered to form a
 separate expression passed as an argument to the parent expression. The most
-common usage of this is to split long expressions across multiple lines.
+common usage of this is to split long expressions across multiple lines. These
+two lines are equivalent:
 
 ```ruby
-geo1 = sphere (radius = 15) (position = vector 10 0 10) (color = rgb 0 1 0)
-geo2 = sphere
-    radius   = 15
-    position = vector 10 0 10
-    color    = rgb 0 1 0
-```
-
-### Debug Line Breaks
-
-In certain cases it may be useful to debug line breaks in code. To this end, we
-provide a debug line-break operator `\\` which, when placed at the beginning of
-a child line tells Enso to glue that line to the end of the previous one.
-
-This should be avoided in production code and its use will issue a warning.
-
-```ruby
-debugFunc = v -> v2 ->
-    print (v2.normalize * ((v.x * v.x) + (v.y * v.y)
-      \\ + (v.z * v.z)).sqrt)
-
-validFunc = v -> v2 ->
-    len = ((v.x * v.x) + (v.y * v.y) + (v.z * v.z)).sqrt
-    v2  = v2.normalize * len
-    print v2
+x = f 1 n=2 3 4
+x = f 1 n=2
+    3
+    4
 ```

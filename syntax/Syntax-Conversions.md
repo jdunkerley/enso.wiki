@@ -1,8 +1,8 @@
 # Conversions
 
-Conversions are special [functions](Syntax-Functions) associated with a
-[type](Types-Hierarchy), named `from` and taking single `that` argument.
-Following example:
+Conversions are special [functions](Syntax-Functions) associated with a type,
+named `from` and taking a `that` argument with a type ascription (any further
+arguments need defaults). Following example:
 
 ```ruby
 type Complex
@@ -18,8 +18,8 @@ to zero.
 ## Type Checks
 
 Conversions are integral part of
-[type checking](Types-Inference-And-Checking#type-checking-algorithm)
-during runtime. Having the right conversion in scope one can write:
+[type checking](Types-in-Practice#type-checks-at-runtime) during runtime. Having
+the right conversion in scope one can write:
 
 ```ruby
 complex_pi = 3.14:Complex
@@ -33,3 +33,5 @@ uses `Complex.from` behind the scene and `complex_pi` then becomes
 
 Type checks may perform no, one or multiple conversions (like in case of
 [intersection types](Types-Intersection-Types)).
+[Types-in-Practice](Types-in-Practice#conversions) gives the rules a conversion
+must follow and the order in which the runtime looks for one.

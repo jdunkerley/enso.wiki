@@ -1,7 +1,8 @@
 # Assignment Expressions
 
-Assignment syntax in Enso is fairly magical, given that it is the language's
-syntax for monadic bind.
+The `=` operator binds a value to a name in a block, defines functions and
+methods, and, in a call, names an argument. This page covers its uses as
+assignment.
 
 ## How Assignment Works
 
@@ -9,21 +10,21 @@ Assignment in Enso operates as follows:
 
 - An assignment is an _expression_.
 - The left-hand-side introduces a pattern context.
-- The pattern on the left-hand-side is matched against (unified with) the value
-  that occurs on its right-hand-side.
-- A single line must contain at most one assignment.
+- The value on its right-hand-side is bound to the name on its left-hand-side.
+- A single line must contain at most one assignment: `x = y = z` is an error.
 - An assignment may only appear as the _root expression_ of a line of code in a
   file.
 - An assignment returns the value `Nothing`, and does not return the value that
-  is assigned to it.
+  is assigned to it. A block whose last line is an assignment therefore returns
+  `Nothing`.
 
 The assignment operator has myriad uses, and is used to define variables,
-functions, extension methods, and to perform pattern matching. Each different
-case will see an appropriate desugaring applied (see below).
+functions and extension methods. Each different case will see an appropriate
+desugaring applied (see below).
 
 Please note that not _all_ occurrences of the `=` operator are assignments in
 the general sense. The above rules do not apply when using said operator to pass
-arguments by name.
+arguments by name or to give a parameter a default value.
 
 ## Function Definitions
 
@@ -49,69 +50,32 @@ occurs in the same position as `a` it will also be defined.
 
 ## Pattern Match Bindings
 
-If the left hand side of an assignment is syntactically a prefix application
-chain, where the left-most name is a _type_ name, the assignment is considered
-to introduce a pattern match binding.
-
-It operates as follows for code consisting of a prefix chain `A b c = expr` and
-trailing code `tail...`.
+If the left hand side of an assignment is a constructor applied to names, as in
+`Point x_val = my_point`, the parser reads it as a pattern match binding. The
+compiler does not support it and reports an error. Use a `case` expression
+instead:
 
 ```ruby
-A b c = expr
-tail...
+case my_point of
+    Point x_val -> x_val
 ```
-
-- A case expression is created with scrutinee `expr`.
-- The matching names `A`, `b`, and `c` are used in a case expression branch's
-  pattern. The branch's expression is `tail...`.
-- A catch-all branch is created that has expression `error`.
-
-As each branch in a case expression has its own scope, this desugaring means
-that the names `b` and `c` are made visible in the scope where the pattern match
-binding occurs. This is due to the fact that pattern match branches are lambda
-expressions, and reuse the same scoping rules.
-
-This also works for operators in an infix position, where its operands will be
-matched against.
 
 ## Extension Methods
 
-There are two cases where an assignment creates an extension method:
-
-1. **Method Syntax:** If the left-hand-side of an assignment is syntactically a
-   prefix application chain where the left-most expression is an infix
-   application of `.`, this assignment is considered to introduce an extension
-   method.
-2. **Function Syntax:** If the left hand side of an assignment is syntactically
-   a prefix application chain where the left-most expression is a variable
-   identifier and the second expression from the left is a variable named `self`
-   with an explicit type ascription, this is also considered to introduce an
-   extension method.
-
-### Method Syntax
+If the left-hand-side of an assignment is syntactically a prefix application
+chain where the left-most expression is an infix application of `.`, this
+assignment is considered to introduce an extension method.
 
 This syntax for extension methods works as follows:
 
 - The target of the method syntax (left argument to `.`) defines the type on
   which the extension method is created.
-- An implicit `self` argument is inserted with that type at the start of the
-  arguments list.
+- If the arguments include `self`, it is an instance method on that type.
+  Without `self`, it is a static method.
 - All arguments are desugared to lambda arguments.
 
 ```ruby
-My_Type.method_name a b c = ...
-```
-
-### Function Syntax
-
-This syntax for extension methods works as follows:
-
-- The `self` argument type is used to define the type on which the extension
-  method is created.
-- `self` and all remaining arguments are desugared to lambda arguments.
-
-```ruby
-method_name (self : My_Type) a b c = ...
+My_Type.method_name self a b c = ...
 ```
 
 ## Top-Level Assignments
