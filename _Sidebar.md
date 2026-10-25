@@ -84,6 +84,7 @@
   - [[Semantics-Managed-Resources]]
   - [[Semantics-Tail-Call-Optimization]]
 - Types
+  - [[Types-in-Practice]]
   - [[Types-Inference-And-Checking]]
   - [[Types-Intersection-Types]]
   - [[Types-Access-Modifiers]]
@@ -118,6 +119,7 @@
   - [[Style-Guide-Scala]]
   - [[Style-Guide-Rust]]
   - [[Style-Guide-Typescript]]
+  - [[Style-Guide-Vue]]
   - [[Style-Guide-Enso]]
   - [[Style-Guide-Markdown]]
   - [[Style-Guide-Yaml]]

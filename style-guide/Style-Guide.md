@@ -7,6 +7,7 @@ languages that make up the Enso project.
 - [Java](Style-Guide-Java)
 - [Rust](Style-Guide-Rust)
 - [TypeScript](Style-Guide-Typescript)
+- [Vue](Style-Guide-Vue)
 - [Enso](Style-Guide-Enso)
 
 Our configuration and documentation also has style guides:

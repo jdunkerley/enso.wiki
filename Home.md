@@ -78,8 +78,9 @@ The build tools, by what they build:
 
 - [**Syntax**](Syntax): the syntax of Enso.
 - [**Semantics**](Semantics): what Enso programs mean.
-- [**Types**](Types-Inference-And-Checking): how types are checked. The rest of
-  the [Types](Types) section is mostly design.
+- [**Types in Practice**](Types-in-Practice): how types work in the engine today:
+  runtime checks, conversions, dispatch and `private`. The archived
+  [Types](Types) section is mostly design.
 
 ## Libraries and distribution
 
