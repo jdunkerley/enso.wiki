@@ -34,7 +34,11 @@ wrong, fix it, or open an issue.
 
 ## Getting started
 
-- [**Getting Enso**](Getting-Enso): getting the source and building it.
+- [**Building and Running**](Building-and-Running): prerequisites, building the
+  engine and the IDE, running tests, and the formatting commands.
+- [**CI and Workflows**](CI-and-Workflows): what runs on a PR, the labels, the
+  changelog rule, and how releases are made.
+- [**Getting Enso**](Getting-Enso): where to get a built Enso.
 - [**SBT Cheatsheet**](SBT-Cheatsheet): the sbt commands for building, running
   and testing the engine.
 - [**Contributing**](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md):
@@ -52,6 +56,10 @@ The build tools, by what they build:
 
 ## Architecture
 
+- [**IDE Architecture**](IDE-Architecture): the Electron app, the Vue GUI, the
+  project manager and how the GUI reaches the engine.
+- [**Project Manager Shim**](Project-Manager-Shim): the IDE's project manager
+  and its routes.
 - [**Runtime Guide**](Runtime-Guide): a practical tour of the interpreter and
   compiler. The most useful single page for working on the engine.
 - [**Runtime**](Runtime): the runtime's design and implementation.

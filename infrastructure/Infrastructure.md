@@ -11,9 +11,8 @@ up as follows:
   running both native-compiled code and JVM bytecode in the same process.
 - [**Rust:**](Infrastructure-Rust) Description of integration of the Scala project with the
   Rust components.
-- [**Upgrading GraalVM:**](Infrastructure-Upgrading-GraalVM) Description of steps that have
-  to be performed by each developer when the project is upgraded to a new
-  version of GraalVM.
+- [**Bumping GraalVM or sbt:**](Building-and-Running#bumping-graalvm-or-sbt) The
+  checklist of every place the versions are copied.
 - [**Benchmarks:**](Infrastructure-Benchmarks) Description of the benchmarking
   infrastructure used for measuring performance of the runtime.
 - [**Logging**:](Infrastructure-Logging) Description of an unified and centralized logging

@@ -2,12 +2,16 @@
 
 **Getting started**
 
+- [[Building-and-Running]]
+- [[CI-and-Workflows]]
 - [[Getting-Enso]]
 - [[SBT-Cheatsheet]]
 - [[Enso-Philosophy]]
 
 **Engine and IDE**
 
+- [[IDE-Architecture]]
+- [[Project-Manager-Shim]]
 - [[Runtime-Guide]]
 - [[Runtime]]
   - [[Runtime-Compiler-IR]]
@@ -22,7 +26,6 @@
   - [[Language-Server-Protocol-Architecture]]
   - [[Language-Server-Protocol-Common]]
   - [[Language-Server-Protocol-Language-Server]]
-  - [[Language-Server-Protocol-Project-Manager]]
   - [[Language-Server-Streaming-File-Transfer]]
   - [[Language-Server-HTTP-Endpoints]]
 - [[Parser]]
@@ -41,7 +44,6 @@
   - [[Infrastructure-Native-Image]]
   - [[Infrastructure-Dual-JVM]]
   - [[Infrastructure-Rust]]
-  - [[Infrastructure-Upgrading-GraalVM]]
   - [[Infrastructure-Logging]]
   - [[Infrastructure-Ydoc]]
   - [[Infrastructure-Benchmarks]]

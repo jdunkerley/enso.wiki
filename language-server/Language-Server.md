@@ -33,8 +33,8 @@ The protocol messages are broken up into documents as follows:
 
 - [**Common Message Specification:**](Language-Server-Protocol-Common) The common messages
   and types
-- [**Project Manager Message Specification:**](Language-Server-Protocol-Project-Manager)
-  The messages and types pertaining to the project manager component.
+- [**Project Manager Shim:**](Project-Manager-Shim) The IDE's project manager:
+  its HTTP routes, and how it starts the language server.
 - [**Language Server Message Specification:**](Language-Server-Protocol-Language-Server)
   The messages and types pertaining to the language server component.
 - [**Language Server Http Endpoints Specification**](Language-Server-HTTP-Endpoints)
