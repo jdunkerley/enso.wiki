@@ -9,8 +9,8 @@ up as follows:
   used for building the `enso` native binary.
 - [**Dual JVM mode:**](Infrastructure-Dual-JVM) Description of the Dual JVM mode that allows
   running both native-compiled code and JVM bytecode in the same process.
-- [**Rust:**](Infrastructure-Rust) Description of integration of the Scala project with the
-  Rust components.
+- [**Rust Parser Build:**](Rust-Parser-Build) How the Rust parser is built into
+  a JNI library for the engine and WASM for the GUI.
 - [**Bumping GraalVM or sbt:**](Building-and-Running#bumping-graalvm-or-sbt) The
   checklist of every place the versions are copied.
 - [**Benchmarks:**](Infrastructure-Benchmarks) Description of the benchmarking

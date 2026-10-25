@@ -24,8 +24,8 @@ below:
 - [**Macro Resolution:**](Parser-Macro-Resolution) The system for defining and
   resolving macros on the token stream.
 - [**AST:**](Parser-AST) The parser AST.
-- [**JVM Object Generation:**](Parser-JVM-Object-Generation) The process for
-  generating the ast representation on the JVM via reflection.
+- [**Rust Parser Build:**](Rust-Parser-Build) How the parser reaches the engine
+  (JNI and generated Java) and the GUI (WASM and generated TypeScript).
 - [**Testing**](Parser-Testing) Testing the parser.
 
 ## Archive

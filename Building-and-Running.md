@@ -118,7 +118,7 @@ the runner in its `bin/`.
 | `buildEngineDistributionNoIndex` | The same without the indexes; faster                         |
 | `runEngineDistribution <args>`   | Builds (without indexes), then runs the runner with `<args>` |
 | `buildEngineBundle`              | The engine bundle the IDE ships                              |
-| `syntax-rust-definition/compile` | Rebuilds the parser's JNI library and generated Java         |
+| `syntax-rust-definition/compile` | Regenerates the parser's Java; see [Rust-Parser-Build](Rust-Parser-Build) |
 
 `runEngineDistribution` turns on assertions and runs from the project's parent
 directory for you. `ENSO_LAUNCHER` picks the runner: `shell` (launcher scripts,
