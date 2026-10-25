@@ -33,7 +33,7 @@ process:
 
 Before contributing an RFC, please ensure that you have read and agree with the
 [licensing terms](https://github.com/jdunkerley/enso/blob/develop/LICENSE) under which this repository operates, and that
-you have signed the [CLA](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#the-contributor-license-agreement).
+you have signed the upstream CLA.
 
 ## Creating an RFC
 

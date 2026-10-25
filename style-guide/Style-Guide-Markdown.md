@@ -22,8 +22,9 @@ Markdown files wrap at 80 columns with `proseWrap: "always"`, so prettier
 re-flows every paragraph. YAML uses prettier's defaults. To format only the
 GitHub workflows, run `corepack pnpm format:workflows`.
 
-For instructions on how to install it, please see our
-[contributing guidelines](https://github.com/jdunkerley/enso/blob/develop/docs/CONTRIBUTING.md#getting-set-up-documentation).
+Prettier is installed with the repository's other dependencies by
+`corepack pnpm install`; see
+[Building-and-Running](Building-and-Running#prerequisites).
 
 If you notice files in generated code being formatted by prettier, please add
 them to the
