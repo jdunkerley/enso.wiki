@@ -52,8 +52,8 @@ Information on the type system is broken up into the following sections:
 - [**Dynamic Dispatch:**](Types-Dynamic-Dispatch) How dynamic dispatch interacts
   with the type system in Enso.
 - [**Modules:**](Types-Modules) A description of the Enso module system.
-- [**Monadic Contexts:**](Types-Contexts) A description of the typing and
-  functionality of Enso's monadic contexts.
+- [**Contexts:**](Types-Contexts) Execution contexts, a runtime library
+  feature rather than part of the type system.
 - [**Strictness and Suspension:**](Types-Evaluation) A description of how the
   type system interacts with Enso's evaluation semantics.
 - [**Errors:**](Types-Errors) The interaction between Enso's errors and the type

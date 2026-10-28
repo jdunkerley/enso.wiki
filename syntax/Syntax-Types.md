@@ -138,8 +138,8 @@ It reads as `(Table & Any) ! (No_Output_Columns | Missing_Input_Columns)`.
 Likewise `Any -> Any | Nothing` is `Any -> (Any | Nothing)`, and
 `A -> B -> C` is `A -> (B -> C)`.
 
-`in` is not an operator, but in a type expression the compiler reads
-`T in Ctx` as a type with a context. The check ignores the context.
+`in` is not an operator. `T in Ctx` in a type position is a compile error
+(`Syntax.TypeContextUnsupported`); type contexts were removed in #384.
 
 ## What Is Not Type Syntax
 

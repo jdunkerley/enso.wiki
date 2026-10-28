@@ -150,8 +150,6 @@ They are as follows:
   operand with the error type of its right. This is _effectively_ an `Either`,
   but with `Left` and `Right` reversed, and integrates with the inbuilt
   mechanism for broken values.
-- **Context Ascription - `in`:** This operator ascribes the monadic context
-  given by its right operand to the expression of its left operand.
 - **Function - `->`:** This operator defines a mapping from one expression to
   another.
 - **Union - `|`:** This operator creates a typeset that contains the members in

@@ -89,7 +89,7 @@ What each form of type expression checks
 | `Any`                  | Nothing on arguments and returns. As `x:Any` it reveals hidden types. |
 | `Vector Integer`       | Only `Vector`. Type arguments are ignored.                            |
 | `Integer -> Text`      | Only that the value is a function.                                    |
-| `T ! E`, `T in Ctx`    | Only `T`. The error and context parts are ignored.                    |
+| `T ! E`                | Only `T`. The error part is ignored.                                  |
 | A Java class           | An instance check through interop. No conversion is tried.            |
 
 Unions are common in the standard library, for example
@@ -243,8 +243,8 @@ The old design pages describe features that the engine does not have:
   these appear in the parser or the engine.
 - **Checked type parameters.** `Vector Integer` checks only `Vector`, and a
   lowercase type variable such as `x:a` is not checked at all.
-- **Effect contexts with `in`.** `T in Ctx` parses, but the check ignores `Ctx`.
-  Execution contexts are a runtime library feature
+- **Effect contexts with `in`.** `T in Ctx` is a compile error (removed in
+  #384). Execution contexts are a runtime library feature
   (`Runtime.Context.Output.with_enabled`), not types.
 - **User-defined subtyping.** Every user type's parent is `Any`.
 - **General multiple dispatch.** Only binary operators and conversions consider

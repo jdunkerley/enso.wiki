@@ -18,8 +18,8 @@ Runtime.Context.Output.with_enabled <|
     File.new "c:/trash.txt" . delete
 ```
 
-`T in Ctx` still parses in a type, but the runtime check ignores `Ctx`; see
-[Types-in-Practice](Types-in-Practice#what-does-not-exist).
+`T in Ctx` in a type is a compile error ("Type contexts (`T in Ctx`) are no
+longer supported"); the syntax was removed in #384.
 
 There is still the `!` symbol signalling the [presence of errors](Types-Errors),
 e.g. _broken values_: `Text ! File_Error`. However the runtime can handle
