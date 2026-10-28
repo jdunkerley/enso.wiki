@@ -92,9 +92,10 @@ corepack pnpm run dev:gui
 
 `dev:gui` starts the GUI's Vite dev server (`dev:vite` in `app/gui`) with hot
 reload. Its project-manager-shim looks for an `enso` runner in
-`ENSO_ENGINE_PATH`, then under `built-distribution/`, then `dist/backend`. If
-it finds none, it downloads a prebuilt upstream engine, which will not match
-your checkout, so run `sbt buildEngineDistribution` first. `ENSO_ENGINE_ARGS`
+`ENSO_ENGINE_PATH`, then under `built-distribution/`, then `dist/backend`.
+Nothing is downloaded: with no engine, the dev server warns at start-up and
+project requests fail until you run `sbt buildEngineDistribution` (no restart
+needed). `ENSO_ENGINE_ARGS`
 passes extra arguments to the runner, such as `--log-level trace`.
 
 To run the Electron app instead, put an engine bundle in `dist/backend` (one
