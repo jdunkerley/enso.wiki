@@ -119,7 +119,8 @@ so a new job cannot forget it.
   standard library tests restore the `engine` entry).
 - **GraalPy wheel cache.** PyPI has no numpy wheel for GraalPy, so pip compiled
   it for `Examples_Tests` on every Linux run (12-13 minutes). The standard
-  library test legs that run `Examples_Tests` now cache `~/.cache/pip` as
+  library test legs that run `Examples_Tests` now cache GraalPy's pip wheels
+  (`~/.cache/pip-graalpy`, not `~/.cache/pip`) as
   `graalpy-pip-<OS>-<GraalPy version>-<hash of Python_Examples_Spec.enso>`, so
   a later run installs the wheel in seconds. The numpy version is pinned in that
   spec, and bumping the pin makes a new entry. Only `develop` saves it. See Note
