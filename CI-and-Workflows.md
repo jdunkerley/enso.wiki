@@ -18,13 +18,13 @@ changed, and ends in an aggregator job.
 
 | Workflow (file)                                 | Checks                                                                                                                             | Aggregator              |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| ✨ Engine (`engine-pull-request.yml`)           | `engine-checks.yml` on Linux and Windows: engine distribution build, JVM tests, Standard Library suites; on Linux also Enso lint and the API check | Engine Required Checks  |
-| ✨ GUI (`gui-pull-request.yml`)                 | Prettier (always), then `gui-checks.yml`: WASM parser build, compile, typecheck, lint, unit tests, then Playwright in 4 shards     | GUI Required Checks     |
-| ✨ IDE (`ide-pull-request.yml`)                 | `ide-packaging.yml`: engine bundle, GUI build, installers for Linux and Windows, package tests, Windows installer smoke test       | IDE Required Checks     |
+| ✨ Engine (`engine-pull-request.yml`)           | `engine-checks.yml` on Linux and Windows: engine distribution build, JVM tests, Standard Library suites; on Linux also Enso lint (of the downloaded distribution, not a rebuild) and the API check | Engine Required Checks  |
+| ✨ GUI (`gui-pull-request.yml`)                 | Prettier (always), then `gui-checks.yml`: WASM parser build, compile, typecheck, lint, unit tests, then Playwright in 4 shards (after the WASM build; lint runs alongside)     | GUI Required Checks     |
+| ✨ IDE (`ide-pull-request.yml`)                 | `ide-packaging.yml`: engine bundle (develop's, for an app-only PR), GUI build, installers for Linux and Windows, package tests, Windows installer smoke test       | IDE Required Checks     |
 | ✨ WASM (`wasm-pull-request.yml`)               | `wasm-checks.yml`: `cargo test --workspace`, `cargo fmt -- --check`, `wasm-pack test` of the parser in headless Firefox            | WASM Required Checks    |
 | Changelog (`changelog.yml`)                     | an entry in `CHANGELOG.md` or the label (see below)                                                                                | —                       |
 | Code Formatting Check (`formatting.yml`)        | `sbt "scalafmtCheckAll; javafmtCheckAll; scalafmtSbtCheck"`                                                                        | —                       |
-| 🏷 Standard Library Labels (`std-libs-labels.yml`) | labels a PR that changes a library's `docs/api` signatures (see Labels)                                                          | —                       |
+| 🏷 Standard Library Labels (`std-libs-labels.yml`) | labels a PR that changes a library's `docs/api` signatures (see Labels); called from `engine-pull-request.yml`                                                        | —                       |
 | Workflow Lint (`workflow-lint.yml`)             | actionlint (with shellcheck), then `check-workflows.mjs` and its tests; only when `.github/**`, `tools/ci/**` or the pins change   | —                       |
 | Build Scripts (`build-scripts.yml`)             | typecheck, lint and unit tests of `tools/build-scripts`; only when it or what it reads changes                                     | —                       |
 | enso4igv (`enso4igv.yml`)                       | builds the IGV/NetBeans plugin and VS Code extension; only when engine, `lib/java`, `lib/scala` or `tools/enso4igv` change         | —                       |
@@ -33,7 +33,9 @@ changed, and ends in an aggregator job.
 The Engine, GUI, IDE and WASM workflows also run on every push to `develop`,
 where the gates are bypassed and everything runs. The only durations the
 repository states: the Changelog check is a script of a few seconds, and
-`JVM Tests (windows)` takes about an hour.
+`JVM Tests (windows)` takes about an hour. An app-only PR that reuses develop's
+backend (below) packages the IDE in about 17.5 minutes, against 45-50 when it
+builds the backend.
 
 ### Path gating
 
@@ -62,6 +64,70 @@ What that means in practice:
 - IDE packaging runs if the GUI (excluding tests), IDE or engine gate fired.
 - A new workflow or composite action that the engine checks use must be added
   to the list in `engine-changed-files.yml`, or changing it will not run them.
+
+### App-only PRs reuse develop's backend
+
+IDE packaging needs the engine bundle (the "backend"), which takes 23-38
+minutes to build on Windows. A PR to `develop` that cannot change it packages
+the IDE with the backend that `develop` already built, so `Build Backend` is
+skipped and a job named "Find develop's backend" (`find-backend`) picks the
+artifacts. It takes the newest `develop` run of `ide-pull-request.yml` that:
+
+- still has unexpired `backend-linux` and `backend-windows` artifacts;
+- is a run of this repository (not a fork's branch named `develop`);
+- ran on a commit that is an ancestor of the commit being packaged (the PR's
+  merge commit), so the backend is never newer than the GUI it ships with.
+
+The backend is **built** instead (as it always was) when any of these holds:
+
+- an engine file changed (the `engine-changed-files.yml` gate fired);
+- `backend_changed` is true in `ide-changed-files.yml`. The engine bundle embeds
+  the ydoc server, so this covers `app/ydoc-server-polyglot`, `app/ydoc-server`,
+  `app/ydoc-shared`, `app/ydoc-channel`, `app/common`, `app/lezer-markdown`, the
+  root `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml`, and
+  `ide-packaging.yml` itself. The ydoc part is the `workspace:` closure of
+  `ydoc-server-polyglot`; keep it in step with those `package.json` files;
+- the `CI: Build IDE` label is set;
+- the PR's base is not `develop` (a stacked PR; develop's backend may lack the
+  base's changes);
+- the run is a push to `develop` or a release.
+
+The search looks back through the first 100 `backend-linux` artifacts and the
+first 30 `develop` candidates among them. See Note [Reusing Develop's Backend]
+in `ide-packaging.yml` and Note [The Backend Reads The ydoc Server] in
+`ide-changed-files.yml`.
+
+### Time limits
+
+Every job sets `timeout-minutes`, because a hung job otherwise runs for GitHub's
+default of 6 hours: 90 for tests, 60 for the engine distribution and backend
+builds, 45 for other builds, 30 for everything else. `JVM Tests (windows)` stays
+at 90 although its slowest recent run (62 minutes) leaves little headroom. Jobs
+that only call a reusable workflow are exempt, as the called jobs carry the
+limit. `check-workflows.mjs` (`checkJobsHaveTimeouts`) fails a job without one,
+so a new job cannot forget it.
+
+### Caches
+
+- **sbt dependencies.** `setup-jvm` caches them as
+  `sbt-deps-<cache-key>-<OS>-<hash>`. The hash covers only `build.sbt`,
+  `project/*.sbt`, `project/Dependencies.scala` and `project/build.properties`.
+  Jobs that resolve the same build share a `cache-key` (`engine`), so one
+  entry of about 830 MB per OS serves them all: the repository's Actions cache is
+  capped at 10 GB. Only `develop` saves it, and a job that merely reuses
+  another's passes `cache-save: "false"` (formatting, enso4igv and the
+  standard library tests restore the `engine` entry).
+- **GraalPy wheel cache.** PyPI has no numpy wheel for GraalPy, so pip compiled
+  it for `Examples_Tests` on every Linux run (12-13 minutes). The standard
+  library test legs that run `Examples_Tests` now cache `~/.cache/pip` as
+  `graalpy-pip-<OS>-<GraalPy version>-<hash of Python_Examples_Spec.enso>`, so
+  a later run installs the wheel in seconds. The numpy version is pinned in that
+  spec, and bumping the pin makes a new entry. Only `develop` saves it. See Note
+  [GraalPy Wheel Cache] in `engine-checks-platform.yml`.
+- **Pruning.** `prune-caches.yml` runs weekly (Mondays 03:00 UTC) and by hand
+  (`gh workflow run prune-caches.yml -f dry-run=true` only lists). It deletes the
+  caches of closed PRs, caches not accessed for 7 days, and superseded
+  `sbt-deps-*` and `node-cache-*` entries, using `tools/ci/prune-caches.mjs`.
 
 ### Specs and plans start nothing
 
@@ -97,7 +163,7 @@ Unrelated Label Events] in `ide-pull-request.yml`.
 | Label                                                         | Effect                                                                                                                                                          |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CI: No changelog needed`                                     | Passes the Changelog check without an entry.                                                                                                                    |
-| `CI: Build IDE`                                               | Forces the GUI checks and IDE packaging, whatever changed.                                                                                                      |
+| `CI: Build IDE`                                               | Forces the GUI checks and IDE packaging, whatever changed, and makes packaging build the backend rather than reuse develop's.                                                                                                      |
 | `CI: Clean build required`                                    | Runs `git-clean` before and after each job (`ENSO_CI_CLEAN_BUILD`), and skips the GUI lint cache. Pushes to `develop` always clean.                              |
 | `CI: macOS Engine`, `CI: macOS Libraries`, `CI: macOS GUI`    | Run the engine JVM tests, Standard Library tests, or GUI checks on the self-hosted Mac. The Mac is waited for one minute; if it is offline the run fails. Fork PRs get no secrets and fail here too. |
 | `-libs-API-change-<Library>`                                  | Added (not read) by `std-libs-labels.yml` when `distribution/lib/Standard/<Library>/**/docs/api/**` changes.                                                    |
