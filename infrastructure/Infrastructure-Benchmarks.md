@@ -159,12 +159,9 @@ switches to `benchOnly`, and a `just-check` switch that only checks that the
 benchmarks run. Each uploads its `bench-report.xml` as the
 `benchmark-results.xml` artifact of the run.
 
-**Benchmarks upload** (`bench-upload.yml`) runs when either workflow completes.
-It is wired to upstream: it pushes to upstream's `engine-benchmark-results`
-repository with the `ENSO_BENCHMARK_RESULTS_TOKEN` secret, and the scripts it
-runs read upstream's workflow runs. On this fork, read the results from the
-run's artifact. Upstream's daily benchmark job and its results dashboard are not
-part of this fork.
+Results are not uploaded anywhere: read them from the run's artifact. Upstream's
+results repository, daily benchmark job and dashboard are not part of this fork
+(the upload workflow was removed in #408).
 
 The
 [`tools/performance/engine-benchmarks`](https://github.com/jdunkerley/enso/blob/develop/tools/performance/engine-benchmarks/README.md)

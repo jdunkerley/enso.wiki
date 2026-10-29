@@ -192,10 +192,6 @@ All `workflow_dispatch` only:
   Libraries** (`std-libs-benchmark.yml`): `sbt runtime-benchmarks/bench` and
   `sbt std-benchmarks/bench`, or `benchOnly <bench-name>`; `just-check` only
   checks they run.
-- **Benchmarks upload** (`bench-upload.yml`): runs when either benchmark
-  workflow completes, keyed on their `name:`, so keep those names. It pushes to
-  upstream's `engine-benchmark-results` repository and needs the
-  `ENSO_BENCHMARK_RESULTS_TOKEN` secret.
 
 ## Debugging a red PR
 
