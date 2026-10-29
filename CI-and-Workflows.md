@@ -25,7 +25,7 @@ changed, and ends in an aggregator job.
 | Changelog (`changelog.yml`)                     | an entry in `CHANGELOG.md` or the label (see below)                                                                                | —                       |
 | Code Formatting Check (`formatting.yml`)        | `sbt "scalafmtCheckAll; javafmtCheckAll; scalafmtSbtCheck"`                                                                        | —                       |
 | 🏷 Standard Library Labels (`std-libs-labels.yml`) | labels a PR that changes a library's `docs/api` signatures (see Labels); called from `engine-pull-request.yml`                                                        | —                       |
-| Workflow Lint (`workflow-lint.yml`)             | actionlint (with shellcheck), then `check-workflows.mjs` and its tests; only when `.github/**`, `tools/ci/**` or the pins change   | —                       |
+| Workflow Lint (`workflow-lint.yml`)             | actionlint (with shellcheck), then `check-workflows.mjs` and its tests; only when `.github/**`, `tools/ci/**` or the pins change; also fails a stale `native_libs.json` fixture (see below)   | —                       |
 | Build Scripts (`build-scripts.yml`)             | typecheck, lint and unit tests of `tools/build-scripts`; only when it or what it reads changes                                     | —                       |
 | enso4igv (`enso4igv.yml`)                       | builds the IGV/NetBeans plugin and VS Code extension; only when engine, `lib/java`, `lib/scala` or `tools/enso4igv` change         | —                       |
 | 🍎 macOS (`macos-pull-request.yml`)             | nothing unless a `CI: macOS …` label is on the PR                                                                                  | —                       |
@@ -128,6 +128,15 @@ so a new job cannot forget it.
   (`gh workflow run prune-caches.yml -f dry-run=true` only lists). It deletes the
   caches of closed PRs, caches not accessed for 7 days, and superseded
   `sbt-deps-*` and `node-cache-*` entries, using `tools/ci/prune-caches.mjs`.
+
+### Workflow Lint and the `native_libs.json` fixtures
+
+`check-workflows.mjs` also fails when `test/Base_Tests/data/native_libs.json` or
+`test/Cloud_Tests/data/native_libs.json` has a key naming a
+`truffle-api-<version>.jar` (or any other jar) whose version is not
+`graalVersion` in `project/Dependencies.scala`, or has no `truffle-api` key at
+all (`checkNativeLibsFixtures`). Before this check, a fixture left behind by a
+GraalVM bump failed only in the Standard Library test jobs, about 20 minutes in.
 
 ### Specs and plans start nothing
 
