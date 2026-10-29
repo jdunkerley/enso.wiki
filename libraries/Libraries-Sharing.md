@@ -123,9 +123,12 @@ simple library server.
 ## Libraries in jar repositories
 
 [`distribution/edition.template.yaml`](https://github.com/jdunkerley/enso/blob/develop/distribution/edition.template.yaml)
-puts `Standard.Image` in a repository with a `jar:` URL. The build treats a
-library in such a repository as one to upload: it creates its `manifest.yaml`
-and `main.tgz` when it indexes the standard libraries (`librariesToUpload` in
-`build.sbt`). Nothing in the fork uploads them, and the URL still points at
-upstream's GitHub releases. A built engine bundles `Standard.Image` with the
-other standard libraries, so it resolves without a download.
+puts every library in one `jar:` repository, `release`: the
+`std_image_repo.zip` asset on this fork's GitHub release. The build creates
+`manifest.yaml` and `main.tgz` (the source archive) only for the libraries
+listed in `uploadedLibraries` in `project/Editions.scala`, which is just
+`Standard.Image` today (`librariesToUpload` in `build.sbt`). The release
+workflow does not publish the zip yet. Every standard library, `Standard.Image`
+included, is bundled with the engine and resolves from its `lib/` without a
+download. `repository: local` cannot point at a bundled library, because it
+searches only the user's local library roots.

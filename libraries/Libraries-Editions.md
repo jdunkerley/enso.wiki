@@ -156,9 +156,9 @@ and
 
 The global user configuration file (`global-config.yaml`) can contain an
 `edition-providers` list of URLs specifying edition providers that should be
-used. If the field is missing, it defaults to
-`https://editions.release.enso.org/enso`, upstream's official edition provider,
-but users may add other providers or remove the official one.
+used. If the field is missing there are no edition providers and nothing is
+downloaded; add the URLs of your own providers. (Upstream's default,
+`https://editions.release.enso.org/enso`, was removed in #412.)
 
 These providers are queried only when the runner installs a project's
 dependencies (`--preinstall-dependencies`) and the project's edition is not
@@ -174,8 +174,11 @@ A built engine bundles one edition, named after `ENSO_EDITION` (by default
 [`project/Dependencies.scala`](https://github.com/jdunkerley/enso/blob/develop/project/Dependencies.scala)),
 in its own `editions` directory. It is generated from
 [`distribution/edition.template.yaml`](https://github.com/jdunkerley/enso/blob/develop/distribution/edition.template.yaml),
-whose repositories still point at upstream's servers. The standard libraries are
-bundled with the engine as well, so they resolve without any download. The fork
+whose single repository, `release`, is a `jar:` URL for `std_image_repo.zip` on
+this fork's GitHub release (nothing publishes the zip yet). The standard
+libraries are bundled with the engine as well, so they resolve without any
+download. `repository: local` cannot point at a bundled library: it searches
+only the user's local library roots. The fork
 publishes no editions and runs no edition provider or library repository; see
 [Sharing Libraries](Libraries-Sharing) for hosting your own. The edition names
 in the examples on these pages (`2021.4` and the like) are upstream's.
