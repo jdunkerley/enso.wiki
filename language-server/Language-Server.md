@@ -17,8 +17,7 @@ response. It is responsible for:
 - **Refactoring:** Renaming a symbol, and renaming the project.
 - **Input and Output:** Redirecting the program's standard output, error and
   input.
-- **Profiling and AI:** Starting and stopping the profiler, and AI code
-  completion.
+- **Profiling:** Starting and stopping the profiler.
 
 This section contains all documentation pertaining to the Language Server,
 which is broken up as follows:

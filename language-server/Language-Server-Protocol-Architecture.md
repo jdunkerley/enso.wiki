@@ -115,7 +115,7 @@ Details are under
 | Libraries and editions    | `library/`, `editions/`                                   | Local libraries, publishing, preinstalling, edition settings                              |
 | Refactoring and workspace | `refactoring/`, `workspace/`                              | Renaming symbols and the project; project information                                     |
 | Input and output          | `io/`                                                     | Redirecting standard output and error, feeding standard input                             |
-| Runtime, profiling and AI | `runtime/`, `profiling/`, `ai/`                           | Component groups, the profiler and heap snapshots, AI completion                          |
+| Runtime and profiling     | `runtime/`, `profiling/`                                  | Component groups, the profiler and heap snapshots                                         |
 
 Visualizations used to be JSON-RPC methods
 (`executionContext/attachVisualization` and others), with their data sent over
