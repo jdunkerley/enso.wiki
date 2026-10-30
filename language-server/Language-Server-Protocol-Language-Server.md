@@ -4109,6 +4109,46 @@ interface LibraryListLocalResult {
 - [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
   file-system error.
 
+### `library/listPublicTypes`
+
+Lists the types the current project's installed libraries declare in their
+`package.yaml` (`public-types:`, see
+[Distribution-Packaging](Distribution-Packaging#other-fields)). A library is
+installed when the project can resolve it without a download: an edition
+library that is cached or bundled, or a local library when the project prefers
+local libraries ([Installed Libraries](Libraries-Editions#installed-libraries)).
+The IDE uses the list to add an import for a type whose library the project does
+not import yet. Libraries are listed in name order, each library's types in the
+order it declares them; nothing is loaded or compiled.
+
+#### Parameters
+
+```typescript
+interface LibraryListPublicTypesParameters {}
+```
+
+#### Result
+
+```typescript
+interface LibraryListPublicTypesResult {
+  publicTypes: LibraryPublicType[];
+}
+
+interface LibraryPublicType {
+  /** The type's name, as its library's `Main.enso` exports it. */
+  name: string;
+  /** The library's qualified name, e.g. `Standard.DuckDB`. */
+  library: string;
+}
+```
+
+#### Errors
+
+- [`EditionNotFoundError`](#editionnotfounderror) to signal that the project's
+  edition, or an edition referenced in one of its parents, could not be found.
+- [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
+  file-system error.
+
 ### `library/create`
 
 Creates a new project package, but placed not in the projects directory, but in

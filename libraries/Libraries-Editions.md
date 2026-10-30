@@ -234,3 +234,25 @@ library at all, when trying to resolve such a library, it is reported as not
 found even if a local version of it exists. That is because auto-discovery of
 local libraries is only done with `prefer-local-libraries` set to `true`. In all
 other cases, the `local` repository overrides should be set explicitly.
+
+### Installed Libraries
+
+A project's _installed_ libraries are the ones it can resolve without a
+download: the edition's libraries (with its parents') that are in the cache or
+bundled with the engine, plus, when `prefer-local-libraries` is `true`, every
+local library. `InstalledLibraries.find`
+([library-manager](https://github.com/jdunkerley/enso/blob/develop/lib/scala/library-manager/src/main/scala/org/enso/librarymanager/InstalledLibraries.scala))
+lists them, sorted by name, and two features use it:
+
+- `Meta.lookup_services` returns the service providers of every installed
+  library, not only of the imported ones: the loaded libraries' first, then the
+  others by name, loading a library when its provider is first resolved. So a
+  database backend shows in `Database.connect`'s dropdown, and a file format
+  reads, without an import. `loaded_only=True` restricts it to the loaded
+  libraries (Note [Service Discovery Over Installed Libraries] in
+  `LookupServicesNode`).
+- The language server's
+  [`library/listPublicTypes`](Language-Server-Protocol-Language-Server#librarylistpublictypes)
+  returns the `public-types` each installed library declares in its
+  `package.yaml` (see
+  [Distribution-Packaging](Distribution-Packaging#other-fields)).

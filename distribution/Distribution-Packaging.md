@@ -194,6 +194,14 @@ resolution to the edition configuration. Newly created projects leave it out.
   project in a JVM instead of in its Native Image.
 - `labels` (**Optional** _List of strings_): the labels the IDE shows on the
   project.
+- `public-types` (**Optional** _List of strings_): the capitalised names the
+  library's `src/Main.enso` exports (`public-types: [DuckDB]`). The IDE reads
+  them through `library/listPublicTypes` to add an import for a library the
+  project does not import yet. Every standard library outside the core set
+  (Base, Table, Database, Visualization, Test) declares it, and
+  `tools/ci/check-workflows.mjs` (`checkPublicTypes`) fails when the list
+  differs from `Main.enso`'s exports. Unlike `labels`, a malformed list fails
+  the package.
 
 The fields are decoded in
 [`Config.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/pkg/src/main/scala/org/enso/pkg/Config.scala).
