@@ -287,6 +287,12 @@ interface Module {
 
   /** The list of fully qualified module names re-exporting this module. */
   reexports: string[];
+
+  /**
+   * The entry comes from the catalogue of an installed library that is not
+   * loaded yet. Absent means `false`.
+   */
+  fromCatalogue?: boolean;
 }
 
 interface Type {
@@ -313,6 +319,12 @@ interface Type {
 
   /** The list of fully qualified module names re-exporting this type. */
   reexports: string[];
+
+  /**
+   * The entry comes from the catalogue of an installed library that is not
+   * loaded yet. Absent means `false`.
+   */
+  fromCatalogue?: boolean;
 
   /** The documentation string. */
   documentation?: string;
@@ -348,6 +360,12 @@ interface Constructor {
 
   /** The list of annotations. */
   annotations: string[];
+
+  /**
+   * The entry comes from the catalogue of an installed library that is not
+   * loaded yet. Absent means `false`.
+   */
+  fromCatalogue?: boolean;
 }
 
 interface Method {
@@ -386,6 +404,12 @@ interface Method {
 
   /** The list of annotations. */
   annotations: string[];
+
+  /**
+   * The entry comes from the catalogue of an installed library that is not
+   * loaded yet. Absent means `false`.
+   */
+  fromCatalogue?: boolean;
 }
 
 interface Function {
@@ -3612,6 +3636,17 @@ interface SearchSuggestionsDatabaseUpdatesNotification {
   currentVersion: number;
 }
 ```
+
+#### Library catalogues
+
+Each time the database is filled (after `search/getSuggestionsDatabase` and
+`search/invalidateSuggestionsDatabase`), once the first execution has completed
+or failed (or after a timeout, if none does), the server sends one notification
+adding the catalogue entries (`fromCatalogue: true`) of every installed library
+the project resolves that is not loaded and has a valid `catalogue.json` (its
+`format` known, its `sourceHash` matching the library's sources). When such a
+library loads, one notification removes its catalogue entries and adds its real
+ones. Clients apply each notification as one batch.
 
 ### `search/completion`
 

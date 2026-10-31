@@ -202,6 +202,13 @@ resolution to the edition configuration. Newly created projects leave it out.
   `tools/ci/check-workflows.mjs` (`checkPublicTypes`) fails when the list
   differs from `Main.enso`'s exports. Unlike `labels`, a malformed list fails
   the package.
+- `catalogue` (**Optional** _Boolean_, default `true`): whether `enso --compile`
+  writes the library's `catalogue.json` (its global suggestions, minus private
+  entries and `Internal` modules, with a `sourceHash` of its sources) next to
+  `package.yaml`. The language server inserts the catalogues of installed
+  libraries the project has not loaded into the suggestion database, so the
+  component browser lists their components before an import. An IDE-internal
+  library sets `catalogue: false` (`Standard.Visualization`).
 
 The fields are decoded in
 [`Config.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/pkg/src/main/scala/org/enso/pkg/Config.scala).
