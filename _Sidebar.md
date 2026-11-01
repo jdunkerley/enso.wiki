@@ -101,6 +101,7 @@
   - [[Libraries-Sharing]]
   - [[Libraries-Database-IR]]
   - [[Libraries-Generic-JDBC-Driver]]
+  - [[Libraries-Database-Test-Suite]]
 - [[Distribution]]
   - [[Distribution-Overview]]
   - [[Distribution-Packaging]]
