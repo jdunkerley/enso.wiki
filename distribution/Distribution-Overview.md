@@ -73,7 +73,9 @@ One engine version, as `sbt buildEngineDistribution` lays it out
 In the sources the libraries live at
 `distribution/lib/Standard/<Library>/0.0.0-dev/`; the build copies them under
 the engine's version. They are listed on
-[Distribution-Standard-Libraries](Distribution-Standard-Libraries).
+[Distribution-Standard-Libraries](Distribution-Standard-Libraries). The IDE's
+engine bundle leaves out the libraries named in `EngineBundle.librariesNotBundled`
+(today `Database_Test_Suite`); they stay in the engine distribution sbt builds.
 
 The shell `bin/enso` script prefers the bundle's JDK at
 `../../runtime/graalvm-*/bin/java` and falls back to `java` on the `PATH`, so a

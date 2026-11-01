@@ -4,8 +4,11 @@
 runs against itself: the table operations that the in-memory table also runs,
 and the database specs (connections, uploads, transactions, the query IR). The
 built-in backends (SQLite, PostgreSQL, DuckDB, SQL Server, Snowflake, Redshift)
-run it from their own test projects, and a backend published through the library
-system can run the same tests.
+run it from their own test projects. A backend outside this repository cannot
+use the suite yet: it resolves only in a source build of the repository
+(`built-distribution/…/lib/Standard/Database_Test_Suite`), and is not in the IDE
+installer. Publishing it is tracked in
+[#502](https://github.com/jdunkerley/enso/issues/502).
 
 ## The descriptor
 
@@ -37,6 +40,7 @@ imports and `main`.
 | `run_advanced_edge_cases` | `True`           | The slower edge cases; `ENSO_ADVANCED_EDGE_CASE_TESTS` forces them. |
 | `parts`                   | `Suite_Part.all` | `Common`, `Table_Operations`, `Upload`, `IR`, `Transactions`.       |
 | `is_integer_type`         | `.is_integer`    | Which value types count as integers.                                |
+| `extra_pending`           | `[]`             | Groups and specs pending for a reason of the backend's own (`Pending` values). |
 
 ## Capabilities come from the dialect
 
@@ -48,12 +52,21 @@ fails any spec that tests a backend's name.
 
 ## Known issues
 
-A failure that is a bug is a `Known_Issue`: a closed set, each with a
-description and the issue that tracks it. A spec it affects is pending ("Known
+A failure that is a bug the shared specs know about is a `Known_Issue`: a closed
+set, each with a description and the issue that tracks it. A spec it affects is pending ("Known
 issue: … (URL)") for the backends that list it. To add one: a constructor in
 `Known_Issue.enso`, its `description` and `issue_url`, the spec asking
 `setup.has_known_issue` or `setup.pending_for`, and the backend's
-`known_failures`.
+`known_failures`. A misspelt issue fails with `No_Such_Method` when the
+descriptor is used.
+
+A backend can also mark its own pending without changing the suite:
+`extra_pending=[Pending.Value "<group>" reason="…" url="…"]`, with
+`spec="<spec>"` for one spec. Names are compared exactly, without the backend's
+`[Name] ` prefix. An entry that matches nothing fails a test
+(`extra_pending entries`), so a typo is not ignored. A dialect's `flagged`
+should end with `_ -> False`; a dialect with no branch for a flag is taken to
+answer False.
 
 ## Your own specs
 

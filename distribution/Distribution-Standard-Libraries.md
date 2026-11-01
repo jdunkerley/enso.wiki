@@ -1,6 +1,6 @@
 # Standard Libraries
 
-Enso ships with 18 standard libraries, all in the `Standard` namespace. Their
+The source tree has 20 standard libraries, all in the `Standard` namespace. Their
 Enso sources are in
 [`distribution/lib/Standard/`](https://github.com/jdunkerley/enso/tree/develop/distribution/lib/Standard),
 one directory per library, each versioned as `0.0.0-dev` in the sources; the
@@ -14,7 +14,10 @@ build copies them into the engine under the release version (see
 | -------------- | -------------------------------------------------------------------------------- |
 | `Base`         | Core types and data structures, files, HTTP, errors, date and time. Every other library imports it. |
 | `Table`        | In-memory tables: loading, transforming and analysing tabular data.             |
-| `Database`     | Database-backed tables (`DB_Table`) and connections; SQLite and Postgres built in. |
+| `Database`     | Database-backed tables (`DB_Table`) and connections; the Postgres-family dialect base. |
+| `Database_Test_Suite` | The conformance suite database backends run against themselves; a test library, not in the IDE installer and for now only in a source build. |
+| `Postgres`     | The PostgreSQL backend. |
+| `SQLite`       | The SQLite backend (in memory or file) and the `.db` file format. |
 | `DuckDB`       | The DuckDB backend, in memory or on a `.duckdb` file.                            |
 | `Snowflake`    | The Snowflake backend.                                                           |
 | `Microsoft`    | The SQL Server and Azure SQL backend, OneDrive and Azure Blob Storage.          |
@@ -29,7 +32,6 @@ build copies them into the engine under the release version (see
 | `Examples`     | Sample data used by the examples in documentation comments.                      |
 | `Test`         | The test framework that the `test/*_Tests` projects use.                          |
 | `Visualization`| Preprocessors for the IDE's visualizations. Not for user code.                   |
-| `Searcher`     | Metadata for the IDE's component browser. Not for user code.                     |
 
 Each library has a `CLAUDE.md` next to its `package.yaml`
 (`distribution/lib/Standard/<Library>/0.0.0-dev/CLAUDE.md`) describing its

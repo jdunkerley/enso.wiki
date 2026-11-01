@@ -165,8 +165,11 @@ Suites that need a database or a cloud account read their connection details
 from environment variables (`ENSO_POSTGRES_*`, `ENSO_SQLSERVER_*`,
 `ENSO_SNOWFLAKE_*`, `ENSO_REDSHIFT_*` and others), and skip those tests without
 them. Each suite's `README.md` lists its variables;
-[`test/Table_Tests/src/Database/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Table_Tests/src/Database/README.md)
-covers the database backends. `Base_Tests` also needs the HTTP test helper
+each database backend's project has its own, for example
+[`test/Postgres_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Postgres_Tests/README.md)
+(PostgreSQL) and
+[`test/Microsoft_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Microsoft_Tests/README.md)
+(SQL Server). `Base_Tests` also needs the HTTP test helper
 running, as
 [`test/Base_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Base_Tests/README.md)
 describes.
