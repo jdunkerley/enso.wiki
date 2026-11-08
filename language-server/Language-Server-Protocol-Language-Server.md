@@ -4035,6 +4035,49 @@ interface EditionsSetParentEditionResult {
 - [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
   file-system error.
 
+### `editions/checkSwitch`
+
+Says whether switching the project's parent edition, to the given edition or by
+default to the one the engine bundles, would let the project load the libraries
+that failed to load ([`library/listLoadFailures`](#librarylistloadfailures)),
+and `Standard.Base`, without downloading anything. It checks the edition that
+[`editions/setParentEdition`](#editionssetparentedition) would write: the
+project's own edition with only its parent replaced, so the project's own
+`libraries` overrides are kept. A library counts as resolved when it is cached
+or bundled at the version that edition selects, or, for a project that prefers
+local libraries, local. Nothing is written. The IDE offers the switch only when
+`resolves` is `true`.
+
+#### Parameters
+
+```typescript
+interface EditionsCheckSwitchParameters {
+  /** The edition to switch to; the engine's bundled edition if absent. */
+  edition?: string;
+}
+```
+
+#### Result
+
+```typescript
+interface EditionsCheckSwitchResult {
+  /** The project's parent edition now, if it names one. */
+  current: string | null;
+  target: string;
+  /** Every library checked loads without a download. */
+  resolves: boolean;
+  /** The checked libraries whose version the switch changes. */
+  changes: { library: string; from: string | null; to: string }[];
+  /** The checked libraries that would still not load. */
+  stillMissing: string[];
+}
+```
+
+#### Errors
+
+- [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
+  error, such as an unreadable `package.yaml`.
+
 ### `editions/setProjectLocalLibrariesPreference`
 
 Sets the `prefer-local-libraries` setting of the project, which specifies if
