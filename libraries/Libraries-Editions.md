@@ -154,7 +154,9 @@ build (upstream's lists every `Standard.*` library at `0.0.0-dev`, from a
 repository that no longer serves them). With the cached file ignored, such a
 project's edition is not found, and the runtime and the language server fall
 back to the default edition, the one the running engine bundles. Other cached
-editions are used as before.
+editions are used as before. A development engine run without a language home that relied
+on a hand-placed `$ENSO_DATA_DIRECTORY/editions/0.0.0-dev.yaml` falls back too;
+put such a file on `ENSO_EDITION_PATH` instead, which is still searched.
 
 If a project's edition cannot be found at all, the runtime runs it on the
 default edition, with a warning in the log, and the language server's listings

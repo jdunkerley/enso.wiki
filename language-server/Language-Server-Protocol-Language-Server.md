@@ -4248,11 +4248,19 @@ reports that case.
 ### `library/loadFailed`
 
 Sent to every client when the runtime could not load a library that the
-project imports. Each library is reported once for the lifetime of the
-runtime: the runtime remembers the failure, and later imports of the library
-fail with the same error without trying again (so a library that cannot be
-downloaded is not downloaded again for every import). The import itself
-becomes a compile error as before.
+project imports (only imports: a module looked up by name, such as a
+visualization's, is not reported). The import itself becomes a compile error as
+before.
+
+A failed download, and a library the edition does not define (unless the
+project prefers local libraries), are remembered: later imports of the library
+fail with the same error without trying again, so a library that cannot be
+downloaded is not downloaded again for every import. They are tried again only
+after the project is reopened. A missing local library, or one that could not
+be loaded from disk, is tried again by the next import, so one created or
+repaired while the project is open loads without a reopen. Each library is
+reported once per failure; it is reported again only if a later attempt fails
+differently.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -4288,6 +4296,11 @@ were reported. Before them comes one more entry if the project's edition cannot
 be resolved: the runtime and the language server then run the project on the
 default edition (the edition the engine bundles), and the entry has the kind
 `EditionNotFound`, no `library`, and the project's edition name as `version`.
+
+A failure can reach a client both as a notification and in this listing (one
+that arrives while the listing is answered): clients de-duplicate by `library`,
+keeping the latest. The listing keeps the latest failure of each library, and
+does not drop one whose library later loaded.
 
 #### Parameters
 
