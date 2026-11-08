@@ -146,6 +146,21 @@ These editions are resolved using the logic below:
 So a custom edition file cannot shadow an edition of the same name that is
 bundled with an engine.
 
+A file named `0.0.0-dev.yaml` in the cache is ignored. `0.0.0-dev` is the
+edition every development build bundles and writes into the projects it
+creates; a development build finds its own copy in its `editions` directory
+first, and for an installed engine any cached copy is a stale file from another
+build (upstream's lists every `Standard.*` library at `0.0.0-dev`, from a
+repository that no longer serves them). With the cached file ignored, such a
+project's edition is not found, and the runtime and the language server fall
+back to the default edition, the one the running engine bundles. Other cached
+editions are used as before.
+
+If a project's edition cannot be found at all, the runtime runs it on the
+default edition, with a warning in the log, and the language server's listings
+do the same; the IDE learns of it from
+[`library/listLoadFailures`](Language-Server-Protocol-Language-Server#librarylistloadfailures).
+
 See [The Enso Distribution](Distribution-Overview) (stale) for definitions of
 the directories. The search order is built in
 [`EditionManager.scala`](https://github.com/jdunkerley/enso/blob/develop/lib/scala/edition-updater/src/main/scala/org/enso/editions/updater/EditionManager.scala)

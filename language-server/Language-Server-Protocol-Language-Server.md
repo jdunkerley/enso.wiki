@@ -4190,12 +4190,94 @@ interface LibraryPublicType {
 }
 ```
 
+If the project's edition cannot be resolved (its edition file is not
+installed), the types are listed from the default edition, which is the one the
+runtime then runs the project on. [`library/listLoadFailures`](#librarylistloadfailures)
+reports that case.
+
 #### Errors
 
-- [`EditionNotFoundError`](#editionnotfounderror) to signal that the project's
+- [`EditionNotFoundError`](#editionnotfounderror) to signal that the default
   edition, or an edition referenced in one of its parents, could not be found.
 - [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
   file-system error.
+
+### `library/loadFailed`
+
+Sent to every client when the runtime could not load a library that the
+project imports. Each library is reported once for the lifetime of the
+runtime: the runtime remembers the failure, and later imports of the library
+fail with the same error without trying again (so a library that cannot be
+downloaded is not downloaded again for every import). The import itself
+becomes a compile error as before.
+
+- **Type:** Notification
+- **Direction:** Server -> Client
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Notification
+
+```typescript
+interface LibraryLoadFailedNotification {
+  /** The library's qualified name, e.g. `Standard.Table`. */
+  library: string;
+  /** The version the edition selected, or `null` if it did not get that far. */
+  version: string | null;
+  /** Why it failed. */
+  kind: "NotInEdition" | "DownloadFailed" | "LocalMissing" | "LoadingError";
+  /** A description of the failure, for the user. */
+  message: string;
+}
+```
+
+- `NotInEdition`: the project's edition does not define the library.
+- `DownloadFailed`: the library is neither in the cache nor bundled, and
+  downloading it failed.
+- `LocalMissing`: the edition asks for the local copy, and there is none.
+- `LoadingError`: the library was found but could not be loaded.
+
+### `library/listLoadFailures`
+
+Lists what [`library/loadFailed`](#libraryloadfailed) has reported so far, for
+a client that connects after the notifications were sent, in the order they
+were reported. Before them comes one more entry if the project's edition cannot
+be resolved: the runtime and the language server then run the project on the
+default edition (the edition the engine bundles), and the entry has the kind
+`EditionNotFound`, no `library`, and the project's edition name as `version`.
+
+#### Parameters
+
+```typescript
+interface LibraryListLoadFailuresParameters {}
+```
+
+#### Result
+
+```typescript
+interface LibraryListLoadFailuresResult {
+  failures: LibraryLoadFailure[];
+}
+
+interface LibraryLoadFailure {
+  /** The library's qualified name; `null` for `EditionNotFound`. */
+  library: string | null;
+  /** The selected version, or the edition's name for `EditionNotFound`. */
+  version: string | null;
+  kind:
+    | "NotInEdition"
+    | "DownloadFailed"
+    | "LocalMissing"
+    | "LoadingError"
+    | "EditionNotFound";
+  message: string;
+}
+```
+
+#### Errors
+
+- [`FileSystemError`](#filesystemerror) to signal a generic, unrecoverable
+  error.
 
 ### `library/create`
 
