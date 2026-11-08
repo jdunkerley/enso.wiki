@@ -3079,6 +3079,19 @@ to a new location deeper down the stack. If a stack item becomes invalid because
 of a text edit (e.g. the root function of the view was removed), it will stop
 executing. If the function reappears, execution should resume as normal.
 
+**Push does not run anything by default.** Unless `execute` is `true`, the
+server only pushes the stack frame and compiles; it schedules no execution
+(see [`PushHandler`](https://github.com/jdunkerley/enso/blob/develop/engine/language-server/src/main/scala/org/enso/languageserver/requesthandler/executioncontext/PushHandler.scala)
+and [`PushContextCmd`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-instrument-common/src/main/scala/org/enso/interpreter/instrument/command/PushContextCmd.scala)).
+A client that pushes and then waits for
+[`executionContext/executionComplete`](#executioncontextexecutioncomplete)
+will wait forever unless it also sends `execute: true`, sends
+[`executionContext/recompute`](#executioncontextrecompute), or attaches a
+visualisation (which starts an execution, see
+[`AttachVisualizationCmd`](https://github.com/jdunkerley/enso/blob/develop/engine/runtime-instrument-common/src/main/scala/org/enso/interpreter/instrument/command/AttachVisualizationCmd.scala)),
+or an edit triggers a recompute. This is the designed behaviour; the IDE always
+attaches, so it is unaffected.
+
 - **Type:** Request
 - **Direction:** Client -> Server
 - **Connection:** Protocol
