@@ -19,18 +19,19 @@ The repository holds two products:
 The two share a Rust parser. It is compiled to WASM for the IDE and to a JNI
 library for the engine.
 
-Much of this wiki was written upstream ([enso-org/enso](https://github.com/enso-org/enso))
-and is being brought up to date. Pages that don't describe current code say so
-in a status line under the title:
+Much of this wiki was written upstream
+([enso-org/enso](https://github.com/enso-org/enso)) and is being brought up to
+date. Pages that don't describe current code say so in a status line under the
+title:
 
-| Status | Meaning |
-| --- | --- |
+| Status                       | Meaning                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
 | **design (not implemented)** | A design that was never built, or only in part. Read it for ideas, not for how things work. |
-| **historical (upstream)** | Upstream's notes or processes. Kept for the record; this fork doesn't follow them. |
-| **out of date** | Describes the right subject, but much of it is stale. It is being rewritten. |
+| **historical (upstream)**    | Upstream's notes or processes. Kept for the record; this fork doesn't follow them.          |
+| **out of date**              | Describes the right subject, but much of it is stale. It is being rewritten.                |
 
-A page with no status line describes current code. If you find one that's
-wrong, fix it, or open an issue.
+A page with no status line describes current code. If you find one that's wrong,
+fix it, or open an issue.
 
 ## Getting started
 
@@ -48,12 +49,12 @@ wrong, fix it, or open an issue.
 
 The build tools, by what they build:
 
-| Tool | Builds |
-| --- | --- |
-| `sbt` | The engine, the language server and the standard library's Java helpers |
-| `corepack pnpm` | The TypeScript monorepo: the IDE, ydoc and the build scripts |
+| Tool                                             | Builds                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `sbt`                                            | The engine, the language server and the standard library's Java helpers                                   |
+| `corepack pnpm`                                  | The TypeScript monorepo: the IDE, ydoc and the build scripts                                              |
 | `corepack pnpm --filter build-scripts run <cmd>` | Tasks that span tools, such as `ide-local` (an IDE installer), `toolchain-check`, `version` and `release` |
-| `cargo` | The Rust parser (`lib/rust/*`, `app/rust-ffi`) |
+| `cargo`                                          | The Rust parser (`lib/rust/*`, `app/rust-ffi`)                                                            |
 
 ## Architecture
 
@@ -68,8 +69,7 @@ The build tools, by what they build:
   engine.
 - [**Parser**](Parser): the Rust parser and how its output reaches the engine.
 - [**Polyglot**](Polyglot): calling Java, JavaScript and Python from Enso.
-- [**Infrastructure**](Infrastructure): sbt, native image, the dual JVM,
-  logging, ydoc and benchmarks.
+- [**Infrastructure**](Infrastructure): sbt, logging, ydoc and benchmarks.
 - [**Debugger**](Debugger): debugging Enso code and the engine.
 - [**Engine Profiling**](Profiler-Engine): finding out why the engine is slow.
 - [**Local Secrets**](Local-Secrets): how the IDE stores secrets and how the
@@ -80,8 +80,8 @@ The build tools, by what they build:
 - [**Syntax Reference**](Syntax-Reference): the syntax as the parser accepts it
   today. The other [Syntax](Syntax) pages go into more depth.
 - [**Semantics**](Semantics): what Enso programs mean.
-- [**Types in Practice**](Types-in-Practice): how types work in the engine today:
-  runtime checks, conversions, dispatch and `private`. The archived
+- [**Types in Practice**](Types-in-Practice): how types work in the engine
+  today: runtime checks, conversions, dispatch and `private`. The archived
   [Types](Types) section is mostly design.
 
 ## Libraries and distribution

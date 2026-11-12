@@ -297,30 +297,6 @@ rename the file to include word _"suspend"_ in its name - like
 `main-suspend.cjs` for example. Then the execution stops before the debugger is
 attached.
 
-### Debugging the _Native Image_ `enso` Runner
-
-Sometimes it may be beneficial to debug the _native image_ version of the `enso`
-runner. Then one has to get a binary with _enabled assertions_ - according to
-the
-[native image configuration](Infrastructure-Native-Image#engine-configuration)
-page one can use:
-
-```bash
-enso$ ENSO_LAUNCHER=native,test sbt buildEngineDistribution
-```
-
-with such an `enso` runner one can skip `--jvm` argument and just use:
-
-```
-enso$ corepack pnpm compile
-enso$ YDOC_SERVER_JS=`pwd`/app/ydoc-server-polyglot/dist/main.cjs \
-  corepack pnpm dev:gui
-```
-
-Compiling _native image_ version takes more time, however launching the _native
-image_ version is usually way faster than the `--jvm` version. Moreover it more
-closely mimics the _production mode_ the IDE ships.
-
 ### Inspecting Channel Traffic with ydoc-inspect
 
 The `ydoc-inspect` tool connects to a running Ydoc server and provides an

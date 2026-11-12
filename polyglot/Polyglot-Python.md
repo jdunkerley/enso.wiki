@@ -71,6 +71,6 @@ The same steps can be applied to any Graal Python supported library.
 
 The engine finds the virtual environment by looking for
 `polyglot/python/bin/graalpy` in the project (`ContextFactory` in
-`engine/common`), which is the Linux and macOS layout of a virtual
-environment. A Native Image runner cannot run Python: it stops with
-`Cannot use Python in AOT mode. Run with --jvm`, so pass `--jvm`.
+`engine/common`), which is the Linux and macOS layout of a virtual environment.
+(The removed Native Image runner could not run Python; the engine now always
+runs on the JVM, so there is nothing to pass.)

@@ -4,22 +4,12 @@ The main objective for the Enso engine (e.g. the backend of the Enso GUI) is to
 deliver satisfactory user experience when using Enso via the GUI. When
 operations get sluggish, we need tools to analyze what's going on.
 
-## Use JVM Mode
+## Use The JVM
 
-A major obstacle to understanding performance is the
-[Dual JVM mode](Infrastructure-Dual-JVM). While _beneficial_ to overall system
-performance, it also _complicates the analysis_ of performance issues. The
-heterogeneous nature of the Enso process requires different techniques to
-profile the _native image_ part and different to profile the _HotSpot JVM_ part.
-That may become quite complicated. To simplify this task **it is recommended to
-start** analysis in _JVM only mode_ - e.g. by passing `--jvm` flag to the `enso`
-runner, by specifying `jvm: true` in project's `package.yaml` file or by other
-means.
-
-Luckily most of the problems are generic enough to manifest themselves in all
-the modes Enso is able to operate in. Hence the first recommended step is to
-check the _JVM Only mode_. Only when the issue is clearly _Dual JVM_ specific,
-resort to more advanced techniques.
+The engine runs only on the JVM, so every technique below applies to the whole
+process. (Until 2026-11 a Native Image runner and its guest JVM, the "dual JVM
+mode", made the process heterogeneous and the analysis harder; both are gone,
+see [Infrastructure-Native-Image](Infrastructure-Native-Image).)
 
 ## Analyze with VisualVM
 

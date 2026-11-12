@@ -6,8 +6,8 @@ part you are changing:
 
 - **`corepack pnpm`** builds the TypeScript monorepo: the GUI, the Electron
   client, ydoc and the rest of `pnpm-workspace.yaml`.
-- **`sbt`** builds the Scala/Java engine and the standard library's Java
-  helpers (`build.sbt`).
+- **`sbt`** builds the Scala/Java engine and the standard library's Java helpers
+  (`build.sbt`).
 - **`corepack pnpm --filter build-scripts run <command>`** runs the tasks that
   span tools
   ([`tools/build-scripts`](https://github.com/jdunkerley/enso/tree/develop/tools/build-scripts)).
@@ -70,8 +70,8 @@ corepack pnpm install
 corepack pnpm --filter build-scripts run ide-local
 ```
 
-This runs `sbt buildEngineBundle` (with `ENSO_LAUNCHER=native` unless you set
-it), copies the bundle to `dist/backend`, builds the GUI into `dist/gui`, and
+This runs `sbt buildEngineBundle` (the launcher scripts are the only launchers),
+copies the bundle to `dist/backend`, builds the GUI into `dist/gui`, and
 packages both with electron-builder into `dist/ide`. Expect about an hour from a
 clean checkout. `--mode <vite mode>` picks the GUI's Vite mode.
 
@@ -95,8 +95,8 @@ reload. Its project-manager-shim looks for an `enso` runner in
 `ENSO_ENGINE_PATH`, then under `built-distribution/`, then `dist/backend`.
 Nothing is downloaded: with no engine, the dev server warns at start-up and
 project requests fail until you run `sbt buildEngineDistribution` (no restart
-needed). `ENSO_ENGINE_ARGS`
-passes extra arguments to the runner, such as `--log-level trace`.
+needed). `ENSO_ENGINE_ARGS` passes extra arguments to the runner, such as
+`--log-level trace`.
 
 To run the Electron app instead, put an engine bundle in `dist/backend` (one
 `ide-local` run does it), then run `corepack pnpm --filter enso run watch:linux`
@@ -110,22 +110,23 @@ sbt "runEngineDistribution --run path/to/Project"
 ```
 
 The engine lands in
-`built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/`, with
-the runner in its `bin/`.
+`built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/`, with the
+runner in its `bin/`.
 
-| sbt task                         | Use                                                          |
-| -------------------------------- | ------------------------------------------------------------ |
-| `buildEngineDistribution`        | The engine and the standard library indexes                  |
-| `buildEngineDistributionNoIndex` | The same without the indexes; faster                         |
-| `runEngineDistribution <args>`   | Builds (without indexes), then runs the runner with `<args>` |
-| `buildEngineBundle`              | The engine bundle the IDE ships                              |
+| sbt task                         | Use                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| `buildEngineDistribution`        | The engine and the standard library indexes                               |
+| `buildEngineDistributionNoIndex` | The same without the indexes; faster                                      |
+| `runEngineDistribution <args>`   | Builds (without indexes), then runs the runner with `<args>`              |
+| `buildEngineBundle`              | The engine bundle the IDE ships                                           |
 | `syntax-rust-definition/compile` | Regenerates the parser's Java; see [Rust-Parser-Build](Rust-Parser-Build) |
 
 `runEngineDistribution` turns on assertions and runs from the project's parent
-directory for you. `ENSO_LAUNCHER` picks the runner: `shell` (launcher scripts,
-quick to build) is the default for dev versions, and `native` builds a Native
-Image. Variants such as `native,fast` and `native,test` are described on
-[Infrastructure-Native-Image](Infrastructure-Native-Image) and parsed in
+directory for you. The runner is always the launcher scripts in
+`distribution/bin`: the Native Image and the `ENSO_LAUNCHER` option that chose
+it were removed (see
+[Infrastructure-Native-Image](Infrastructure-Native-Image)). GraalVM detection
+is in
 [`project/GraalVM.scala`](https://github.com/jdunkerley/enso/blob/develop/project/GraalVM.scala).
 For sbt itself, see [SBT-Cheatsheet](SBT-Cheatsheet).
 
@@ -151,9 +152,9 @@ by hand has two traps, and both give a confident, meaningless result:
    as the test jobs run, any other directory fails with
    `AssertionError: Initializing with unexpected working directory`. So
    `cd test` first.
-2. **A filter that matches nothing still exits 0** and prints
-   `0 tests failed.` Check that tests ran, for example by comparing the log
-   length with an unfiltered run.
+2. **A filter that matches nothing still exits 0** and prints `0 tests failed.`
+   Check that tests ran, for example by comparing the log length with an
+   unfiltered run.
 
 ```bash
 cd test && JAVA_TOOL_OPTIONS="-enableassertions" \
@@ -164,13 +165,12 @@ cd test && JAVA_TOOL_OPTIONS="-enableassertions" \
 Suites that need a database or a cloud account read their connection details
 from environment variables (`ENSO_POSTGRES_*`, `ENSO_SQLSERVER_*`,
 `ENSO_SNOWFLAKE_*`, `ENSO_REDSHIFT_*` and others), and skip those tests without
-them. Each suite's `README.md` lists its variables;
-each database backend's project has its own, for example
+them. Each suite's `README.md` lists its variables; each database backend's
+project has its own, for example
 [`test/Postgres_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Postgres_Tests/README.md)
 (PostgreSQL) and
 [`test/Microsoft_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Microsoft_Tests/README.md)
-(SQL Server). `Base_Tests` also needs the HTTP test helper
-running, as
+(SQL Server). `Base_Tests` also needs the HTTP test helper running, as
 [`test/Base_Tests/README.md`](https://github.com/jdunkerley/enso/blob/develop/test/Base_Tests/README.md)
 describes.
 
@@ -205,14 +205,14 @@ some copies are checked. When you bump either:
       `project/build.properties`.
 - [ ] Change `toolchain:` in `build-config.yaml` in the same commit. It sets
       what CI installs (`.github/actions/setup-jvm`) and what `toolchain-check`
-      compares against. Workflow Lint (`tools/ci/check-workflows.mjs`) fails
-      if it differs from the sbt files.
+      compares against. Workflow Lint (`tools/ci/check-workflows.mjs`) fails if
+      it differs from the sbt files.
 - [ ] Update `test/Base_Tests/data/native_libs.json` and
       `test/Cloud_Tests/data/native_libs.json`, whose keys name
       `truffle-api-<graalVersion>.jar`. Nothing checks them; they fail only in
       the Standard Library test jobs.
-- [ ] Regenerate `distribution/**/THIRD-PARTY/NOTICE` with
-      `sbt gatherLicenses`. Nothing checks it, so it goes stale silently.
+- [ ] Regenerate `distribution/**/THIRD-PARTY/NOTICE` with `sbt gatherLicenses`.
+      Nothing checks it, so it goes stale silently.
 - [ ] `git grep` the old version before pushing. It is the only check for the
       unchecked copies.
 - [ ] Run the sbt formatting check below. No build task runs it, and a plugin
@@ -220,8 +220,8 @@ some copies are checked. When you bump either:
 
 ## Formatting and lint
 
-The commands CI runs, and how to fix what they find. [CI-and-Workflows](CI-and-Workflows)
-describes the workflows themselves.
+The commands CI runs, and how to fix what they find.
+[CI-and-Workflows](CI-and-Workflows) describes the workflows themselves.
 
 | Language                | CI check                                                     | Fix                                           | Workflow                 |
 | ----------------------- | ------------------------------------------------------------ | --------------------------------------------- | ------------------------ |

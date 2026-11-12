@@ -14,22 +14,23 @@ execution of a _single Enso file_.
 Get started by building the _Engine distribution_ built with
 `sbt buildEngineDistribution` command. Then configure your IDE to understand the
 _engine Java & Scala sources_ which are mostly located in the
-[engine subdirectory](https://github.com/jdunkerley/enso/tree/develop/engine). The
-sources are known to be understandable by:
+[engine subdirectory](https://github.com/jdunkerley/enso/tree/develop/engine).
+The sources are known to be understandable by:
 
 - VSCode - with
   [Enso Extension described herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)
 - IntelliJ
-- IGV - with [extension described herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/IGV.md)
+- IGV - with
+  [extension described herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/IGV.md)
 - [NetBeans](http://netbeans.apache.org) - with the same
-  [extension as IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/IGV.md) is using
+  [extension as IGV](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/IGV.md)
+  is using
 
 There are two ways to start JVM in a debug mode. The first one is fully
 integrated into the `sbt` build system. It builds the engine (in case there were
 any changes) and then starts the JVM in debug mode trying to attach to port
-`5005`. It replaces `--debug` with `--jvm`, so the engine runs on the JVM even
-when the runner is a native image, and the JVM waits until a debugger is
-attached:
+`5005`. It replaces `--debug` with `--jvm`, and the JVM waits until a debugger
+is attached:
 
 ```sh
 sbt:enso> runEngineDistribution --debug --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
@@ -44,10 +45,10 @@ engine distribution:
 enso$ JAVA_TOOL_OPTIONS=-agentlib:jdwp=transport=dt_socket,server=n,address=5005 ./built-distribution/enso-engine-*/enso-*/bin/enso --run ./test/Base_Tests/src/Data/Numbers_Spec.enso
 ```
 
-Both of the approaches launch the JVM in a _debug mode_ with `server=n`: the
-JVM connects to a debugger that is already listening at the specified port
-(usually `5005` is used). Start your IDE's debugger in listening mode first,
-then launch the engine.
+Both of the approaches launch the JVM in a _debug mode_ with `server=n`: the JVM
+connects to a debugger that is already listening at the specified port (usually
+`5005` is used). Start your IDE's debugger in listening mode first, then launch
+the engine.
 
 ### Attaching from VSCode
 
@@ -55,9 +56,9 @@ First of all make sure your VSCode contains the
 [Enso supporting extension](https://marketplace.visualstudio.com/items?itemName=Enso.enso4vscode).
 It is built from
 [`tools/enso4igv`](https://github.com/jdunkerley/enso/tree/develop/tools/enso4igv);
-the marketplace copy is published upstream, and this repository's
-`enso4igv.yml` workflow uploads a freshly built `.vsix` as its _VSCode
-Extension_ artifact. Follow the
+the marketplace copy is published upstream, and this repository's `enso4igv.yml`
+workflow uploads a freshly built `.vsix` as its _VSCode Extension_ artifact.
+Follow the
 [instructions provided herein](https://github.com/jdunkerley/enso/blob/develop/tools/enso4igv/README.md)
 to install everything that's needed.
 
@@ -74,8 +75,7 @@ Once the connection with the Enso JVM is made, debug the Java code as usual.
 The _Enso interpreter_ maintains a mapping between its Java code and appropriate
 _Enso Code_ internally. It shall be no problem to use that information in the
 debugger. All the mentioned IDEs (alas except IntelliJ) support such _mixed
-debugging_ of Java and Enso code at once. To do the same with the native image
-runner, see [Native Debugging](Debugger-Native-Debugging#mixed-debugging).
+debugging_ of Java and Enso code at once.
 
 Put a breakpoint into `.enso` file and after a while the breakpoint is hit and
 one can inspect variables, step over the _Enso statements_ and more...
@@ -121,8 +121,6 @@ you to skip all the irrelevant code and get to the code you are interested in:
   `Debug.eval "1+1"`, in front of it and put a breakpoint in a Truffle node
   corresponding to that unique expression, in this case that is
   `org.enso.interpreter.node.expression.builtin.debug.DebugEvalNode`.
-
-It also possible to [debug native image executable](Debugger-Native-Debugging).
 
 ## Debugging annotation processors
 

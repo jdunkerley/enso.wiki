@@ -1,7 +1,7 @@
 # The Enso Distribution
 
-Enso ships as one thing: the IDE installer. It contains the Electron app and,
-as a resource, the **engine bundle**: an engine, its standard libraries, and a
+Enso ships as one thing: the IDE installer. It contains the Electron app and, as
+a resource, the **engine bundle**: an engine, its standard libraries, and a
 small Java runtime to run it with. There is no launcher, no portable
 distribution and no separate engine download. Users get the installer as
 described on [Getting-Enso](Getting-Enso); how the IDE's processes fit together
@@ -55,9 +55,8 @@ One engine version, as `sbt buildEngineDistribution` lays it out
 ```
 <version>/
 ├── bin/
-│   └── enso            # The runner: a Native Image (enso.exe on Windows)
-│                       # when ENSO_LAUNCHER is `native`, as for the IDE;
-│                       # otherwise the scripts from distribution/bin.
+│   └── enso            # The runner: the scripts from distribution/bin
+│                       # (enso, enso.bat), which start the bundled JVM.
 ├── component/          # The engine's JAR modules, the Rust parser's JNI
 │                       # library (enso_parser) and other native libraries.
 ├── editions/
@@ -74,8 +73,9 @@ In the sources the libraries live at
 `distribution/lib/Standard/<Library>/0.0.0-dev/`; the build copies them under
 the engine's version. They are listed on
 [Distribution-Standard-Libraries](Distribution-Standard-Libraries). The IDE's
-engine bundle leaves out the libraries named in `EngineBundle.librariesNotBundled`
-(today `Database_Test_Suite`); they stay in the engine distribution sbt builds.
+engine bundle leaves out the libraries named in
+`EngineBundle.librariesNotBundled` (today `Database_Test_Suite`); they stay in
+the engine distribution sbt builds.
 
 The shell `bin/enso` script prefers the bundle's JDK at
 `../../runtime/graalvm-*/bin/java` and falls back to `java` on the `PATH`, so a
@@ -85,10 +85,10 @@ bundled engine starts even when no Java is installed.
 
 sbt writes everything under `built-distribution/`:
 
-| Task                      | Output                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `buildEngineDistribution` | `built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/`        |
-| `buildEngineBundle`       | `built-distribution/engine-bundle-<version>-<os>-<arch>/enso/`                |
+| Task                      | Output                                                                 |
+| ------------------------- | ---------------------------------------------------------------------- |
+| `buildEngineDistribution` | `built-distribution/enso-engine-<version>-<os>-<arch>/enso-<version>/` |
+| `buildEngineBundle`       | `built-distribution/engine-bundle-<version>-<os>-<arch>/enso/`         |
 
 `<version>` is `ENSO_VERSION`, or `0.0.0-dev` when that is unset
 (`project/Dependencies.scala`). `<os>` is `linux`, `macos` or `windows`, and
@@ -98,12 +98,12 @@ sbt writes everything under `built-distribution/`:
 
 ## Where user data lives
 
-| What                                                         | Where                                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Projects                                                     | `enso-projects` in the user's Documents folder; on Linux, the XDG documents directory, or `~/enso` without one |
-| IDE settings, `labels.json`, `recent.json`, `version_info.json` | Electron's `userData` directory: `Enso` under `%APPDATA%`, `~/Library/Application Support` or `~/.config` |
-| Secrets                                                      | `~/.enso/secrets.json` (or `ENSO_SECRETS_FILE`), key in the OS keychain; see [Local-Secrets](Local-Secrets) |
-| Local libraries and custom editions                          | `<ENSO_HOME>/libraries` and `<ENSO_HOME>/editions`                                                       |
+| What                                                            | Where                                                                                                          |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Projects                                                        | `enso-projects` in the user's Documents folder; on Linux, the XDG documents directory, or `~/enso` without one |
+| IDE settings, `labels.json`, `recent.json`, `version_info.json` | Electron's `userData` directory: `Enso` under `%APPDATA%`, `~/Library/Application Support` or `~/.config`      |
+| Secrets                                                         | `~/.enso/secrets.json` (or `ENSO_SECRETS_FILE`), key in the OS keychain; see [Local-Secrets](Local-Secrets)    |
+| Local libraries and custom editions                             | `<ENSO_HOME>/libraries` and `<ENSO_HOME>/editions`                                                             |
 
 The projects directory comes from `getProjectsDirectory` in
 [`projectManagement.ts`](https://github.com/jdunkerley/enso/blob/develop/app/project-manager-shim/src/projectManagement.ts);
@@ -116,12 +116,12 @@ home directory. `ENSO_LIBRARY_PATH` and `ENSO_EDITION_PATH` replace its
 The engine also keeps its own directories, each overridable by an environment
 variable (`LocallyInstalledDirectories` in `DistributionManager.scala`):
 
-| Variable                 | Linux                                                       | macOS                                         | Windows                      |
-| ------------------------ | ----------------------------------------------------------- | --------------------------------------------- | ---------------------------- |
-| `ENSO_DATA_DIRECTORY`    | `$XDG_DATA_HOME/enso`, default `~/.local/share/enso`        | `~/Library/Application Support/org.enso`      | `%LocalAppData%\enso`        |
-| `ENSO_CONFIG_DIRECTORY`  | `$XDG_CONFIG_HOME/enso`, default `~/.config/enso`           | `~/Library/Preferences/org.enso`              | `%LocalAppData%\enso\config` |
-| `ENSO_RUNTIME_DIRECTORY` | `$XDG_RUNTIME_DIR/enso`, or the data directory              | the data directory                            | the data directory           |
-| `ENSO_LOG_DIRECTORY`     | `$XDG_CACHE_HOME/enso`, or `log` in the data directory      | `~/Library/Logs/org.enso`                     | `%LocalAppData%\enso\log`    |
+| Variable                 | Linux                                                  | macOS                                    | Windows                      |
+| ------------------------ | ------------------------------------------------------ | ---------------------------------------- | ---------------------------- |
+| `ENSO_DATA_DIRECTORY`    | `$XDG_DATA_HOME/enso`, default `~/.local/share/enso`   | `~/Library/Application Support/org.enso` | `%LocalAppData%\enso`        |
+| `ENSO_CONFIG_DIRECTORY`  | `$XDG_CONFIG_HOME/enso`, default `~/.config/enso`      | `~/Library/Preferences/org.enso`         | `%LocalAppData%\enso\config` |
+| `ENSO_RUNTIME_DIRECTORY` | `$XDG_RUNTIME_DIR/enso`, or the data directory         | the data directory                       | the data directory           |
+| `ENSO_LOG_DIRECTORY`     | `$XDG_CACHE_HOME/enso`, or `log` in the data directory | `~/Library/Logs/org.enso`                | `%LocalAppData%\enso\log`    |
 
 The data directory holds downloaded libraries (`lib/`), cached editions
 (`editions/`), lock files (`lock/`, under the runtime directory) and profiling

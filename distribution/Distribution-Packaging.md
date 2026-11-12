@@ -62,14 +62,13 @@ The exact transformation is as follows:
 
 The `polyglot` directory contains per-language subdirectories containing files
 used by the supported polyglot languages. The contents of each subdirectory is
-specified on a per-language basis, in the
-[polyglot documentation](Polyglot).
+specified on a per-language basis, in the [polyglot documentation](Polyglot).
 
 The way to populate the `polyglot` directory is _language dependent_. It is
 different for JavaScript or Python, etc. A tutorial describing how to
 incorporate a
-[Java library](Polyglot-Java#download-a-java-library-from-maven-central)
-is available.
+[Java library](Polyglot-Java#download-a-java-library-from-maven-central) is
+available.
 
 ### The `data` Directory
 
@@ -125,8 +124,8 @@ parties.
 **Optional (required for publishing)** _Edition_: Defines the Edition settings
 of the package that determine the engine version and library resolution
 settings. It is a sub-setting that can consist of multiple fields, see
-[the Edition documentation](Libraries-Editions#the-edition-file) for the
-format description.
+[the Edition documentation](Libraries-Editions#the-edition-file) for the format
+description.
 
 The field may also be just an edition name, which is short for an edition that
 `extends` it:
@@ -176,8 +175,8 @@ maintainer(s) of this library, in the same format as `authors` above.
 library versions over the ones specified by the edition configuration. This is
 useful to make all local libraries easily accessible, but in more sophisticated
 scenarios individual `local` repository overrides should be used instead of
-that. See [Library Resolution](Libraries-Editions#library-resolution) for
-more details.
+that. See [Library Resolution](Libraries-Editions#library-resolution) for more
+details.
 
 If the flag is not specified, it defaults to `false`, delegating all library
 resolution to the edition configuration. Newly created projects leave it out.
@@ -190,8 +189,8 @@ resolution to the edition configuration. Newly created projects leave it out.
   component browser shows for this library.
 - `services` (**Optional**): the service provider implementations this library
   registers, as `provides`/`with` pairs.
-- `jvm` (**Optional** _Boolean_): when `true`, the native runner runs the
-  project in a JVM instead of in its Native Image.
+- `jvm` (**Optional** _Boolean_): ignored: it chose the JVM over the Native
+  Image, which was removed (the project runs on the JVM).
 - `labels` (**Optional** _List of strings_): the labels the IDE shows on the
   project.
 - `public-types` (**Optional** _List of strings_): the capitalised names the

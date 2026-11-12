@@ -57,10 +57,9 @@ lists them all. The ones you are most likely to meet:
 | File                                              | What it does                                                                              |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `Dependencies.scala`                              | Every library version, and the GraalVM and Java pins                                      |
-| `GraalVM.scala`                                   | The startup version check, the GraalVM packages, and `ENSO_LAUNCHER` parsing              |
+| `GraalVM.scala`                                   | The startup version check, the GraalVM packages, and the JDK checks                       |
 | `JPMSPlugin.scala`, `JPMSUtils.scala`             | Module path, patches, exports and opens for each JPMS project                             |
 | `FrgaalJavaCompiler.scala`                        | The Frgaal Java compiler                                                                  |
-| `NativeImage.scala`                               | The Native Image task ([Infrastructure-Native-Image](Infrastructure-Native-Image))        |
 | `DistributionPackage.scala`, `Distribution.scala` | The `built-distribution/` layout, and `runEngineDistribution`                             |
 | `EngineBundle.scala`, `SmallJDK.scala`            | The engine bundle the IDE ships, with its trimmed JDK                                     |
 | `GatherLicenses.scala`                            | `gatherLicenses` and the legal-review checks                                              |

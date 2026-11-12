@@ -153,11 +153,10 @@ generated JMH sources need to be recompiled with
 Both kinds of benchmarks have a workflow that runs only when started by hand
 (`workflow_dispatch`): **Benchmark Engine** (`engine-benchmark.yml`) runs
 `runtime-benchmarks/bench`, and **Benchmark Standard Libraries**
-(`std-libs-benchmark.yml`) runs `std-benchmarks/bench`, the latter with
-`ENSO_LAUNCHER=native,-ls`. Either takes an optional `bench-name` regex, which
-switches to `benchOnly`, and a `just-check` switch that only checks that the
-benchmarks run. Each uploads its `bench-report.xml` as the
-`benchmark-results.xml` artifact of the run.
+(`std-libs-benchmark.yml`) runs `std-benchmarks/bench`. Either takes an optional
+`bench-name` regex, which switches to `benchOnly`, and a `just-check` switch
+that only checks that the benchmarks run. Each uploads its `bench-report.xml` as
+the `benchmark-results.xml` artifact of the run.
 
 Results are not uploaded anywhere: read them from the run's artifact. Upstream's
 results repository, daily benchmark job and dashboard are not part of this fork

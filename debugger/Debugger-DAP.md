@@ -10,8 +10,7 @@ env JAVA_TOOL_OPTIONS='-Dpolyglot.dap' ./built-distribution/enso-engine-*/enso-*
 ```
 
 `JAVA_TOOL_OPTIONS` only reaches a runner that starts a JVM. The runner's own
-`--vm.D` option sets the same property and works for the native image runner
-too:
+`--vm.D` option sets the same property and works there too:
 
 ```
 ./built-distribution/enso-engine-*/enso-*/bin/enso --vm.D=polyglot.dap=4711 --run ./test/Base_Tests/src/Data/Numbers_Spec.enso

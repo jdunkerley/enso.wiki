@@ -3,8 +3,8 @@
 The `enso` runner configures a centralized logging service on its startup and
 redirects all major logging methods (the slf4j library, the JDK's
 `System.getLogger` and Enso's `Standard.Base.Logging`) to the same set of
-[appenders](#appenders). This behavior is the same when running in `--jvm` mode
-as well as in [dual JVM mode](Infrastructure-Dual-JVM).
+[appenders](#appenders). The engine runs only on the JVM, so there is one
+behavior.
 
 The idea is to aggregate all logs in one place and dispatch the log messages
 appropriately to the configured appenders:
