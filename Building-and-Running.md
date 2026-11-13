@@ -32,7 +32,9 @@ can break.
 | GraalPy (optional)              | `toolchain.graalpy` in `build-config.yaml`; only `Examples_Tests` |
 
 Node 25 and later no longer bundle corepack: run `npm install -g corepack` once.
-The native `enso` runner needs a C compiler (`gcc`, Xcode, or MSVC on Windows).
+Rust needs a C toolchain for its linker (`gcc`, Xcode, or the Visual Studio C++
+build tools on Windows); `cargo` finds MSVC itself, so no Developer Prompt is
+needed.
 On Windows you also need Developer Mode (for symlinks) and a non-WSL `bash.exe`
 on the `PATH`, such as Git's `C:\Program Files\Git\bin`.
 
@@ -75,9 +77,6 @@ copies the bundle to `dist/backend`, builds the GUI into `dist/gui`, and
 packages both with electron-builder into `dist/ide`. Expect about an hour from a
 clean checkout. `--mode <vite mode>` picks the GUI's Vite mode.
 
-- **On Windows, run it from a Visual Studio "Developer PowerShell" or "x64
-  Native Tools Command Prompt".** The native images need MSVC, and the command
-  stops at once without it.
 - It deletes `dist/backend`, `dist/gui` and `dist/ide` when it starts, so a
   failed run never leaves an old installer behind. The engine still builds
   incrementally; run `sbt clean` first for a clean one.
