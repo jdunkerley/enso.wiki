@@ -11,6 +11,7 @@ the conventions the code clearly follows.
 - [TypeScript](Style-Guide-Typescript)
 - [Vue](Style-Guide-Vue)
 - [Enso](Style-Guide-Enso)
+- [Enso doc comments](Style-Guide-Enso-Docs)
 
 Our documentation and configuration have a style guide too:
 

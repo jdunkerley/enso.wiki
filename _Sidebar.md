@@ -116,6 +116,7 @@
   - [[Style-Guide-Typescript]]
   - [[Style-Guide-Vue]]
   - [[Style-Guide-Enso]]
+  - [[Style-Guide-Enso-Docs]]
   - [[Style-Guide-Markdown]]
   - [[Style-Guide-Icons]]
 - [[Cloud-Testing]]
