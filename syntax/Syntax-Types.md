@@ -55,12 +55,11 @@ as a parameter: `name`, `name:Type`, `(name : Type)`, `name=default` or
 
 ```ruby
 type Widget
-    Boolean_Input label:(Nothing | Text)=Nothing display:Display=Display.When_Modified
+    Single_Choice values:(Vector Choice) allow_custom:Boolean=True
 
     Numeric_Input
-        label:(Nothing | Text)=Nothing
-        display:Display=Display.When_Modified
         minimum:Integer|Nothing=Nothing
+        maximum:Integer|Nothing=Nothing
 ```
 
 A field marked `~` is lazy: it is computed on first access.

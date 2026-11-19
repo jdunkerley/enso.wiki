@@ -123,6 +123,8 @@ front-matter block between `---` lines, which the GUI reads:
     ## ---
        group: Selections
        icon: select_row
+       arguments:
+         index: always
        ---
        Gets an element from the pair at a specified index (0-based).
 
@@ -148,6 +150,29 @@ front-matter block between `---` lines, which the GUI reads:
   `group` (a component group from a `package.yaml`), `icon` (a symbol in the
   IDE's icon sprite; see [Style-Guide-Icons](Style-Guide-Icons)), `aliases`,
   `advanced`, `private`, `deprecated`, `unstable` and `suggested`.
+- **`arguments`** says which arguments the node shows. It is a block map from an
+  argument name to `always` (shown on the collapsed node), `selected` (also
+  shown while the node is the only one selected) or `when_modified` (shown once
+  set, otherwise reached through the ＋ menu; the default, so rarely written):
+
+  ```
+  ## ---
+     group: Standard.Base.Selections
+     icon: join
+     arguments:
+       on: always
+       join_kind: selected
+     ---
+  join self right:Table on=… join_kind=… = …
+  ```
+
+  An argument with no default (or a `Missing_Argument` default) is always shown,
+  so it is never listed. The compiler's `ArgumentDisplayCheck` warns about an
+  unknown argument, an argument without a default, an unknown value or the flow
+  form (`{a: b}`), and `lintEnso` makes that warning fail the standard library
+  build. A `Widget` has no `display` or `label`: display is decided here, not by
+  the annotation. A constructor's front matter also applies when it is used on
+  its own, not only as a widget option.
 - Put `private: true` on anything users should not pick in the graphical editor:
   helpers, error constructors, `to_display_text`.
 
