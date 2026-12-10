@@ -1464,6 +1464,7 @@ destroying the context.
 
 - [`executionContext/destroy`](#executioncontextdestroy)
 - [`executionContext/recompute`](#executioncontextrecompute)
+- [`executionContext/setCallSample`](#executioncontextsetcallsample)
 - [`executionContext/interrupt`](#executioncontextinterrupt)
 - [`executionContext/push`](#executioncontextpush)
 - [`executionContext/pop`](#executioncontextpop)
@@ -1489,6 +1490,7 @@ given execution context.
 - [`executionContext/expressionUpdates`](#executioncontextexpressionupdates)
 - [`executionContext/executionFailed`](#executioncontextexecutionfailed)
 - [`executionContext/executionStatus`](#executioncontextexecutionstatus)
+- [`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate)
 
 #### Disables
 
@@ -3203,6 +3205,72 @@ type ExecutionContextRecomputeResult = null;
 - [`EmptyStackError`](#emptystackerror) when the user tries to recompute an
   empty stack.
 
+### `executionContext/setCallSample`
+
+Sent from the client to the server to choose which call of a lambda is sampled.
+The IDE shows the body of a lambda written as an argument (`prices.map item->
+...`) as a frame of nodes; each expression in the body runs once per call, so
+the client picks one call and the engine reports the body's values for that call
+only.
+
+A **call** is one execution of the lambda's body, whatever calls the lambda:
+`map`, `fold`, `filter` and the rest need no special support. While a selection
+exists, the expressions in the lambda's body send their value updates (and
+evaluate their visualizations) only during the selected call; the other calls
+send nothing, and nothing inside a sampled lambda's body is answered from the
+value cache. After the execution the server sends
+[`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate) with
+the number of calls. Without a selection a lambda's body is not instrumented at
+all, as before.
+
+Setting or clearing a selection invalidates the expressions that depend on the
+lambda and runs the context again; the expressions before it come from the
+cache.
+
+- A selection beyond the number of calls samples the last call (the input
+  shrank); `sampledCall` in the update says which call was shown.
+- A selected lambda inside another selected lambda is counted only within the
+  outer lambda's sampled call, and its calls are numbered from 1 there.
+- A lambda called from more than one place is counted across all of them, in
+  execution order.
+- Only lambdas in the function at the top of the execution stack are sampled.
+- Sampling turns off tail-call elimination for the sampled lambda's body.
+
+- **Type:** Request
+- **Direction:** Client -> Server
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Parameters
+
+```typescript
+interface ExecutionContextSetCallSampleParameters {
+  /** The execution context identifier. */
+  contextId: ContextId;
+
+  /** The id of the lambda expression. For a curried chain
+   *  (`index-> item-> body`) it is the outermost lambda's id.
+   */
+  expressionId: ExpressionId;
+
+  /** The 1-based call number; `null` clears the selection. */
+  call: number | null;
+}
+```
+
+#### Result
+
+```typescript
+type ExecutionContextSetCallSampleResult = null;
+```
+
+#### Errors
+
+- [`AccessDeniedError`](#accessdeniederror) when the user does not hold the
+  `executionContext/canModify` capability for this context.
+- [`ContextNotFoundError`](#contextnotfounderror) when the context does not
+  exist in the runtime.
+
 ### `executionContext/interrupt`
 
 Sent from the client to the server to interrupt the program execution in the
@@ -3373,6 +3441,51 @@ respectively.
 interface ExecutionContextExecutionFailedNotification {
   /** The identifier of the execution context. */
   contextId: ContextId;
+}
+```
+
+### `executionContext/callSampleUpdate`
+
+Sent from the server to the client after an execution that evaluated the
+expression of at least one lambda selected with
+[`executionContext/setCallSample`](#executioncontextsetcallsample), before
+[`executionContext/executionComplete`](#executioncontextexecutioncomplete) (or
+[`executionContext/executionFailed`](#executioncontextexecutionfailed): the
+calls up to a failure are reported too). An execution that takes the lambda's
+host expression from the cache sends none.
+
+A call has failed when the body returns a dataflow error or a panic leaves it.
+Zero calls is a valid answer: an empty input, or a function that is not run per
+row.
+
+- **Type:** Notification
+- **Direction:** Server -> Client
+- **Connection:** Protocol
+- **Visibility:** Public
+
+#### Notification
+
+```typescript
+interface ExecutionContextCallSampleUpdateNotification {
+  /** The identifier of the execution context. */
+  contextId: ContextId;
+  /** One entry per selected lambda whose expression was evaluated. */
+  samples: CallSample[];
+}
+
+interface CallSample {
+  /** The id of the lambda expression. */
+  expressionId: ExpressionId;
+  /** How many times the lambda's body ran. */
+  totalCalls: number;
+  /** How many of those calls failed. */
+  failedCalls: number;
+  /** The number of the first failed call; absent when none failed. */
+  firstFailedCall?: number;
+  /** The call whose values were reported: the selected call, or the last
+   *  call when there were fewer. Absent when there were no calls.
+   */
+  sampledCall?: number;
 }
 ```
 
