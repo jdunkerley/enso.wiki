@@ -3230,11 +3230,35 @@ cache.
 - A selection beyond the number of calls samples the last call (the input
   shrank); `sampledCall` in the update says which call was shown.
 - A selected lambda inside another selected lambda is counted only within the
-  outer lambda's sampled call, and its calls are numbered from 1 there.
+  outer lambda's sampled call, and its calls are numbered from 1 there. A lambda
+  nested in a selected one without a selection of its own reports nothing, as
+  without a selection.
+- A lambda that runs again before its call ends (it calls itself, or is passed
+  to itself) makes further calls of the same lambda, numbered in the order they
+  start: one `CallSample` per lambda.
 - A lambda called from more than one place is counted across all of them, in
   execution order.
-- Only lambdas in the function at the top of the execution stack are sampled.
-- Sampling turns off tail-call elimination for the sampled lambda's body.
+- Only lambdas written in the function at the top of the execution stack are
+  sampled: in its module and within its definition. The selection is kept in
+  the context while the client pushes and pops frames, and applies again when
+  that function is at the top. A selection whose lambda an edit removed is
+  forgotten when the context next runs.
+- Tail-call elimination is kept, also for a lambda that tail-calls itself; only
+  a tail-call loop through another function nests one level per iteration.
+- A panic in the body leaves the lambda as it does without a selection (`map`
+  stops at the first failure, so `totalCalls` can be less than the input's
+  length).
+- An interrupted execution sends neither the sampled values it held back nor a
+  `callSampleUpdate`.
+
+**Which id to send.** `expressionId` is the id of the lambda expression itself:
+for `prices.map item-> ...` and `prices.map (item-> ...)` alike, the lambda
+that starts at the first parameter (inside the parentheses), not the
+parenthesised group around it, which has no node of its own in the compiled
+program and selects nothing. For a curried chain (`index-> item-> body`) it is
+the outermost lambda's id. The position of the lambda among the call's
+arguments does not matter (`prices.fold 0 (acc-> item-> acc + item)`,
+`prices.map (item-> ...) on_problems=..Ignore`).
 
 - **Type:** Request
 - **Direction:** Client -> Server
@@ -3268,6 +3292,8 @@ type ExecutionContextSetCallSampleResult = null;
 
 - [`AccessDeniedError`](#accessdeniederror) when the user does not hold the
   `executionContext/canModify` capability for this context.
+- [`InvalidCallSampleError`](#invalidcallsampleerror) when `call` is below 1.
+  The selection is left as it was.
 - [`ContextNotFoundError`](#contextnotfounderror) when the context does not
   exist in the runtime.
 
@@ -3457,6 +3483,11 @@ host expression from the cache sends none.
 A call has failed when the body returns a dataflow error or a panic leaves it.
 Zero calls is a valid answer: an empty input, or a function that is not run per
 row.
+
+The sampled call's values come first: the server sends any
+[`executionContext/expressionUpdates`](#executioncontextexpressionupdates) it is
+still holding back before this notification, so a client has the sampled
+call's values when it gets the counts.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -5121,6 +5152,19 @@ It signals that the given module cannot be found.
 "error" : {
   "code" : 2005,
   "message" : "Module not found [Foo.Bar.Baz]"
+}
+```
+
+### `InvalidCallSampleError`
+
+It signals that
+[`executionContext/setCallSample`](#executioncontextsetcallsample) asked for a
+call below 1: calls are numbered from 1.
+
+```typescript
+"error" : {
+  "code" : 2006,
+  "message" : "Invalid call sample: calls are numbered from 1"
 }
 ```
 
