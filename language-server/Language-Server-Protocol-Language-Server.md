@@ -3229,6 +3229,20 @@ Setting or clearing a selection invalidates the expressions that depend on the
 lambda and runs the context again; the expressions before it come from the
 cache.
 
+A selection is answered once. Until an execution has sent its sample, no
+expression holding the lambda (the call it is passed to, and every expression
+around it) is answered from the cache, so the first execution that reaches the
+lambda runs the selected call. Attaching or modifying a visualization of an
+expression in the lambda's body asks for an answer again, since only the
+selected call computes that expression's value; the execution it starts sends
+the visualization's value and the sample again. Later executions may take the
+holding expression from the cache: they do not call the lambda and send no
+sample for it (see
+[`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate)).
+Expressions of the body get updates only from executions that sample their
+call; other executions send nothing for them, not even the cached method-call
+updates other expressions get.
+
 - A selection beyond the number of calls samples the last call (the input
   shrank); `sampledCall` in the update says which call was shown.
 - A selected lambda inside another selected lambda is counted only within the
@@ -3245,8 +3259,12 @@ cache.
   the context while the client pushes and pops frames, and applies again when
   that function is at the top. A selection whose lambda an edit removed, or
   whose id now names an expression that is not a lambda, is forgotten when the
-  context next runs; select the lambda again after such an edit. An edit that
-  moves the lambda (a longer literal above it, say) keeps the selection.
+  context next runs; select the lambda again after such an edit. This applies
+  only to a lambda an execution has found since it was selected: a selection
+  sent before its id reaches the runtime (before the `text/applyEdit` whose id
+  map names the lambda, or before the context's stack is pushed) is kept until
+  an execution finds the lambda, and is answered then. An edit that moves the
+  lambda (a longer literal above it, say) keeps the selection.
 - A tail call leaving the body computes what it computes without a selection:
   the same result, the same warnings, the same panic. A tail call to the
   running lambda itself, or made by a recursive call, goes on to the caller's
@@ -3482,17 +3500,24 @@ interface ExecutionContextExecutionFailedNotification {
 
 ### `executionContext/callSampleUpdate`
 
-Sent from the server to the client after an execution that evaluated the
-expression of at least one lambda selected with
-[`executionContext/setCallSample`](#executioncontextsetcallsample), before
+Sent from the server to the client after an execution that called a lambda
+selected with
+[`executionContext/setCallSample`](#executioncontextsetcallsample), or that ran
+an expression holding one, before
 [`executionContext/executionComplete`](#executioncontextexecutioncomplete) (or
 [`executionContext/executionFailed`](#executioncontextexecutionfailed): the
-calls up to a failure are reported too). An execution that takes the lambda's
-host expression from the cache sends none.
+calls up to a failure are reported too).
+
+An execution that takes an expression holding the lambda (the call it is passed
+to, or any expression around it), or the lambda's own value, from the cache and
+does not call it sends no sample for that lambda: it says nothing about the
+calls, and the values shown are still those of the execution that sent the last
+sample. When no selected lambda has a sample, no notification is sent. A client
+keeps the last sample it got.
 
 A call has failed when the body returns a dataflow error or a panic leaves it.
-Zero calls is a valid answer: an empty input, or a function that is not run per
-row.
+Zero calls is a valid answer and means the expression holding the lambda ran
+and never called it: an empty input, or a function that is not run per row.
 
 Each sample says which selection it answers (`requestedCall`): the call
 selected when that execution started. A selection made while an execution runs
@@ -3516,7 +3541,9 @@ call's values when it gets the counts.
 interface ExecutionContextCallSampleUpdateNotification {
   /** The identifier of the execution context. */
   contextId: ContextId;
-  /** One entry per selected lambda whose expression was evaluated. */
+  /** One entry per selected lambda the execution called, or whose holding
+   *  expression it ran.
+   */
   samples: CallSample[];
 }
 
