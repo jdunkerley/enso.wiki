@@ -3218,7 +3218,9 @@ A **call** is one execution of the lambda's body, whatever calls the lambda:
 exists, the expressions in the lambda's body send their value updates (and
 evaluate their visualizations) only during the selected call; the other calls
 send nothing, and nothing inside a sampled lambda's body is answered from the
-value cache. After the execution the server sends
+value cache, whenever it runs. Code of the body that runs after its call has
+ended (a suspended argument forced later, say) reports nothing. After the
+execution the server sends
 [`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate) with
 the number of calls. Without a selection a lambda's body is not instrumented at
 all, as before.
@@ -3241,15 +3243,23 @@ cache.
 - Only lambdas written in the function at the top of the execution stack are
   sampled: in its module and within its definition. The selection is kept in
   the context while the client pushes and pops frames, and applies again when
-  that function is at the top. A selection whose lambda an edit removed is
-  forgotten when the context next runs.
-- Tail-call elimination is kept, also for a lambda that tail-calls itself; only
-  a tail-call loop through another function nests one level per iteration.
+  that function is at the top. A selection whose lambda an edit removed, or
+  whose id now names an expression that is not a lambda, is forgotten when the
+  context next runs; select the lambda again after such an edit. An edit that
+  moves the lambda (a longer literal above it, say) keeps the selection.
+- A tail call leaving the body computes what it computes without a selection:
+  the same result, the same warnings, the same panic. A tail call to the
+  running lambda itself, or made by a recursive call, goes on to the caller's
+  loop, so tail-call elimination is kept and the stack stays bounded; it ends
+  the call there, and its own work is not part of the call. Any other tail call
+  is run within the call: the lambdas it calls (a selected inner lambda among
+  them) are counted within the call, and its failure is the call's failure.
 - A panic in the body leaves the lambda as it does without a selection (`map`
   stops at the first failure, so `totalCalls` can be less than the input's
   length).
 - An interrupted execution sends neither the sampled values it held back nor a
-  `callSampleUpdate`.
+  `callSampleUpdate`, also when the interrupt comes while the held-back values
+  of the last call are being sent at the end of the run.
 
 **Which id to send.** `expressionId` is the id of the lambda expression itself:
 for `prices.map item-> ...` and `prices.map (item-> ...)` alike, the lambda
@@ -3484,6 +3494,12 @@ A call has failed when the body returns a dataflow error or a panic leaves it.
 Zero calls is a valid answer: an empty input, or a function that is not run per
 row.
 
+Each sample says which selection it answers (`requestedCall`): the call
+selected when that execution started. A selection made while an execution runs
+applies to the next execution, so a client can receive one more sample of the
+previous selection; it should ignore a sample whose `requestedCall` is not its
+current selection.
+
 The sampled call's values come first: the server sends any
 [`executionContext/expressionUpdates`](#executioncontextexpressionupdates) it is
 still holding back before this notification, so a client has the sampled
@@ -3507,14 +3523,18 @@ interface ExecutionContextCallSampleUpdateNotification {
 interface CallSample {
   /** The id of the lambda expression. */
   expressionId: ExpressionId;
+  /** The selected call (1-based) this sample answers: the one in force when
+   *  the execution started. Always present.
+   */
+  requestedCall: number;
   /** How many times the lambda's body ran. */
   totalCalls: number;
   /** How many of those calls failed. */
   failedCalls: number;
   /** The number of the first failed call; absent when none failed. */
   firstFailedCall?: number;
-  /** The call whose values were reported: the selected call, or the last
-   *  call when there were fewer. Absent when there were no calls.
+  /** The call whose values were reported: `min(requestedCall, totalCalls)`.
+   *  Absent when there were no calls.
    */
   sampledCall?: number;
 }
