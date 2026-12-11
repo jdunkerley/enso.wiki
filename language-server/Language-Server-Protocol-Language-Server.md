@@ -1243,6 +1243,10 @@ interface SessionInitProtocolConnectionResult {
   /** The edition the engine was built with. */
   currentEdition: string;
   contentRoots: ContentRoot[];
+  /** The optional protocol features the server supports. A client that does
+   *  not find a feature does not use it. `callSamples`:
+   *  `executionContext/setCallSamples` and `executionContext/callSamples`. */
+  features: string[];
 }
 ```
 
@@ -1464,7 +1468,7 @@ destroying the context.
 
 - [`executionContext/destroy`](#executioncontextdestroy)
 - [`executionContext/recompute`](#executioncontextrecompute)
-- [`executionContext/setCallSample`](#executioncontextsetcallsample)
+- [`executionContext/setCallSamples`](#executioncontextsetcallsamples)
 - [`executionContext/interrupt`](#executioncontextinterrupt)
 - [`executionContext/push`](#executioncontextpush)
 - [`executionContext/pop`](#executioncontextpop)
@@ -1490,7 +1494,7 @@ given execution context.
 - [`executionContext/expressionUpdates`](#executioncontextexpressionupdates)
 - [`executionContext/executionFailed`](#executioncontextexecutionfailed)
 - [`executionContext/executionStatus`](#executioncontextexecutionstatus)
-- [`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate)
+- [`executionContext/callSamples`](#executioncontextcallsamples)
 
 #### Disables
 
@@ -3205,125 +3209,90 @@ type ExecutionContextRecomputeResult = null;
 - [`EmptyStackError`](#emptystackerror) when the user tries to recompute an
   empty stack.
 
-### `executionContext/setCallSample`
+### `executionContext/setCallSamples`
 
-Sent from the client to the server to choose which call of a lambda is sampled.
-The IDE shows the body of a lambda written as an argument (`prices.map item->
-...`) as a frame of nodes; each expression in the body runs once per call, so
-the client picks one call and the engine reports the body's values for that call
-only.
-
-A **call** is one execution of the lambda's body, whatever calls the lambda:
-`map`, `fold`, `filter` and the rest need no special support. While a selection
-exists, the expressions in the lambda's body send their value updates (and
-evaluate their visualizations) only during the selected call; the other calls
-send nothing, and nothing inside a sampled lambda's body is answered from the
-value cache, whenever it runs. Code of the body that runs after its call has
-ended (a suspended argument forced later, say) reports nothing. After the
-execution the server sends
-[`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate) with
-the number of calls. Without a selection a lambda's body is not instrumented at
-all, as before.
-
-Setting or clearing a selection invalidates the expressions that depend on the
-lambda and runs the context again; the expressions before it come from the
-cache.
-
-A selection is answered once. Until an execution has sent its sample, no
-expression holding the lambda (the call it is passed to, and every expression
-around it) is answered from the cache, so the first execution that reaches the
-lambda runs the selected call. Attaching or modifying a visualization of an
-expression in the lambda's body asks for an answer again, since only the
-selected call computes that expression's value; the execution it starts sends
-the visualization's value and the sample again. Later executions may take the
-holding expression from the cache: they do not call the lambda and send no
-sample for it (see
-[`executionContext/callSampleUpdate`](#executioncontextcallsampleupdate)).
-Expressions of the body get updates only from executions that sample their
-call; other executions send nothing for them, not even the cached method-call
-updates other expressions get.
-
-- A selection beyond the number of calls samples the last call (the input
-  shrank); `sampledCall` in the update says which call was shown.
-- A selected lambda inside another selected lambda is counted only within the
-  outer lambda's sampled call, and its calls are numbered from 1 there. A lambda
-  nested in a selected one without a selection of its own reports nothing, as
-  without a selection.
-- A lambda that runs again before its call ends (it calls itself, or is passed
-  to itself) makes further calls of the same lambda, numbered in the order they
-  start: one `CallSample` per lambda.
-- A lambda called from more than one place is counted across all of them, in
-  execution order.
-- Only lambdas written in the function at the top of the execution stack are
-  sampled: in its module and within its definition. The selection is kept in
-  the context while the client pushes and pops frames, and applies again when
-  that function is at the top. A selection whose lambda an edit removed, or
-  whose id now names an expression that is not a lambda, is forgotten when the
-  context next runs; select the lambda again after such an edit. This applies
-  only to a lambda an execution has found since it was selected: a selection
-  sent before its id reaches the runtime (before the `text/applyEdit` whose id
-  map names the lambda, or before the context's stack is pushed) is kept until
-  an execution finds the lambda, and is answered then. An edit that moves the
-  lambda (a longer literal above it, say) keeps the selection.
-- A tail call leaving the body computes what it computes without a selection:
-  the same result, the same warnings, the same panic. A tail call to the
-  running lambda itself, or made by a recursive call, goes on to the caller's
-  loop, so tail-call elimination is kept and the stack stays bounded; it ends
-  the call there, and its own work is not part of the call. Any other tail call
-  is run within the call: the lambdas it calls (a selected inner lambda among
-  them) are counted within the call, and its failure is the call's failure.
-- A panic in the body leaves the lambda as it does without a selection (`map`
-  stops at the first failure, so `totalCalls` can be less than the input's
-  length).
-- An interrupted execution sends neither the sampled values it held back nor a
-  `callSampleUpdate`, also when the interrupt comes while the held-back values
-  of the last call are being sent at the end of the run.
-
-**Which id to send.** `expressionId` is the id of the lambda expression itself:
-for `prices.map item-> ...` and `prices.map (item-> ...)` alike, the lambda
-that starts at the first parameter (inside the parentheses), not the
-parenthesised group around it, which has no node of its own in the compiled
-program and selects nothing. For a curried chain (`index-> item-> body`) it is
-the outermost lambda's id. The position of the lambda among the call's
-arguments does not matter (`prices.fold 0 (acc-> item-> acc + item)`,
-`prices.map (item-> ...) on_problems=..Ignore`).
+Sent from the client to the server to replace the whole set of selected calls
+of an execution context (function frames). A call is one execution of a
+lambda's body. After this, every run of the context that reaches its end sends
+[`executionContext/callSamples`](#executioncontextcallsamples) with one entry per
+selection, before its `executionComplete` or `executionFailed`.
 
 - **Type:** Request
 - **Direction:** Client -> Server
 - **Connection:** Protocol
 - **Visibility:** Public
 
+The set replaces the previous set in full; `[]` clears every selection. The
+server applies the requests in the order it receives them. A selection that is
+added, or whose call changes, starts a run of the context (when its stack is not
+empty); removing selections starts none. The selections are a parameter of the
+context: they stay while the stack changes, while the code is edited, and when a
+run does not find their lambda.
+
+`revision` is a number the client picks for the set; the server does not
+interpret it, and echoes it in the call samples of every run that starts with
+this set. A client must not use the same revision for two different sets.
+Sending the same request again (a retry) does no harm.
+
+Which id to send: the id of the lambda expression itself, the lambda that starts
+at its first parameter. For a curried chain (`index-> item-> body`) that is the
+outermost lambda's id.
+
+| Code                                         | Send the id of                         |
+| -------------------------------------------- | -------------------------------------- |
+| `prices.map item-> item * rate`              | `item-> item * rate`                   |
+| `prices.map item->` + block body             | the lambda, `item->` to the body's end |
+| `prices.map (item-> item * rate)`            | `item-> item * rate` (inside the `()`) |
+| `prices.fold 0 (acc-> item-> acc + item)`    | the outer `acc-> …` (curried chain)    |
+| `prices.map_with_index index-> item-> …`     | the outer `index-> …`                  |
+| `f = item-> …` then `prices.map f`           | `item-> …` on the binding's right side |
+
+Only the lambdas written in the function the context runs (the top of its
+stack) are sampled; any other selection is reported as `notFound`.
+
+Support: the result of
+[`session/initProtocolConnection`](#sessioninitprotocolconnection) lists
+`callSamples` in `features`. An older server answers this request with
+JSON-RPC error `-32601` (method not found).
+
 #### Parameters
 
 ```typescript
-interface ExecutionContextSetCallSampleParameters {
+interface ExecutionContextSetCallSamplesParameters {
   /** The execution context identifier. */
   contextId: ContextId;
 
-  /** The id of the lambda expression. For a curried chain
-   *  (`index-> item-> body`) it is the outermost lambda's id.
-   */
+  /** The client's number for this set, echoed in the call samples. */
+  revision: number;
+
+  /** The selected calls, at most one per lambda. */
+  selections: CallSampleSelection[];
+}
+
+interface CallSampleSelection {
+  /** The id of the lambda expression. */
   expressionId: ExpressionId;
 
-  /** The 1-based call number; `null` clears the selection. */
-  call: number | null;
+  /** The selected call, from 1. */
+  call: number;
 }
 ```
 
 #### Result
 
 ```typescript
-type ExecutionContextSetCallSampleResult = null;
+type ExecutionContextSetCallSamplesResult = null;
 ```
 
 #### Errors
 
+- [`ContextNotFoundError`](#contextnotfounderror) when the context does not
+  exist.
+- [`InvalidCallSampleError`](#invalidcallsampleerror) when a call is below 1 or
+  a lambda is selected twice. The whole request is refused and the selections
+  in force stay as they were.
 - [`AccessDeniedError`](#accessdeniederror) when the user does not hold the
   `executionContext/canModify` capability for this context.
-- [`InvalidCallSampleError`](#invalidcallsampleerror) when `call` is below 1.
-  The selection is left as it was.
-- [`ContextNotFoundError`](#contextnotfounderror) when the context does not
-  exist in the runtime.
 
 ### `executionContext/interrupt`
 
@@ -3498,72 +3467,111 @@ interface ExecutionContextExecutionFailedNotification {
 }
 ```
 
-### `executionContext/callSampleUpdate`
+### `executionContext/callSamples`
 
-Sent from the server to the client after an execution that called a lambda
-selected with
-[`executionContext/setCallSample`](#executioncontextsetcallsample), or that ran
-an expression holding one, before
-[`executionContext/executionComplete`](#executioncontextexecutioncomplete) (or
-[`executionContext/executionFailed`](#executioncontextexecutionfailed): the
-calls up to a failure are reported too).
-
-An execution that takes an expression holding the lambda (the call it is passed
-to, or any expression around it), or the lambda's own value, from the cache and
-does not call it sends no sample for that lambda: it says nothing about the
-calls, and the values shown are still those of the execution that sent the last
-sample. When no selected lambda has a sample, no notification is sent. A client
-keeps the last sample it got.
-
-A call has failed when the body returns a dataflow error or a panic leaves it.
-Zero calls is a valid answer and means the expression holding the lambda ran
-and never called it: an empty input, or a function that is not run per row.
-
-Each sample says which selection it answers (`requestedCall`): the call
-selected when that execution started. A selection made while an execution runs
-applies to the next execution, so a client can receive one more sample of the
-previous selection; it should ignore a sample whose `requestedCall` is not its
-current selection.
-
-The sampled call's values come first: the server sends any
-[`executionContext/expressionUpdates`](#executioncontextexpressionupdates) it is
-still holding back before this notification, so a client has the sampled
-call's values when it gets the counts.
+Sent from the server to the client after every run of an execution context with
+selected calls (see
+[`executionContext/setCallSamples`](#executioncontextsetcallsamples)) that
+reaches its end: it completes, or a panic leaves the function it runs. It holds
+one entry per selection and comes before that run's
+[`executionContext/executionComplete`](#executioncontextexecutioncomplete) or
+[`executionContext/executionFailed`](#executioncontextexecutionfailed). So for a
+context with selections, every `executionComplete` is preceded by a
+`callSamples` with that run's revision. A run that is interrupted or aborted
+sends nothing; the run that follows answers.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
 - **Connection:** Protocol
 - **Visibility:** Public
 
-#### Notification
+The statuses:
+
+- `sampled`: call `requestedCall` ran. `values` holds one item per identified
+  expression of the lambda's own body that completed in that call, in the item
+  shape of
+  [`executionContext/expressionUpdates`](#executioncontextexpressionupdates);
+  `unavailable` holds every other expression of the body, with a reason:
+  `notExecuted` (it did not complete in that call: a branch not taken, a
+  suspended value forced after the call, a call that ended earlier) or
+  `tailCall` (it left the body by a tail call that the engine's loop finished,
+  so its value was not observed). Every body expression is in exactly one of
+  the two. The bodies of lambdas written inside the lambda are not part of it:
+  they belong to those lambdas' own selections. The body values never travel in
+  `expressionUpdates`.
+- `notReached`: the lambda ran `totalCalls` times, fewer than `requestedCall`
+  (possibly none: an empty input). The server does not pick another call; the
+  client decides.
+- `notEvaluated`: the run did not evaluate the lambda expression (its host did
+  not create it, the host did not run, or the sampled call of an enclosing
+  selected lambda did not create it).
+- `notFound`: the function the context runs has no lambda with this id (the id
+  is unknown, is not a lambda, belongs to another function, or was removed by an
+  edit). The selection is kept.
+
+`snapshot` is a number the server assigns per context; it changes only when the
+entry's contents are new. A run that takes the lambda's host from the cache
+sends the stored entry again with the same `snapshot`, and a client may skip it.
+
+How calls are counted: a call is one execution of the lambda's body, counted
+across every place that calls the lambda, in the order they run. A selected
+lambda written inside another selected lambda is counted only within the outer
+lambda's sampled call (including the tail call that may end it). Calls made by
+visualization code are not counted. A call that ends in a tail call counts as
+not failed even if what the tail call runs fails, and each re-entry of a lambda
+that tail-calls itself is one call.
+
+A visualization of a body expression is evaluated from the sampled call's value
+(no run), and only after the client has the entry answering the selection; an
+`InFrame` one-shot visualization of a body expression fails with
+`VisualizationEvaluationFailed`.
+
+#### Parameters
 
 ```typescript
-interface ExecutionContextCallSampleUpdateNotification {
-  /** The identifier of the execution context. */
+interface ExecutionContextCallSamplesNotification {
+  /** The execution context identifier. */
   contextId: ContextId;
-  /** One entry per selected lambda the execution called, or whose holding
-   *  expression it ran.
-   */
+
+  /** The revision of the selections the run started with. */
+  revision: number;
+
+  /** One entry per selection. */
   samples: CallSample[];
 }
 
 interface CallSample {
   /** The id of the lambda expression. */
   expressionId: ExpressionId;
-  /** The selected call (1-based) this sample answers: the one in force when
-   *  the execution started. Always present.
-   */
+
+  /** The selected call this entry answers. */
   requestedCall: number;
+
+  status: "sampled" | "notReached" | "notEvaluated" | "notFound";
+
+  /** Changes only when the entry's contents are new. */
+  snapshot: number;
+
   /** How many times the lambda's body ran. */
   totalCalls: number;
-  /** How many of those calls failed. */
+
+  /** How many of those calls returned a dataflow error or were left by a
+   *  panic. */
   failedCalls: number;
+
   /** The number of the first failed call; absent when none failed. */
   firstFailedCall?: number;
-  /** The call whose values were reported: `min(requestedCall, totalCalls)`.
-   *  Absent when there were no calls.
-   */
-  sampledCall?: number;
+
+  /** Only when the status is `sampled`. */
+  values?: ExpressionUpdate[];
+
+  /** Only when the status is `sampled`. */
+  unavailable?: UnavailableValue[];
+}
+
+interface UnavailableValue {
+  expressionId: ExpressionId;
+  reason: "notExecuted" | "tailCall";
 }
 ```
 
@@ -5205,13 +5213,14 @@ It signals that the given module cannot be found.
 ### `InvalidCallSampleError`
 
 It signals that
-[`executionContext/setCallSample`](#executioncontextsetcallsample) asked for a
-call below 1: calls are numbered from 1.
+[`executionContext/setCallSamples`](#executioncontextsetcallsamples) selects a
+call below 1 (calls are numbered from 1) or selects a lambda twice. The whole
+request is refused.
 
 ```typescript
 "error" : {
-  "code" : 2006,
-  "message" : "Invalid call sample: calls are numbered from 1"
+  "code" : 2008,
+  "message" : "Invalid call sample: call 0 is below 1"
 }
 ```
 
