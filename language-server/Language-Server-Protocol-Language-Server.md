@@ -3230,7 +3230,10 @@ request on its own: a client whose request fails sends the whole set again.
 When sets overlap (a set arrives while a run of the previous one is still
 going), the last set received wins: it is the one in force, and the runs that
 start with it echo its revision. A run that started with an earlier set still
-answers that set, with the earlier revision. A selection that is
+answers that set, with the earlier revision. A set equal in content to the one
+in force updates the revision and runs nothing; the next run answers under the
+new revision (replaying the kept entries with their `snapshot` when the hosts
+are cached). A selection that is
 added, or whose call changes, starts a run of the context (when its stack is not
 empty); removing selections starts none. The selections are a parameter of the
 context: they stay while the stack changes, while the code is edited, and when a
@@ -3563,7 +3566,13 @@ visualization stays attached and is sent a visualization evaluation failure
 when it is attached and each time a later entry has no value for it; a later entry with a value is sent to it as usual. Only the
 run whose entries the server keeps evaluates body visualizations: a run whose
 set was replaced while it ran sends its `callSamples` but no visualization
-updates. An `InFrame` one-shot visualization of a body expression fails with
+updates. A visualization result for a body expression always belongs to the
+stored entry for the current selection: a result computed for an entry that has
+been replaced in the meantime is dropped, and every visualization of a body
+expression (also one attached while a run was going) receives exactly one
+outcome per entry, its value or `VisualizationEvaluationFailed`. An entry of
+code changed since (the module compiled again) is not served to a newly attached
+visualization; a run answers the selection again. An `InFrame` one-shot visualization of a body expression fails with
 `VisualizationEvaluationFailed`.
 
 #### Parameters
