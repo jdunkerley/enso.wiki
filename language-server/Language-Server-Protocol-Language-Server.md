@@ -3223,9 +3223,14 @@ selection, before its `executionComplete` or `executionFailed`.
 - **Visibility:** Public
 
 The set replaces the previous set in full; `[]` clears every selection. The
-server applies the requests in the order it receives them (a set received before
-the one in force is dropped), and does not retry one on its own: a client whose
-request fails sends the whole set again. A selection that is
+server applies the requests in the order they arrive on the connection: it
+stamps each one on arrival, and a set that arrived before the one in force is
+dropped, whatever order the requests are then processed in. It does not retry a
+request on its own: a client whose request fails sends the whole set again.
+When sets overlap (a set arrives while a run of the previous one is still
+going), the last set received wins: it is the one in force, and the runs that
+start with it echo its revision. A run that started with an earlier set still
+answers that set, with the earlier revision. A selection that is
 added, or whose call changes, starts a run of the context (when its stack is not
 empty); removing selections starts none. The selections are a parameter of the
 context: they stay while the stack changes, while the code is edited, and when a
@@ -3240,14 +3245,14 @@ Which id to send: the id of the lambda expression itself, the lambda that starts
 at its first parameter. For a curried chain (`index-> item-> body`) that is the
 outermost lambda's id.
 
-| Code                                         | Send the id of                         |
-| -------------------------------------------- | -------------------------------------- |
-| `prices.map item-> item * rate`              | `item-> item * rate`                   |
-| `prices.map item->` + block body             | the lambda, `item->` to the body's end |
-| `prices.map (item-> item * rate)`            | `item-> item * rate` (inside the `()`) |
-| `prices.fold 0 (acc-> item-> acc + item)`    | the outer `acc-> …` (curried chain)    |
-| `prices.map_with_index index-> item-> …`     | the outer `index-> …`                  |
-| `f = item-> …` then `prices.map f`           | `item-> …` on the binding's right side |
+| Code                                      | Send the id of                         |
+| ----------------------------------------- | -------------------------------------- |
+| `prices.map item-> item * rate`           | `item-> item * rate`                   |
+| `prices.map item->` + block body          | the lambda, `item->` to the body's end |
+| `prices.map (item-> item * rate)`         | `item-> item * rate` (inside the `()`) |
+| `prices.fold 0 (acc-> item-> acc + item)` | the outer `acc-> …` (curried chain)    |
+| `prices.map_with_index index-> item-> …`  | the outer `index-> …`                  |
+| `f = item-> …` then `prices.map f`        | `item-> …` on the binding's right side |
 
 Only the lambdas written in the function the context runs (the top of its
 stack) are sampled; any other selection is reported as `notFound`.
@@ -3474,8 +3479,10 @@ interface ExecutionContextExecutionFailedNotification {
 Sent from the server to the client after every run of an execution context with
 selected calls (see
 [`executionContext/setCallSamples`](#executioncontextsetcallsamples)) that
-reaches its end: it completes, or a panic leaves the function it runs. It holds
-one entry per selection and comes before that run's
+reaches its end: it completes, a panic leaves the function it runs, or it fails
+before it reaches that function (a failure in a frame lower on the stack, or an
+empty stack), in which case every entry is `notEvaluated`. It holds one entry
+per selection of the set the run started with, and comes before that run's
 [`executionContext/executionComplete`](#executioncontextexecutioncomplete) or
 [`executionContext/executionFailed`](#executioncontextexecutionfailed). So for a
 context with selections, every `executionComplete` of a run that was not
@@ -3520,8 +3527,16 @@ The statuses:
 `snapshot` is a number the server assigns per context; it changes only when the
 entry's contents are new. A run that takes every host of the lambda from the
 cache sends the stored entry again with the same `snapshot`, and a client may
-skip it; when only some hosts are cached, the run evaluates them all again, so
-the counts are always whole.
+skip it; when only some hosts are cached, or the lambda is called from a line
+that is not a binding (the function's last line, `IO.println (xs.map f)`), the
+run evaluates them all again, so the counts are always whole.
+
+Which wins, `callSamples` or `expressionUpdates`: for an id listed in an
+entry's `values` or `unavailable`, the entry is the authority on that id for
+the selected call, and it wins over `expressionUpdates`. `expressionUpdates`
+are batched and may arrive after the `callSamples` or even after the
+`executionComplete` of the same run; a client must not let such a late update
+overwrite what the entry says about a body expression.
 
 What a selection changes: never what one evaluation of the program computes,
 its stack or its warnings. A selection or a step does run the lambda's hosts
@@ -3539,8 +3554,16 @@ not failed even if what the tail call runs fails, and each re-entry of a lambda
 that tail-calls itself is one call.
 
 A visualization of a body expression is evaluated from the sampled call's value
-(no run), and only after the client has the entry answering the selection; an
-`InFrame` one-shot visualization of a body expression fails with
+(no run), and only after the client has the entry answering the selection. When
+the entry answering the selection has no value for the expression (it is in
+`unavailable`, or the entry is `notReached` or `notEvaluated`), the
+visualization stays attached and is sent a visualization evaluation failure
+(`VisualizationEvaluationFailed`, through the visualization transport of
+[Infrastructure-Ydoc](Infrastructure-Ydoc)) with a message saying why, both
+when it is attached and each time a later entry has no value for it; a later entry with a value is sent to it as usual. Only the
+run whose entries the server keeps evaluates body visualizations: a run whose
+set was replaced while it ran sends its `callSamples` but no visualization
+updates. An `InFrame` one-shot visualization of a body expression fails with
 `VisualizationEvaluationFailed`.
 
 #### Parameters
