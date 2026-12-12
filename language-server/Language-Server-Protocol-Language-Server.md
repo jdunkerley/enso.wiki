@@ -3493,7 +3493,11 @@ interrupted by [`executionContext/interrupt`](#executioncontextinterrupt) is
 preceded by a `callSamples` with that run's revision. A run interrupted that way
 still ends with `executionComplete` but sends no `callSamples`, and a run
 aborted by a later request sends nothing; after either, the selection stays
-pending until the next run answers it.
+pending until the next run answers it. Nothing starts that run by itself: after
+an interrupt the client sends
+[`executionContext/recompute`](#executioncontextrecompute), or changes the set,
+to get an answer (sending a set equal in content to the one in force runs
+nothing).
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -3563,16 +3567,21 @@ the entry answering the selection has no value for the expression (it is in
 visualization stays attached and is sent a visualization evaluation failure
 (`VisualizationEvaluationFailed`, through the visualization transport of
 [Infrastructure-Ydoc](Infrastructure-Ydoc)) with a message saying why, both
-when it is attached and each time a later entry has no value for it; a later entry with a value is sent to it as usual. Only the
+when it is attached and each time a later entry has no value for it; a later
+entry with a value is sent to it as usual. Only the
 run whose entries the server keeps evaluates body visualizations: a run whose
 set was replaced while it ran sends its `callSamples` but no visualization
 updates. A visualization result for a body expression always belongs to the
 stored entry for the current selection: a result computed for an entry that has
 been replaced in the meantime is dropped, and every visualization of a body
 expression (also one attached while a run was going) receives exactly one
-outcome per entry, its value or `VisualizationEvaluationFailed`. An entry of
-code changed since (the module compiled again) is not served to a newly attached
-visualization; a run answers the selection again. An `InFrame` one-shot visualization of a body expression fails with
+outcome per entry, its value or `VisualizationEvaluationFailed`, and never more
+than one (an attach or a modify makes it due again). An entry of code changed
+since (the module compiled again) is not served to a newly attached
+visualization; a run answers the selection again. Visualization outcomes carry
+no revision, so a client uses a new visualization id for each selection and
+revision it attaches for, and may ignore outcomes for ids it has detached. An
+`InFrame` one-shot visualization of a body expression fails with
 `VisualizationEvaluationFailed`.
 
 #### Parameters
