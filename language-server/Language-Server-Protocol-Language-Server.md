@@ -3213,9 +3213,15 @@ type ExecutionContextRecomputeResult = null;
 
 Sent from the client to the server to replace the whole set of selected calls
 of an execution context (function frames). A call is one execution of a
-lambda's body. After this, every run of the context that reaches its end sends
+lambda's body. A selection names the lambda by the lambda expression's own id;
+for a curried chain (`index-> item-> body`) that is the outermost lambda's id.
+After this, every run of the context that reaches its end sends
 [`executionContext/callSamples`](#executioncontextcallsamples) with one entry per
-selection, before its `executionComplete` or `executionFailed`.
+selection, before its `executionComplete` or `executionFailed`. The exception is
+a run interrupted by [`executionContext/interrupt`](#executioncontextinterrupt)
+or aborted by a later request: it sends no `callSamples` (or has already sent
+them, if the interrupt lands after), and the client sends
+[`executionContext/recompute`](#executioncontextrecompute) to get an answer.
 
 - **Type:** Request
 - **Direction:** Client -> Server
@@ -3280,7 +3286,7 @@ interface ExecutionContextSetCallSamplesParameters {
 }
 
 interface CallSampleSelection {
-  /** The id of the lambda expression. */
+  /** The lambda expression's own id (the outermost lambda of a curried chain). */
   expressionId: ExpressionId;
 
   /** The selected call, from 1. */
