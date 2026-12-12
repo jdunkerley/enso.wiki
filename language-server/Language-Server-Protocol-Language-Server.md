@@ -3497,7 +3497,10 @@ pending until the next run answers it. Nothing starts that run by itself: after
 an interrupt the client sends
 [`executionContext/recompute`](#executioncontextrecompute), or changes the set,
 to get an answer (sending a set equal in content to the one in force runs
-nothing).
+nothing). An interrupt can also land after a run has sent its `callSamples` and
+before its `executionComplete`: the entry stands, and the body visualization
+outcomes it had not delivered yet arrive with the next run that sends that
+entry.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -3572,15 +3575,23 @@ entry with a value is sent to it as usual. Only the
 run whose entries the server keeps evaluates body visualizations: a run whose
 set was replaced while it ran sends its `callSamples` but no visualization
 updates. A visualization result for a body expression always belongs to the
-stored entry for the current selection: a result computed for an entry that has
-been replaced in the meantime is dropped, and every visualization of a body
-expression (also one attached while a run was going) receives exactly one
-outcome per entry, its value or `VisualizationEvaluationFailed`, and never more
-than one (an attach or a modify makes it due again). An entry of code changed
-since (the module compiled again) is not served to a newly attached
-visualization; a run answers the selection again. Visualization outcomes carry
+stored entry for the current selection and to the visualization's latest
+configuration: a result computed for an entry that has been replaced in the
+meantime, or for a configuration that a modify has replaced, is dropped, and
+every visualization of a body expression that can be set up (also one attached
+while a run was going) receives exactly one outcome per entry and
+configuration, its value or `VisualizationEvaluationFailed`; a modify is a new
+configuration. A visualization whose own set-up fails (a missing module, an
+expression that does not compile) is answered as on an ordinary node. After an
+edit that is executed, an entry of code changed since is not served to a newly
+attached visualization; a run answers the selection again (an edit sent with
+`execute: false` invalidates nothing yet, as for ordinary nodes). The outcomes
+travel through the visualization transport of
+[Infrastructure-Ydoc](Infrastructure-Ydoc). Visualization outcomes carry
 no revision, so a client uses a new visualization id for each selection and
-revision it attaches for, and may ignore outcomes for ids it has detached. An
+revision it attaches for, and may ignore outcomes for ids it has detached;
+within one revision a visualization id cannot tell two snapshots of an entry
+apart. An
 `InFrame` one-shot visualization of a body expression fails with
 `VisualizationEvaluationFailed`.
 
