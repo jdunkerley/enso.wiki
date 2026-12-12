@@ -3223,7 +3223,9 @@ selection, before its `executionComplete` or `executionFailed`.
 - **Visibility:** Public
 
 The set replaces the previous set in full; `[]` clears every selection. The
-server applies the requests in the order it receives them. A selection that is
+server applies the requests in the order it receives them (a set received before
+the one in force is dropped), and does not retry one on its own: a client whose
+request fails sends the whole set again. A selection that is
 added, or whose call changes, starts a run of the context (when its stack is not
 empty); removing selections starts none. The selections are a parameter of the
 context: they stay while the stack changes, while the code is edited, and when a
@@ -3476,9 +3478,12 @@ reaches its end: it completes, or a panic leaves the function it runs. It holds
 one entry per selection and comes before that run's
 [`executionContext/executionComplete`](#executioncontextexecutioncomplete) or
 [`executionContext/executionFailed`](#executioncontextexecutionfailed). So for a
-context with selections, every `executionComplete` is preceded by a
-`callSamples` with that run's revision. A run that is interrupted or aborted
-sends nothing; the run that follows answers.
+context with selections, every `executionComplete` of a run that was not
+interrupted by [`executionContext/interrupt`](#executioncontextinterrupt) is
+preceded by a `callSamples` with that run's revision. A run interrupted that way
+still ends with `executionComplete` but sends no `callSamples`, and a run
+aborted by a later request sends nothing; after either, the selection stays
+pending until the next run answers it.
 
 - **Type:** Notification
 - **Direction:** Server -> Client
@@ -3495,10 +3500,13 @@ The statuses:
   `notExecuted` (it did not complete in that call: a branch not taken, a
   suspended value forced after the call, a call that ended earlier) or
   `tailCall` (it left the body by a tail call that the engine's loop finished,
-  so its value was not observed). Every body expression is in exactly one of
-  the two. The bodies of lambdas written inside the lambda are not part of it:
-  they belong to those lambdas' own selections. The body values never travel in
-  `expressionUpdates`.
+  so its value was not observed). Every body expression that can have a value
+  is in exactly one of the two (the names that bindings define are in
+  neither). The bodies of lambdas written inside the lambda are not part of it:
+  they belong to those lambdas' own selections. Visualizations of body
+  expressions are served from the sample only. The few body nodes the server
+  observes as on any run (an `if` branch, a lambda bound to a name) still appear
+  in `expressionUpdates` as without a selection.
 - `notReached`: the lambda ran `totalCalls` times, fewer than `requestedCall`
   (possibly none: an empty input). The server does not pick another call; the
   client decides.
@@ -3510,13 +3518,22 @@ The statuses:
   edit). The selection is kept.
 
 `snapshot` is a number the server assigns per context; it changes only when the
-entry's contents are new. A run that takes the lambda's host from the cache
-sends the stored entry again with the same `snapshot`, and a client may skip it.
+entry's contents are new. A run that takes every host of the lambda from the
+cache sends the stored entry again with the same `snapshot`, and a client may
+skip it; when only some hosts are cached, the run evaluates them all again, so
+the counts are always whole.
+
+What a selection changes: never what one evaluation of the program computes,
+its stack or its warnings. A selection or a step does run the lambda's hosts
+again (with whatever effects they have, as any recompute does), and the sampled
+values are described after the program has run (which can run a value's
+`to_display_text`).
 
 How calls are counted: a call is one execution of the lambda's body, counted
 across every place that calls the lambda, in the order they run. A selected
 lambda written inside another selected lambda is counted only within the outer
-lambda's sampled call (including the tail call that may end it). Calls made by
+lambda's sampled call (including the tail call that may end it, until the
+program's next expression outside the selected lambdas completes). Calls made by
 visualization code are not counted. A call that ends in a tail call counts as
 not failed even if what the tail call runs fails, and each re-entry of a lambda
 that tail-calls itself is one call.
